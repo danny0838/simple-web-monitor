@@ -11,8 +11,9 @@ interval, and get notified via badge count, change log, or an "updated" marker.
     needed, but cannot run JavaScript (SPAs / login-required pages may not work).
   - *Dynamic*: opens a temporary pinned tab, waits for the page plus a configurable
     delay, reads the element, then closes the tab.
-- **Element picker**: click "Pick element on page" in the editor to select an
-  element on the active tab; a unique CSS selector and XPath are generated.
+- **Element picker**: click "Add monitor" in the popup or right-click a page and
+  choose "WebMonitor: pick element", then click the element — the options editor
+  opens prefilled with a unique CSS selector and XPath.
 - **Actions on change** (per monitor, selectable):
   - Mark as updated — bold marker in lists + toolbar badge count
   - Write to log — timestamped entries viewable/exportable in the options page
@@ -78,6 +79,7 @@ npm run check          # lint + build + pack
 
 - `storage.sync`: monitor records (`wm.m.<id>` + `wm.index`) and `wm.settings`
 - `storage.local`: change logs (`wm.logs`, capped at 500 entries)
+- `storage.session`: pending element pick (`wm.pendingPick`, 60 s TTL)
 
 ## Caveats
 

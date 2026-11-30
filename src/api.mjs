@@ -87,6 +87,33 @@ async function addLog(entry) {
   await setLogs(logs);
 }
 
+// ---- pending element pick ------------------------------------------------
+// Picker content script -> options page handoff via storage.session.
+const PICK_KEY = 'wm.pendingPick';
+const PICK_TTL_MS = 60000;
+
+async function setPendingPick(pick) {
+  await browser.storage.session.set({[PICK_KEY]: Object.assign({ts: Date.now()}, pick)});
+}
+
+async function getPendingPick() {
+  const r = await browser.storage.session.get(PICK_KEY);
+  const p = r[PICK_KEY];
+  if (!p || Date.now() - (p.ts || 0) > PICK_TTL_MS) { return null; }
+  return p;
+}
+
+async function clearPendingPick() {
+  await browser.storage.session.remove(PICK_KEY);
+}
+
+async function injectPicker(tabId) {
+  await browser.scripting.executeScript({
+    target: {tabId},
+    files: ['content/picker.js'],
+  });
+}
+
 // ---- small utils --------------------------------------------------------
 function uid() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) { return crypto.randomUUID(); }
@@ -219,6 +246,11 @@ export {
   getLogs,
   setLogs,
   addLog,
+  PICK_KEY,
+  setPendingPick,
+  getPendingPick,
+  clearPendingPick,
+  injectPicker,
   uid,
   newMonitorId,
   cyrb53,

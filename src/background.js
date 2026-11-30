@@ -271,8 +271,41 @@ WM.api.storage.onChanged.addListener((changes, area) => {
   }
 });
 
-WM.api.runtime.onInstalled.addListener(() => reconcileAlarms().catch(() => {}));
-WM.api.runtime.onStartup.addListener(() => reconcileAlarms().catch(() => {}));
+// ---------------------------------------------------------------------------
+// Context menu: pick an element on the page -> options add-monitor flow
+// ---------------------------------------------------------------------------
+
+const menusApi = WM.api.contextMenus || WM.api.menus;
+const MENU_PICK_ID = 'wm-pick-element';
+
+async function setupContextMenu() {
+  if (!menusApi) { return; }
+  await menusApi.removeAll();
+  await menusApi.create({
+    id: MENU_PICK_ID,
+    title: WM.i18n.t('menuPickElement'),
+    contexts: ['all'],
+  });
+}
+
+if (menusApi) {
+  menusApi.onClicked.addListener((info, tab) => {
+    if (info.menuItemId !== MENU_PICK_ID || !tab || tab.id == null) { return; }
+    WM.injectPicker(tab.id).catch((e) => {
+      console.error('[web-monitor] picker injection failed:', e);
+    });
+  });
+}
+
+WM.api.runtime.onInstalled.addListener(() => {
+  setupContextMenu().catch(() => {});
+  reconcileAlarms().catch(() => {});
+});
+WM.api.runtime.onStartup.addListener(() => {
+  setupContextMenu().catch(() => {});
+  reconcileAlarms().catch(() => {});
+});
+setupContextMenu().catch(() => {});
 reconcileAlarms().catch((e) => console.error('[web-monitor] initial reconcile failed:', e));
 
 // ---------------------------------------------------------------------------
@@ -327,6 +360,20 @@ async function markRead(id) {
   await updateBadge();
 }
 
+async function handleElementPicked(msg) {
+  if (msg.cancelled) { return; }
+  const pageUrl = String(msg.pageUrl || '');
+  if (!/^https?:\/\//i.test(pageUrl)) { return; }
+  await WM.setPendingPick({
+    cssSelector: msg.cssSelector || '',
+    xpath: msg.xpath || '',
+    tagName: msg.tagName || '',
+    pageTitle: msg.pageTitle || '',
+    pageUrl,
+  });
+  await WM.api.runtime.openOptionsPage();
+}
+
 async function markAllRead() {
   const monitors = await WM.getAllMonitors();
   let dirty = false;
@@ -354,6 +401,11 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return false;
     case 'wm:markRead':
       markRead(msg.id).then(() => sendResponse({ok: true}));
+      return true;
+    case 'wm:elementPicked':
+      handleElementPicked(msg)
+        .then(() => sendResponse({ok: true}))
+        .catch((e) => sendResponse({ok: false, error: String((e && e.message) || e)}));
       return true;
     case 'wm:markAllRead':
       markAllRead().then(() => sendResponse({ok: true}));

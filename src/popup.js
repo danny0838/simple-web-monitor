@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', init);
 async function init() {
   WM.i18n.applyI18n();
   $('optionsBtn').addEventListener('click', () => WM.api.runtime.openOptionsPage());
+  $('addMonitorBtn').addEventListener('click', pickElementOnPage);
   await render();
   WM.api.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
@@ -15,6 +16,18 @@ async function init() {
 
 function $(id) {
   return document.getElementById(id);
+}
+
+async function pickElementOnPage() {
+  try {
+    const tabs = await WM.api.tabs.query({active: true, currentWindow: true});
+    const tab = tabs && tabs[0];
+    if (tab && tab.id != null) {
+      await WM.injectPicker(tab.id);
+    }
+  } catch (e) {
+    console.error('[web-monitor] picker injection failed:', e);
+  }
 }
 
 function el(tag, className, text) {

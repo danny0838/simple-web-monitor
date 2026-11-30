@@ -89,9 +89,9 @@ if (!window.__wmPickerActive) {
 
   function sendResult(payload) {
     try {
-      browser.runtime.sendMessage(payload);
+      browser.runtime.sendMessage(payload).catch(() => {});
     } catch {
-      // options page may be closed; nothing to do
+      // extension context may be gone; nothing to do
     }
   }
 
@@ -108,6 +108,7 @@ if (!window.__wmPickerActive) {
       cssSelector: getCssSelector(el),
       xpath: getXPath(el),
       tagName: el.tagName ? el.tagName.toLowerCase() : '',
+      pageTitle: document.title || '',
       pageUrl: location.href,
     };
     sendResult(payload);

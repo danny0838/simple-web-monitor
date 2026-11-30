@@ -74,6 +74,9 @@
   "pickElement": {
     "message": "在分頁上選取元素"
   },
+  "menuPickElement": {
+    "message": "WebMonitor：選取元素"
+  },
   "pickHint": {
     "message": "請先在分頁開啟目標頁面，再點此按鈕選取元素。"
   },

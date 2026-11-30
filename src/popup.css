@@ -23,6 +23,11 @@ body {
   font-weight: 600;
 }
 
+.topbar-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .btn {
   border: 1px solid #d1d5db;
   background: #fff;

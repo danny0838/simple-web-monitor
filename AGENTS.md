@@ -16,6 +16,7 @@
 ## Data model
 - `storage.sync`: `wm.index` (id array) + `wm.m.<id>` (monitor record) + `wm.settings`. Per-monitor keys stay under the 8 KB sync per-item quota.
 - `storage.local`: `wm.logs` (change log, cap 500).
+- `storage.session`: `wm.pendingPick` — element picked via the picker, consumed by the options page (60 s TTL).
 - Monitor record: `{id,name,url,mode:'static'|'dynamic',selectorType:'css'|'xpath',selector,interval(sec,min30),intervalRandomDelay,dynamicDelay,actions:[{type:'mark'|'log'}],enabled,content,contentHash,hasBaseline,lastScanned,lastUpdated,lastError,updated,createdAt}`.
 
 ## Runtime flow
@@ -23,8 +24,9 @@
 - Checks are serialized through a promise queue. Static mode: `fetch` + `DOMParser` + `extractFromDocument`. Dynamic mode: pinned background tab → wait `readyState=complete` → `dynamicDelay` → poll `scripting.executeScript(extractElementInPage)` → close tab.
 - Change detection: cyrb53 hash of normalized `textContent`; first successful check only sets baseline (`hasBaseline`, `lastUpdated`).
 - Actions: `mark` → `updated=true` (bold UI + badge count of updated monitors), `log` → entry in `wm.logs`.
-- Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:markRead`, `wm:markAllRead`; picker results arrive as `wm:elementPicked` (handled by options page directly).
-- `content/picker.js` (rollup bundle of `src/content/picker/index.js`) is injected on demand via `scripting.executeScript({files:['content/picker.js']})` — there is no persistent content script.
+- Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:markRead`, `wm:markAllRead`, `wm:elementPicked` (picker result).
+- Picker flow: popup "Add monitor" button or the context-menu item (`contextMenus` permission; `browser.contextMenus`, id `wm-pick-element`, created on install/startup) injects `content/picker.js` via `WM.injectPicker(tabId)`; the background stores the pick as `wm.pendingPick` in `storage.session` and opens the options page, which prefills the editor (selector always; URL/name only when not editing an existing monitor).
+- `content/picker.js` (rollup bundle of `src/content/picker/index.js`) is injected on demand via `WM.injectPicker` — there is no persistent content script.
 
 ## Conventions
 - ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`api.mjs`, `content/<name>/*.mjs`). Each `src/content/<name>/` folder with an `index.js` is a bundle unit — rollup emits the gitignored `src/content/<name>.js`, which is what gets injected and shipped.

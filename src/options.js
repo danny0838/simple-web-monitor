@@ -27,7 +27,7 @@ async function init() {
   bindEvents();
   await reload();
   WM.api.storage.onChanged.addListener(onStorageChanged);
-  WM.api.runtime.onMessage.addListener(onRuntimeMessage);
+  await consumePendingPick();
 }
 
 function bindEvents() {
@@ -43,7 +43,6 @@ function bindEvents() {
   $('fMode').addEventListener('change', updateModeUI);
   $('testBtn').addEventListener('click', runTest);
   $('checkNowBtn').addEventListener('click', runCheckNow);
-  $('pickBtn').addEventListener('click', pickElement);
   $('pickedXPath').addEventListener('click', usePickedXPath);
 
   $('exportLogsBtn').addEventListener('click', exportLogs);
@@ -73,14 +72,9 @@ function onStorageChanged(changes, area) {
       logs = l;
       renderLogs();
     });
+  } else if (area === 'session' && changes[WM.PICK_KEY]) {
+    consumePendingPick();
   }
-}
-
-function onRuntimeMessage(msg) {
-  if (msg && msg.type === 'wm:elementPicked') {
-    handlePicked(msg);
-  }
-  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -344,41 +338,41 @@ async function runCheckNow() {
 }
 
 // ---------------------------------------------------------------------------
-// Element picker
+// Element picker — results arrive via storage.session pending pick, stored
+// by the background page after the picker content script reports a selection.
 // ---------------------------------------------------------------------------
 
-async function pickElement() {
-  hideTestResult();
-  try {
-    const tabs = await WM.api.tabs.query({active: true, currentWindow: true});
-    const tab = tabs && tabs[0];
-    if (!tab) { throw new Error('no active tab'); }
-    await WM.api.scripting.executeScript({
-      target: {tabId: tab.id},
-      files: ['content/picker.js'],
-    });
-  } catch (e) {
-    showFormError(String((e && e.message) || e));
+async function consumePendingPick() {
+  const pick = await WM.getPendingPick();
+  if (!pick) { return; }
+  await WM.clearPendingPick();
+  applyPendingPick(pick);
+}
+
+function showXPathHint(xpath) {
+  const hint = $('pickedXPath');
+  if (xpath) {
+    hint.hidden = false;
+    hint.dataset.xpath = xpath;
+    hint.textContent = t('xpathHint') + ': ' + xpath;
+    hint.title = xpath;
+  } else {
+    hint.hidden = true;
+    hint.textContent = '';
+    hint.dataset.xpath = '';
   }
 }
 
-function handlePicked(msg) {
-  if (msg.cancelled) {
-    const box = $('testResult');
-    box.hidden = false;
-    box.className = 'test-result';
-    box.textContent = t('pickerCancel');
-    return;
-  }
-  if (!msg.cssSelector && !msg.xpath) { return; }
-  $('fSelType').value = 'css';
-  $('fSelector').value = msg.cssSelector || '';
-  const hint = $('pickedXPath');
-  if (msg.xpath) {
-    hint.hidden = false;
-    hint.dataset.xpath = msg.xpath;
-    hint.textContent = t('xpathHint') + ': ' + msg.xpath;
-    hint.title = msg.xpath;
+function applyPendingPick(pick) {
+  const selector = pick.cssSelector || pick.xpath || '';
+  if (!selector) { return; }
+  if ($('editor').hidden) { openEditor(null); }
+  $('fSelType').value = pick.cssSelector ? 'css' : 'xpath';
+  $('fSelector').value = selector;
+  showXPathHint(pick.xpath || '');
+  if (!editingId) {
+    $('fUrl').value = pick.pageUrl || $('fUrl').value;
+    if (pick.pageTitle && !$('fName').value) { $('fName').value = pick.pageTitle; }
   }
 }
 

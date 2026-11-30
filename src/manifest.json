@@ -30,7 +30,7 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["alarms", "storage", "scripting"],
+  "permissions": ["alarms", "storage", "scripting", "contextMenus"],
   "host_permissions": ["<all_urls>"],
   "browser_specific_settings": {
     "gecko": {
