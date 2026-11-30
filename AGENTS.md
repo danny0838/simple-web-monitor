@@ -4,8 +4,8 @@
 ## Structure
 - Node package (`"type": "module"`); extension source in `src/`, 3rd libraries in `src/lib/` build tools in `tools/*.js`, output in `dist/` (gitignored).
 - Cross-browser Manifest V3: Chromium uses a module service worker (`"type": "module"`, `manifest.chromium.json`, `minimum_chrome_version: 148`); Firefox uses `background.page` → `background.html`, which loads the same `background.js` as a module script (`manifest.firefox.json`, `strict_min_version: 109.0`).
-- Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.api = browser`); `src/i18n.mjs` exports `I18N`. Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
-- i18n via `_locales/{en,zh-TW}`; UI strings use `data-i18n*` attributes applied by `I18N.applyI18n`.
+- Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.api = browser`, `WM.i18n = {t, applyI18n, fmtTime}`). Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
+- i18n via `_locales/{en,zh-TW}`; UI strings use `data-i18n*` attributes applied by `WM.i18n.applyI18n`.
 
 ## Commands
 - `npm run build` / `build:firefox` / `build:chromium` — `tools/build.js` copies `src/` to `dist/<target>/` with the matching `manifest.json`, bundles `src/content/picker.js` (+ `selector-utils.mjs`) via rollup into `dist/<target>/picker.js` (iife), then `node --check`s every JS/MJS file.
@@ -27,7 +27,7 @@
 - `picker.js` (rollup bundle of `src/content/picker.js`) is injected on demand via `scripting.executeScript({files:['picker.js']})` — there is no persistent content script.
 
 ## Conventions
-- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`api.mjs`, `i18n.mjs`, `content/selector-utils.mjs`). `src/content/` is build-time source only — rollup bundles it into `dist/<target>/picker.js`.
+- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`api.mjs`, `content/selector-utils.mjs`). `src/content/` is build-time source only — rollup bundles it into `dist/<target>/picker.js`.
 - Injected functions passed to `scripting.executeScript({func})` must be fully self-contained.
 - ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` is ignored; `src/**` gets browser globals (incl. `browser`), `tools/**` gets node globals. Rare cross-file globals can be declared via `/* globals ... */` file-header comments.
 

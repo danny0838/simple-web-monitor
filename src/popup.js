@@ -1,10 +1,9 @@
 import * as WM from './api.mjs';
-import {I18N} from './i18n.mjs';
 
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
-  I18N.applyI18n();
+  WM.i18n.applyI18n();
   $('optionsBtn').addEventListener('click', () => WM.api.runtime.openOptions().catch(() => {}));
   await render();
   WM.api.storage.onChanged.addListener((changes, area) => {
@@ -38,7 +37,7 @@ async function render() {
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = !!m.enabled;
-    cb.title = I18N.t('fEnabled');
+    cb.title = WM.i18n.t('fEnabled');
     cb.addEventListener('click', (e) => e.stopPropagation());
     cb.addEventListener('change', () => {
       m.enabled = cb.checked;
@@ -53,12 +52,12 @@ async function render() {
 
     const meta = el('div', 'meta muted');
     meta.textContent =
-      I18N.t('lastScanned') + ' ' + I18N.fmtTime(m.lastScanned) +
-      ' · ' + I18N.t('lastUpdated') + ' ' + I18N.fmtTime(m.lastUpdated);
+      WM.i18n.t('lastScanned') + ' ' + WM.i18n.fmtTime(m.lastScanned) +
+      ' · ' + WM.i18n.t('lastUpdated') + ' ' + WM.i18n.fmtTime(m.lastUpdated);
     row.appendChild(meta);
 
     if (m.lastError) {
-      row.appendChild(el('div', 'error', I18N.t('errorLabel') + ': ' + m.lastError));
+      row.appendChild(el('div', 'error', WM.i18n.t('errorLabel') + ': ' + m.lastError));
     }
 
     row.title = m.url;

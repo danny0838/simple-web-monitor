@@ -1,5 +1,4 @@
 import * as WM from './api.mjs';
-import {I18N} from './i18n.mjs';
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -13,7 +12,7 @@ function $(id) {
 }
 
 function t(key, subs) {
-  return I18N.t(key, subs);
+  return WM.i18n.t(key, subs);
 }
 
 function el(tag, className, text) {
@@ -24,7 +23,7 @@ function el(tag, className, text) {
 }
 
 async function init() {
-  I18N.applyI18n();
+  WM.i18n.applyI18n();
   bindEvents();
   await reload();
   WM.api.storage.onChanged.addListener(onStorageChanged);
@@ -160,8 +159,8 @@ function renderMonitor(m) {
 
   const meta = el('div', 'm-meta muted');
   meta.textContent =
-    t('lastScanned') + ': ' + I18N.fmtTime(m.lastScanned) +
-    ' · ' + t('lastUpdated') + ': ' + I18N.fmtTime(m.lastUpdated) +
+    t('lastScanned') + ': ' + WM.i18n.fmtTime(m.lastScanned) +
+    ' · ' + t('lastUpdated') + ': ' + WM.i18n.fmtTime(m.lastUpdated) +
     ' · ' + (m.interval || 300) + 's';
   card.appendChild(meta);
 
@@ -420,7 +419,7 @@ function renderLogs() {
   for (const entry of items.slice(0, 200)) {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
-    head.appendChild(el('span', 'log-time muted', I18N.fmtTime(entry.time)));
+    head.appendChild(el('span', 'log-time muted', WM.i18n.fmtTime(entry.time)));
     head.appendChild(el('span', 'log-name', entry.name || entry.monitorId || ''));
     if (entry.mode) { head.appendChild(el('span', 'badge mode-' + entry.mode, entry.mode)); }
     row.appendChild(head);
