@@ -1,5 +1,5 @@
-/* globals WM, I18N */
-'use strict';
+import {WM} from './lib/api.mjs';
+import {I18N} from './lib/i18n.mjs';
 
 document.addEventListener('DOMContentLoaded', init);
 

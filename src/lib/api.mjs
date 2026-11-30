@@ -1,11 +1,8 @@
-'use strict';
-
 /**
- * Shared helpers for the WebMonitor extension.
- * Loaded as a classic script (importScripts in background, <script> in pages).
- * Exposes a single global: WM
+ * Shared helpers for the WebMonitor extension (ES module).
+ * Exposes a single export: WM
  */
-const WM = (() => {
+export const WM = (() => {
   const ext = (typeof browser !== 'undefined' && browser) ? browser : chrome;
 
   // ---- storage keys -------------------------------------------------------

@@ -3,12 +3,12 @@
 
 ## Structure
 - Node package (`"type": "module"`); extension source in `src/`, build tools in `tools/*.js`, output in `dist/` (gitignored).
-- Cross-browser Manifest V3: Chromium uses `background.service_worker` (`manifest.chromium.json`), Firefox uses `background.scripts` event page (`manifest.firefox.json`). Both share all other code.
-- API compat layer: `src/lib/api.js` exposes `WM` with `WM.api = browser ?? chrome` (promise-based in both).
-- i18n via `_locales/{en,zh-TW}`; UI strings use `data-i18n*` attributes applied by `src/lib/i18n.js` (`I18N`).
+- Cross-browser Manifest V3: Chromium uses a module service worker (`"type": "module"`, `manifest.chromium.json`); Firefox uses `background.page` → `background.html`, which loads the same `background.js` as a module script (`manifest.firefox.json`).
+- API compat layer: `src/lib/api.mjs` exports `WM` with `WM.api = browser ?? chrome` (promise-based in both); `src/lib/i18n.mjs` exports `I18N`.
+- i18n via `_locales/{en,zh-TW}`; UI strings use `data-i18n*` attributes applied by `I18N.applyI18n`.
 
 ## Commands
-- `npm run build` / `build:firefox` / `build:chromium` — `tools/build.js` copies `src/` to `dist/<target>/` with the matching `manifest.json`, then `node --check`s every JS file.
+- `npm run build` / `build:firefox` / `build:chromium` — `tools/build.js` copies `src/` to `dist/<target>/` with the matching `manifest.json`, bundles `src/content/picker.js` (+ `selector-utils.mjs`) via rollup into `dist/<target>/picker.js` (iife), then `node --check`s every JS/MJS file.
 - `npm run pack` / `pack:firefox` / `pack:chromium` — `tools/pack.js` zips `dist/<target>/` into `dist/web-monitor-<target>.{xpi,zip}` (Firefox→xpi, Chromium→zip) using `tools/zip.js` (deflate, zero deps).
 - `npm run icons` — `tools/icons.js` regenerates `src/icons/*.png`.
 - `npm run lint` — ESLint flat config (`eslint.config.mjs`); `npm run check` = lint + build + pack.
@@ -24,12 +24,12 @@
 - Change detection: cyrb53 hash of normalized `textContent`; first successful check only sets baseline (`hasBaseline`, `lastUpdated`).
 - Actions: `mark` → `updated=true` (bold UI + badge count of updated monitors), `log` → entry in `wm.logs`.
 - Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:markRead`, `wm:markAllRead`; picker results arrive as `wm:elementPicked` (handled by options page directly).
-- `picker.js` is injected on demand via `scripting.executeScript({files:['picker.js']})` — there is no persistent content script.
+- `picker.js` (rollup bundle of `src/content/picker.js`) is injected on demand via `scripting.executeScript({files:['picker.js']})` — there is no persistent content script.
 
 ## Conventions
-- Classic scripts only (no ES modules in `src/`). `tools/build.js` concatenates `lib/api.js` + `background.js` into `dist/<target>/background.js` so the background works as both a Chromium service worker and a Firefox event page (no `importScripts`).
+- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`lib/api.mjs`, `lib/i18n.mjs`, `content/selector-utils.mjs`). `src/content/` is build-time source only — rollup bundles it into `dist/<target>/picker.js`.
 - Injected functions passed to `scripting.executeScript({func})` must be fully self-contained.
-- ESLint: `src/**/*.js` gets browser globals + `WM`/`I18N`/`browser`/`chrome`/`importScripts`; `tools/**/*.js` gets node globals. `WM`/`I18N` are allow-listed in `no-unused-vars` since they exist for cross-file use.
+- ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` is ignored; `src/**` gets browser globals, `tools/**` gets node globals. Cross-file globals (e.g. `chrome` in the picker bundle) are declared via `/* globals ... */` file-header comments.
 
 ## Coding rules
 - 禁止存取本專案根目錄以外的檔案。
