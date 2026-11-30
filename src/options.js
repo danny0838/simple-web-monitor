@@ -33,6 +33,9 @@ async function init() {
 }
 
 function bindEvents() {
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+  });
   $('addBtn').addEventListener('click', () => openEditor(null));
   $('sortMonitors').addEventListener('change', (e) => {
     sortValue = e.target.value;
@@ -63,6 +66,15 @@ function bindEvents() {
   $('importFile').addEventListener('change', onImportFile);
   $('doImportBtn').addEventListener('click', doImport);
   $('resetBtn').addEventListener('click', resetAll);
+}
+
+function activateTab(id) {
+  document.querySelectorAll('.tab').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === id);
+  });
+  document.querySelectorAll('.tab-panel').forEach((p) => {
+    p.hidden = p.id !== id;
+  });
 }
 
 async function reload() {

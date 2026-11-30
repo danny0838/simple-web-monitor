@@ -43,7 +43,28 @@ main {
 }
 
 .section-head h2 { margin: 0; }
-.head-actions { display: flex; align-items: center; gap: 6px; }
+.head-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.tab {
+  border: none;
+  background: none;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: #6b7280;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tab:hover { color: #1f2937; }
+.tab.active { color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 600; }
 
 #logFilter { max-width: 220px; }
 

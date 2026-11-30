@@ -12,9 +12,14 @@
   </header>
 
   <main>
-    <section class="card" id="monitorSection">
+    <nav class="tabs">
+      <button class="tab active" data-tab="monitorSection" type="button">__MSG_sectionMonitors__</button>
+      <button class="tab" data-tab="logSection" type="button">__MSG_sectionLogs__</button>
+      <button class="tab" data-tab="settingsSection" type="button">__MSG_sectionSettings__</button>
+    </nav>
+
+    <section class="card tab-panel" id="monitorSection">
       <div class="section-head">
-        <h2>__MSG_sectionMonitors__</h2>
         <div class="head-actions">
           <select id="sortMonitors"></select>
           <button id="addBtn" class="btn primary" type="button">__MSG_addMonitor__</button>
@@ -120,9 +125,8 @@
       </form>
     </section>
 
-    <section class="card" id="logSection">
+    <section class="card tab-panel" id="logSection" hidden>
       <div class="section-head">
-        <h2>__MSG_sectionLogs__</h2>
         <div class="head-actions">
           <select id="logFilter"></select>
           <button id="exportLogsBtn" class="btn" type="button">__MSG_exportLogs__</button>
@@ -133,8 +137,7 @@
       <p id="logsEmpty" class="muted" hidden>__MSG_logsEmpty__</p>
     </section>
 
-    <section class="card" id="settingsSection">
-      <h2>__MSG_sectionSettings__</h2>
+    <section class="card tab-panel" id="settingsSection" hidden>
       <div class="settings-row">
         <button id="exportBtn" class="btn" type="button">__MSG_exportSettings__</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
