@@ -2,9 +2,9 @@
 - WebMonitor is an open-source browser extension that monitors updates for configured web pages.
 
 ## Structure
-- Node package (`"type": "module"`); extension source in `src/`, build tools in `tools/*.js`, output in `dist/` (gitignored).
+- Node package (`"type": "module"`); extension source in `src/`, 3rd libraries in `src/lib/` build tools in `tools/*.js`, output in `dist/` (gitignored).
 - Cross-browser Manifest V3: Chromium uses a module service worker (`"type": "module"`, `manifest.chromium.json`); Firefox uses `background.page` → `background.html`, which loads the same `background.js` as a module script (`manifest.firefox.json`).
-- API compat layer: `src/lib/api.mjs` exports `WM` with `WM.api = browser ?? chrome` (promise-based in both); `src/lib/i18n.mjs` exports `I18N`.
+- API compat layer: `src/api.mjs` exports `WM` with `WM.api = browser ?? chrome` (promise-based in both); `src/i18n.mjs` exports `I18N`.
 - i18n via `_locales/{en,zh-TW}`; UI strings use `data-i18n*` attributes applied by `I18N.applyI18n`.
 
 ## Commands
@@ -27,7 +27,7 @@
 - `picker.js` (rollup bundle of `src/content/picker.js`) is injected on demand via `scripting.executeScript({files:['picker.js']})` — there is no persistent content script.
 
 ## Conventions
-- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`lib/api.mjs`, `lib/i18n.mjs`, `content/selector-utils.mjs`). `src/content/` is build-time source only — rollup bundles it into `dist/<target>/picker.js`.
+- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`api.mjs`, `i18n.mjs`, `content/selector-utils.mjs`). `src/content/` is build-time source only — rollup bundles it into `dist/<target>/picker.js`.
 - Injected functions passed to `scripting.executeScript({func})` must be fully self-contained.
 - ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` is ignored; `src/**` gets browser globals, `tools/**` gets node globals. Cross-file globals (e.g. `chrome` in the picker bundle) are declared via `/* globals ... */` file-header comments.
 
