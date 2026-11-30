@@ -355,7 +355,7 @@ async function pickElement() {
     if (!tab) { throw new Error('no active tab'); }
     await WM.api.scripting.executeScript({
       target: {tabId: tab.id},
-      files: ['picker.js'],
+      files: ['content/picker.js'],
     });
   } catch (e) {
     showFormError(String((e && e.message) || e));

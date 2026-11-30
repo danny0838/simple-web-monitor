@@ -12,28 +12,41 @@ import {
 } from './shared.js';
 
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
-const PICKER_ENTRY = path.join(CONTENT_DIR, 'picker.js');
-const PICKER_OUT = 'picker.js';
 
+/**
+ * content/<name>/ directories hold bundle sources (entry: index.js).
+ * Only the generated content/<name>.js bundles are shipped.
+ */
 function isExcluded(absPath) {
-  // src/content/* is build-time source only (bundled by rollup, not shipped raw)
-  return absPath === CONTENT_DIR || absPath.startsWith(CONTENT_DIR + path.sep);
+  const rel = path.relative(CONTENT_DIR, absPath);
+  if (rel === '' || rel.startsWith('..')) { return false; }
+  if (fs.statSync(absPath).isDirectory()) { return true; }
+  return rel.includes(path.sep);
 }
 
-async function bundlePicker() {
-  const bundle = await rollup({input: PICKER_ENTRY});
-  const {output} = await bundle.generate({format: 'iife'});
-  await bundle.close();
-  return output[0].code;
+/** Bundle every content/<name>/index.js into src/content/<name>.js (iife). */
+async function bundleContent() {
+  const dirs = fs.readdirSync(CONTENT_DIR, {withFileTypes: true})
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .filter((name) => fs.existsSync(path.join(CONTENT_DIR, name, 'index.js')));
+  for (const name of dirs) {
+    const bundle = await rollup({input: path.join(CONTENT_DIR, name, 'index.js')});
+    const {output} = await bundle.generate({
+      format: 'iife',
+      banner: '/* eslint-disable */',
+    });
+    await bundle.close();
+    fs.writeFileSync(path.join(CONTENT_DIR, `${name}.js`), output[0].code);
+    console.log(`bundled content/${name}.js`);
+  }
 }
 
-async function buildTarget(target, pickerCode) {
+async function buildTarget(target) {
   const outDir = path.join(DIST_DIR, target);
   fs.rmSync(outDir, {recursive: true, force: true});
 
   copyDir(SRC_DIR, outDir, isExcluded);
-
-  fs.writeFileSync(path.join(outDir, PICKER_OUT), pickerCode);
 
   // Verify every JS file parses.
   let ok = true;
@@ -50,8 +63,8 @@ async function buildTarget(target, pickerCode) {
 }
 
 const targets = parseTargets(process.argv[2]);
-const pickerCode = await bundlePicker();
+await bundleContent();
 for (const target of targets) {
-  await buildTarget(target, pickerCode);
+  await buildTarget(target);
 }
 console.log(`done (${targets.join(', ')}) -> ${path.relative(ROOT, DIST_DIR)}`);
