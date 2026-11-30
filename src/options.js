@@ -907,6 +907,7 @@ function showXPathHint(xpath) {
 function applyPendingPick(pick) {
   const selector = pick.cssSelector || pick.xpath || '';
   if (!selector) { return; }
+  activateTab('monitorSection'); // the editor lives in the monitors tab
   if ($('editor').hidden) { openEditor(null); }
   $('fSelType').value = pick.cssSelector ? 'css' : 'xpath';
   $('fSelector').value = selector;
