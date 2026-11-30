@@ -9,7 +9,7 @@
 
 ## Commands
 - `npm run build` — `tools/build.js` bundles every `src/content/<name>/index.js` via rollup into `src/content/<name>.js` (iife, gitignored) and `node --check`s every JS/MJS file in `src/`.
-- `npm run pack` — `node tools/build.js --pack`; after bundling, `src/` is zipped into both `dist/web-monitor-firefox.xpi` and `dist/web-monitor-chromium.zip` via `tools/zip.js` (deflate, zero deps). `node tools/build.js --help` shows usage.
+- `npm run pack` — `node tools/build.js --pack`; after bundling, `src/` is zipped into both `dist/web-monitor-firefox.xpi` and `dist/web-monitor-chromium.zip` via `@zip.js/zip.js`. `node tools/build.js --help` shows usage.
 - `npm run icons` — `tools/icons.js` regenerates `src/icons/*.png`.
 - `npm run lint` — ESLint flat config (`eslint.config.mjs`); `npm run check` = lint + build + pack.
 

@@ -28,8 +28,7 @@ eslint.config.mjs       ESLint flat config
 tools/                  Build tooling (Node ESM)
   shared.js             Paths, copy/walk helpers, CRC32, node --check
   icons.js              Generates src/icons/*.png (pure Node, zero deps)
-  zip.js                ZIP writer (deflate via zlib, zero deps)
-  build.js              node tools/build.js [firefox|chromium|all] [--pack]
+  build.js              node tools/build.js [--pack]  (content bundles + zip via @zip.js/zip.js)
 src/                    Extension source (loadable directly after build)
   manifest.json         Shared MV3 manifest (Firefox + Chromium)
   background.js/.html   Background entry (module; SW on Chromium, page on Firefox)

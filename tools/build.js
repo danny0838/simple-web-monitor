@@ -9,7 +9,7 @@ import {
   walkFiles,
   checkJsSyntax,
 } from './shared.js';
-import {createZip} from './zip.js';
+import {ZipWriter, BlobWriter, BlobReader} from '@zip.js/zip.js';
 
 const PACKAGES = {firefox: 'xpi', chromium: 'zip'};
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
@@ -44,17 +44,18 @@ function checkSyntax() {
   }
 }
 
-function packAll() {
-  const entries = walkFiles(SRC_DIR).map((rel) => ({
-    name: rel,
-    data: fs.readFileSync(path.join(SRC_DIR, rel)),
-  }));
+async function packAll() {
   fs.mkdirSync(DIST_DIR, {recursive: true});
   for (const [name, ext] of Object.entries(PACKAGES)) {
-    const zip = createZip(entries);
+    const writer = new ZipWriter(new BlobWriter('application/zip'));
+    for (const rel of walkFiles(SRC_DIR)) {
+      const blob = new Blob([fs.readFileSync(path.join(SRC_DIR, rel))]);
+      await writer.add(rel, new BlobReader(blob));
+    }
+    const blob = await writer.close();
     const outFile = path.join(DIST_DIR, `web-monitor-${name}.${ext}`);
-    fs.writeFileSync(outFile, zip);
-    console.log(`packed ${path.relative(ROOT, outFile)} (${entries.length} files, ${zip.length} bytes)`);
+    fs.writeFileSync(outFile, Buffer.from(await blob.arrayBuffer()));
+    console.log(`packed ${path.relative(ROOT, outFile)} (${blob.size} bytes)`);
   }
 }
 
@@ -79,6 +80,6 @@ if (values.help) {
 await bundleContent();
 checkSyntax();
 if (values.pack) {
-  packAll();
+  await packAll();
 }
 console.log('done');
