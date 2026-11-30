@@ -220,10 +220,7 @@ function renderMonitor(m) {
     card.appendChild(el('div', 'm-error', t('errorLabel') + ': ' + m.lastError));
   }
 
-  card.addEventListener('click', (e) => {
-    if (e.target.closest('button, input')) { return; }
-    openMonitorPage(m);
-  });
+  name.addEventListener('click', () => openMonitorPage(m));
 
   return card;
 }
