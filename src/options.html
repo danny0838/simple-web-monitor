@@ -56,7 +56,14 @@
           </label>
           <label>
             <span>__MSG_fInterval__</span>
-            <input id="fInterval" type="number" min="30" step="1" value="300" required>
+            <input id="fInterval" type="number" min="30" step="1" value="86400" required list="intervalPresets">
+            <datalist id="intervalPresets">
+              <option value="86400">__MSG_preset1d__</option>
+              <option value="259200">__MSG_preset3d__</option>
+              <option value="604800">__MSG_preset1w__</option>
+              <option value="1209600">__MSG_preset2w__</option>
+              <option value="2592000">__MSG_preset1mo__</option>
+            </datalist>
             <small class="hint">__MSG_intervalHint__</small>
           </label>
           <label>

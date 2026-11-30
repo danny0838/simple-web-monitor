@@ -231,7 +231,7 @@ async function reconcileAlarms() {
   const desired = new Map();
   for (const m of monitors) {
     if (m.enabled) {
-      desired.set(m.id, Math.max(0.5, (m.interval || 300) / 60));
+      desired.set(m.id, Math.max(0.5, (m.interval || 86400) / 60));
     }
   }
 

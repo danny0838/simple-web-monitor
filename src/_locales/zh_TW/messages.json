@@ -107,6 +107,21 @@
   "intervalHint": {
     "message": "最小 30 秒；瀏覽器忙碌時可能再延遲。"
   },
+  "preset1d": {
+    "message": "1 天"
+  },
+  "preset3d": {
+    "message": "3 天"
+  },
+  "preset1w": {
+    "message": "1 週"
+  },
+  "preset2w": {
+    "message": "2 週"
+  },
+  "preset1mo": {
+    "message": "1 個月"
+  },
   "randomDelayHint": {
     "message": "每次檢查前加入 0 到 N 秒的隨機延遲。"
   },

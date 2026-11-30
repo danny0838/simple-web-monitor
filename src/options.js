@@ -149,7 +149,7 @@ function renderMonitor(m) {
   meta.textContent =
     t('lastScanned') + ': ' + WM.i18n.fmtTime(m.lastScanned) +
     ' · ' + t('lastUpdated') + ': ' + WM.i18n.fmtTime(m.lastUpdated) +
-    ' · ' + (m.interval || 300) + 's';
+    ' · ' + (m.interval || 86400) + 's';
   card.appendChild(meta);
 
   if (m.lastError) {
@@ -188,7 +188,7 @@ function openEditor(monitor) {
   $('fMode').value = monitor && monitor.mode === 'dynamic' ? 'dynamic' : 'static';
   $('fSelType').value = monitor && monitor.selectorType === 'xpath' ? 'xpath' : 'css';
   $('fSelector').value = monitor ? monitor.selector || '' : '';
-  $('fInterval').value = monitor ? monitor.interval || 300 : 300;
+  $('fInterval').value = monitor ? monitor.interval || 86400 : 86400;
   $('fIntervalRandom').value = monitor ? monitor.intervalRandomDelay || 0 : 0;
   $('fDynamicDelay').value = monitor ? monitor.dynamicDelay || 5 : 5;
   const acts = WM.actionTypes(monitor || {});
@@ -237,7 +237,7 @@ function applySettingsFromMonitor() {
   $('fMode').value = src.mode === 'dynamic' ? 'dynamic' : 'static';
   $('fSelType').value = src.selectorType === 'xpath' ? 'xpath' : 'css';
   $('fSelector').value = src.selector || '';
-  $('fInterval').value = src.interval || 300;
+  $('fInterval').value = src.interval || 86400;
   $('fIntervalRandom').value = src.intervalRandomDelay || 0;
   $('fDynamicDelay').value = src.dynamicDelay || 5;
   const acts = WM.actionTypes(src);
@@ -563,7 +563,7 @@ function sanitizeMonitor(raw) {
     mode: raw.mode === 'dynamic' ? 'dynamic' : 'static',
     selectorType: raw.selectorType === 'xpath' ? 'xpath' : 'css',
     selector: String(raw.selector || ''),
-    interval: Math.max(30, parseInt(raw.interval, 10) || 300),
+    interval: Math.max(30, parseInt(raw.interval, 10) || 86400),
     intervalRandomDelay: Math.max(0, parseInt(raw.intervalRandomDelay, 10) || 0),
     dynamicDelay: Math.max(0, parseInt(raw.dynamicDelay, 10) || 0),
     actions: Array.isArray(raw.actions)
