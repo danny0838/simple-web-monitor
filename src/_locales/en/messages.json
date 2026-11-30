@@ -98,6 +98,18 @@
   "selXPath": {
     "message": "XPath"
   },
+  "fSelectorMode": {
+    "message": "Selector mode"
+  },
+  "selModeFirst": {
+    "message": "First element"
+  },
+  "selModeAll": {
+    "message": "All elements"
+  },
+  "selModeHint": {
+    "message": "All elements: joins the text of every match with \", \"."
+  },
   "fSelector": {
     "message": "Selector"
   },

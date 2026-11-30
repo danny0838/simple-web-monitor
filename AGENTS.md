@@ -17,7 +17,7 @@
 - `storage.sync`: `wm.index` (id array) + `wm.m.<id>` (monitor record) + `wm.gindex` (group id array) + `wm.g.<id>` (group record) + `wm.settings`. Per-monitor/group keys stay under the 8 KB sync per-item quota.
 - `storage.local`: `wm.logs` (change log, cap 500).
 - `storage.session`: `wm.pendingPick` — element picked via the picker, consumed by the options page (60 s TTL).
-- Monitor record: `{id,name,url,mode:'static'|'dynamic',selectorType:'css'|'xpath',selector,interval(sec,min30),intervalRandomDelay,dynamicDelay,actions:[{type:'mark'|'log'}],enabled,groupId,content,contentHash,hasBaseline,lastScanned,lastUpdated,lastError,updated,createdAt}`.
+- Monitor record: `{id,name,url,mode:'static'|'dynamic',selectorType:'css'|'xpath',selectorMode:'first'|'all',selector,interval(sec,min30),intervalRandomDelay,dynamicDelay,actions:[{type:'mark'|'log'}],enabled,groupId,content,contentHash,hasBaseline,lastScanned,lastUpdated,lastError,updated,createdAt}`.
 - Group record: `{id,name,parentId,order,rateWindow,rateLimit,createdAt}` — `parentId` forms a hierarchy (cycles prevented in the options UI); monitors reference a group via `groupId` (direct membership only, no inheritance). `rateWindow`(sec)+`rateLimit`(count), both positive, cap the group's direct monitors to that many checks per fixed window.
 
 ## Runtime flow

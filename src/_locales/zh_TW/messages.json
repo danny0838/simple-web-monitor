@@ -98,6 +98,18 @@
   "selXPath": {
     "message": "XPath"
   },
+  "fSelectorMode": {
+    "message": "選取模式"
+  },
+  "selModeFirst": {
+    "message": "第一個元素"
+  },
+  "selModeAll": {
+    "message": "所有元素"
+  },
+  "selModeHint": {
+    "message": "所有元素：將所有符合元素的文字以「, 」串接。"
+  },
   "fSelector": {
     "message": "選擇器內容"
   },

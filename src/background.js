@@ -100,33 +100,46 @@ async function acquireGroupSlot(groupId) {
  * Self-contained function injected into pages via scripting.executeScript.
  * Must not reference anything outside its own scope.
  */
-function extractElementInPage(selectorType, selector) {
+function extractElementInPage(selectorType, selector, selectorMode) {
   function norm(s) {
     return (s || '').replace(/\s+/g, ' ').trim();
   }
-  let el;
-  if (selectorType === 'xpath') {
-    try {
-      // 9 === XPathResult.FIRST_ORDERED_NODE_TYPE (avoids relying on the global)
-      const r = document.evaluate(selector, document, null, 9, null);
-      el = r.singleNodeValue;
-    } catch (e) {
-      return {found: false, error: 'Invalid XPath: ' + e.message};
+  function textOf(el) {
+    let text = el.textContent || '';
+    const tag = el.tagName;
+    if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
+      text += ' ' + el.value;
     }
-  } else {
-    try {
-      el = document.querySelector(selector);
-    } catch (e) {
-      return {found: false, error: 'Invalid selector: ' + e.message};
+    return text;
+  }
+  const all = selectorMode === 'all';
+  let els;
+  try {
+    if (selectorType === 'xpath') {
+      // 7 === ORDERED_NODE_SNAPSHOT, 9 === FIRST_ORDERED_NODE
+      const r = document.evaluate(selector, document, null, all ? 7 : 9, null);
+      els = [];
+      if (all) {
+        for (let i = 0; ; i += 1) {
+          const n = r.snapshotItem(i);
+          if (!n) { break; }
+          els.push(n);
+        }
+      } else if (r.singleNodeValue) {
+        els.push(r.singleNodeValue);
+      }
+    } else {
+      els = all ? Array.from(document.querySelectorAll(selector)) : [];
+      if (!all) {
+        const el = document.querySelector(selector);
+        els = el ? [el] : [];
+      }
     }
+  } catch (e) {
+    return {found: false, error: 'Invalid selector: ' + e.message};
   }
-  if (!el) { return {found: false}; }
-  let text = el.textContent || '';
-  const tag = el.tagName;
-  if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
-    text += ' ' + el.value;
-  }
-  return {found: true, text: norm(text)};
+  if (!els.length) { return {found: false}; }
+  return {found: true, text: norm(els.map(textOf).join(', '))};
 }
 
 // ---------------------------------------------------------------------------
@@ -139,13 +152,13 @@ async function staticRead(monitor) {
   const html = await res.text();
   if (typeof DOMParser === 'undefined') {
     // Chromium service worker has no DOM — parse in an offscreen document.
-    return parseHtmlOffscreen(html, monitor.selectorType, monitor.selector);
+    return parseHtmlOffscreen(html, monitor.selectorType, monitor.selector, monitor.selectorMode);
   }
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  return WM.extractFromDocument(doc, monitor.selectorType, monitor.selector);
+  return WM.extractFromDocument(doc, monitor.selectorType, monitor.selector, monitor.selectorMode);
 }
 
-async function parseHtmlOffscreen(html, selectorType, selector) {
+async function parseHtmlOffscreen(html, selectorType, selector, selectorMode) {
   const offscreen = WM.api.offscreen;
   if (!offscreen) { throw new Error('offscreen API unavailable'); }
   if (!(await offscreen.hasDocument())) {
@@ -160,6 +173,7 @@ async function parseHtmlOffscreen(html, selectorType, selector) {
     html,
     selectorType,
     selector,
+    selectorMode,
   });
   if (!r) { throw new Error('offscreen parse failed'); }
   return r;
@@ -195,7 +209,7 @@ async function dynamicRead(monitor) {
         const r = await WM.api.scripting.executeScript({
           target: {tabId: tab.id},
           func: extractElementInPage,
-          args: [monitor.selectorType, monitor.selector],
+          args: [monitor.selectorType, monitor.selector, monitor.selectorMode],
         });
         lastResult = r && r[0] ? r[0].result : null;
         if (lastResult && lastResult.found) {
@@ -389,6 +403,7 @@ async function handleTest(monitor) {
     mode: monitor.mode === 'dynamic' ? 'dynamic' : 'static',
     selectorType: monitor.selectorType === 'xpath' ? 'xpath' : 'css',
     selector: monitor.selector,
+    selectorMode: monitor.selectorMode === 'all' ? 'all' : 'first',
     dynamicDelay: Math.max(0, monitor.dynamicDelay || 0),
   };
   try {

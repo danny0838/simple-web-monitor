@@ -657,6 +657,7 @@ function openEditor(monitor) {
   $('fUrl').value = monitor ? monitor.url || '' : '';
   $('fMode').value = monitor && monitor.mode === 'dynamic' ? 'dynamic' : 'static';
   $('fSelType').value = monitor && monitor.selectorType === 'xpath' ? 'xpath' : 'css';
+  $('fSelectorMode').value = monitor && monitor.selectorMode === 'all' ? 'all' : 'first';
   $('fSelector').value = monitor ? monitor.selector || '' : '';
   $('fInterval').value = monitor ? monitor.interval || 86400 : 86400;
   $('fIntervalRandom').value = monitor ? monitor.intervalRandomDelay || 0 : 0;
@@ -707,6 +708,7 @@ function applySettingsFromMonitor() {
   if (!src) { return; }
   $('fMode').value = src.mode === 'dynamic' ? 'dynamic' : 'static';
   $('fSelType').value = src.selectorType === 'xpath' ? 'xpath' : 'css';
+  $('fSelectorMode').value = src.selectorMode === 'all' ? 'all' : 'first';
   $('fSelector').value = src.selector || '';
   $('fInterval').value = src.interval || 86400;
   $('fIntervalRandom').value = src.intervalRandomDelay || 0;
@@ -776,6 +778,7 @@ function collectForm() {
     url,
     mode: $('fMode').value === 'dynamic' ? 'dynamic' : 'static',
     selectorType: $('fSelType').value === 'xpath' ? 'xpath' : 'css',
+    selectorMode: $('fSelectorMode').value === 'all' ? 'all' : 'first',
     selector,
     interval,
     intervalRandomDelay: randomDelay,
@@ -1052,6 +1055,7 @@ function sanitizeMonitor(raw) {
     name: String(raw.name || ''),
     url: String(raw.url || ''),
     mode: raw.mode === 'dynamic' ? 'dynamic' : 'static',
+    selectorMode: raw.selectorMode === 'all' ? 'all' : 'first',
     selectorType: raw.selectorType === 'xpath' ? 'xpath' : 'css',
     selector: String(raw.selector || ''),
     interval: Math.max(30, parseInt(raw.interval, 10) || 86400),

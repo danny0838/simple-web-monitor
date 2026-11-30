@@ -156,22 +156,58 @@ async function addLog(entry) {
   await setLogs(logs);
 }
 
-/** Extract normalized text of an element from a parsed HTML document. */
-function extractFromDocument(doc, selectorType, selector) {
-  let el;
-  if (selectorType === 'xpath') {
-    const r = doc.evaluate(selector, doc, null, 9, null);
-    el = r.singleNodeValue;
-  } else {
-    el = doc.querySelector(selector);
-  }
-  if (!el) { return {found: false}; }
+// XPathResult type constants (avoid relying on the globals).
+const XPATH_FIRST_ORDERED_NODE = 9;
+const XPATH_ORDERED_NODE_SNAPSHOT = 7;
+
+/** Text of one element: textContent, plus `value` for form controls. */
+function elementText(el) {
   let text = el.textContent || '';
   const tag = el.tagName;
   if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
     text += ' ' + el.value;
   }
-  return {found: true, text: normalizeText(text)};
+  return text;
+}
+
+/**
+ * Extract normalized text from a parsed HTML document. With
+ * `selectorMode === 'all'` every match is collected and joined with ", ".
+ */
+function extractFromDocument(doc, selectorType, selector, selectorMode) {
+  const all = selectorMode === 'all';
+  let els;
+  try {
+    if (selectorType === 'xpath') {
+      const r = doc.evaluate(
+        selector,
+        doc,
+        null,
+        all ? XPATH_ORDERED_NODE_SNAPSHOT : XPATH_FIRST_ORDERED_NODE,
+        null,
+      );
+      els = [];
+      if (all) {
+        for (let i = 0; ; i += 1) {
+          const n = r.snapshotItem(i);
+          if (!n) { break; }
+          els.push(n);
+        }
+      } else if (r.singleNodeValue) {
+        els.push(r.singleNodeValue);
+      }
+    } else {
+      els = all ? Array.from(doc.querySelectorAll(selector)) : [];
+      if (!all) {
+        const el = doc.querySelector(selector);
+        els = el ? [el] : [];
+      }
+    }
+  } catch (e) {
+    return {found: false, error: 'Invalid selector: ' + e.message};
+  }
+  if (!els.length) { return {found: false}; }
+  return {found: true, text: normalizeText(els.map(elementText).join(', '))};
 }
 
 // ---- pending element pick ------------------------------------------------
