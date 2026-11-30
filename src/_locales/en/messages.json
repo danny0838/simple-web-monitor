@@ -11,6 +11,9 @@
   "monitorsEmpty": {
     "message": "No monitors yet. Click “Add monitor” to create one."
   },
+  "noUpdates": {
+    "message": "No updates."
+  },
   "sectionMonitors": {
     "message": "Monitors"
   },

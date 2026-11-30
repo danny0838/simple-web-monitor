@@ -11,6 +11,9 @@
   "monitorsEmpty": {
     "message": "尚無監控項目，點擊「新增監控」建立。"
   },
+  "noUpdates": {
+    "message": "目前沒有更新。"
+  },
   "sectionMonitors": {
     "message": "監控項目"
   },

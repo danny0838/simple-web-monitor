@@ -38,26 +38,21 @@ function el(tag, className, text) {
 }
 
 async function render() {
-  const monitors = await WM.getAllMonitors();
+  const all = await WM.getAllMonitors();
+  const monitors = all
+    .filter((m) => m.updated)
+    .sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
   const list = $('list');
   list.textContent = '';
   $('empty').hidden = monitors.length > 0;
+  $('empty').textContent = WM.i18n.t(all.length ? 'noUpdates' : 'monitorsEmpty');
 
   for (const m of monitors) {
     const row = el('div', 'item' + (m.updated ? ' updated' : ''));
 
     const head = el('div', 'item-head');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = !!m.enabled;
-    cb.title = WM.i18n.t('fEnabled');
-    cb.addEventListener('click', (e) => e.stopPropagation());
-    cb.addEventListener('change', () => {
-      m.enabled = cb.checked;
-      WM.putMonitor(m);
-    });
     const name = el('span', 'name', m.name || '(unnamed)');
-    head.append(cb, name);
+    head.appendChild(name);
     if (m.updated) { head.appendChild(el('span', 'dot', '●')); }
     row.appendChild(head);
 
@@ -65,8 +60,7 @@ async function render() {
 
     const meta = el('div', 'meta muted');
     meta.textContent =
-      WM.i18n.t('lastScanned') + ' ' + WM.i18n.fmtTime(m.lastScanned) +
-      ' · ' + WM.i18n.t('lastUpdated') + ' ' + WM.i18n.fmtTime(m.lastUpdated);
+      WM.i18n.t('lastUpdated') + ' ' + WM.i18n.fmtTime(m.lastUpdated);
     row.appendChild(meta);
 
     if (m.lastError) {
@@ -74,7 +68,9 @@ async function render() {
     }
 
     row.title = m.url;
-    row.addEventListener('click', () => WM.api.runtime.openOptionsPage());
+    row.addEventListener('click', () => {
+      WM.api.tabs.create({url: m.url}).catch(() => {});
+    });
     list.appendChild(row);
   }
 }
