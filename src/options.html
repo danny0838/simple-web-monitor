@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WebMonitor</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 data-i18n="extName">WebMonitor</h1>
+  </header>
+
+  <main>
+    <section class="card" id="monitorSection">
+      <div class="section-head">
+        <h2 data-i18n="sectionMonitors"></h2>
+        <div class="head-actions">
+          <button id="markAllReadBtn" class="btn" type="button" data-i18n="markAllRead"></button>
+          <button id="addBtn" class="btn primary" type="button" data-i18n="addMonitor"></button>
+        </div>
+      </div>
+
+      <div id="monitorList" class="monitor-list"></div>
+      <p id="emptyHint" class="muted" data-i18n="monitorsEmpty" hidden></p>
+
+      <form id="editor" class="editor" hidden>
+        <h3 id="editorTitle" data-i18n="addMonitor"></h3>
+        <div class="grid">
+          <label>
+            <span data-i18n="fName"></span>
+            <input id="fName" type="text" required maxlength="100">
+          </label>
+          <label>
+            <span data-i18n="fUrl"></span>
+            <input id="fUrl" type="url" required placeholder="https://example.com/page">
+          </label>
+          <label>
+            <span data-i18n="fMode"></span>
+            <select id="fMode">
+              <option value="static" data-i18n="modeStatic"></option>
+              <option value="dynamic" data-i18n="modeDynamic"></option>
+            </select>
+            <small class="hint" id="modeHint" data-i18n="modeStaticHint"></small>
+          </label>
+          <label>
+            <span data-i18n="fSelectorType"></span>
+            <select id="fSelType">
+              <option value="css" data-i18n="selCss"></option>
+              <option value="xpath" data-i18n="selXPath"></option>
+            </select>
+          </label>
+          <label class="span2">
+            <span data-i18n="fSelector"></span>
+            <input id="fSelector" type="text" required>
+            <small class="hint" id="pickedXPath" hidden></small>
+          </label>
+          <label>
+            <span data-i18n="fInterval"></span>
+            <input id="fInterval" type="number" min="30" step="1" value="300" required>
+            <small class="hint" data-i18n="intervalHint"></small>
+          </label>
+          <label>
+            <span data-i18n="fIntervalRandom"></span>
+            <input id="fIntervalRandom" type="number" min="0" step="1" value="0" required>
+            <small class="hint" data-i18n="randomDelayHint"></small>
+          </label>
+          <label id="dynamicDelayRow" hidden>
+            <span data-i18n="fDynamicDelay"></span>
+            <input id="fDynamicDelay" type="number" min="0" step="1" value="5" required>
+          </label>
+          <fieldset class="span2 actions-field">
+            <legend data-i18n="fActions"></legend>
+            <label class="check">
+              <input id="actMark" type="checkbox" checked>
+              <span>
+                <strong data-i18n="actMark"></strong>
+                <small class="hint" data-i18n="actMarkHint"></small>
+              </span>
+            </label>
+            <label class="check">
+              <input id="actLog" type="checkbox" checked>
+              <span>
+                <strong data-i18n="actLog"></strong>
+                <small class="hint" data-i18n="actLogHint"></small>
+              </span>
+            </label>
+          </fieldset>
+          <label class="check span2">
+            <input id="fEnabled" type="checkbox" checked>
+            <span data-i18n="fEnabled"></span>
+          </label>
+        </div>
+
+        <p id="formError" class="form-error" hidden></p>
+        <div id="testResult" class="test-result" hidden></div>
+
+        <div class="editor-actions">
+          <button id="pickBtn" class="btn" type="button" data-i18n="pickElement"></button>
+          <button id="testBtn" class="btn" type="button" data-i18n="testRead"></button>
+          <button id="checkNowBtn" class="btn" type="button" data-i18n="checkNow"></button>
+          <span class="spacer"></span>
+          <button id="cancelBtn" class="btn" type="button" data-i18n="cancel"></button>
+          <button id="saveBtn" class="btn primary" type="submit" data-i18n="save"></button>
+        </div>
+        <p class="hint" data-i18n="pickHint"></p>
+      </form>
+    </section>
+
+    <section class="card" id="logSection">
+      <div class="section-head">
+        <h2 data-i18n="sectionLogs"></h2>
+        <div class="head-actions">
+          <select id="logFilter"></select>
+          <button id="exportLogsBtn" class="btn" type="button" data-i18n="exportLogs"></button>
+          <button id="clearLogsBtn" class="btn" type="button" data-i18n="clearLogs"></button>
+        </div>
+      </div>
+      <div id="logList" class="log-list"></div>
+      <p id="logsEmpty" class="muted" data-i18n="logsEmpty" hidden></p>
+    </section>
+
+    <section class="card" id="settingsSection">
+      <h2 data-i18n="sectionSettings"></h2>
+      <div class="settings-row">
+        <button id="exportBtn" class="btn" type="button" data-i18n="exportSettings"></button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button id="importBtn" class="btn" type="button" data-i18n="importSettings"></button>
+        <span id="importOptions" hidden>
+          <label class="check"><input type="radio" name="importMode" value="merge" checked> <span data-i18n="importMerge"></span></label>
+          <label class="check"><input type="radio" name="importMode" value="replace"> <span data-i18n="importReplace"></span></label>
+          <button id="doImportBtn" class="btn primary" type="button" data-i18n="doImport"></button>
+        </span>
+        <button id="resetBtn" class="btn danger" type="button" data-i18n="resetAll"></button>
+      </div>
+      <p id="ioMsg" class="muted"></p>
+    </section>
+  </main>
+
+  <script src="lib/api.js"></script>
+  <script src="lib/i18n.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

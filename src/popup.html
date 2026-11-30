@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 data-i18n="extName">WebMonitor</h1>
+    <button id="optionsBtn" class="btn small" type="button" data-i18n="openOptions" data-i18n-title="openOptions"></button>
+  </header>
+  <div id="list" class="list"></div>
+  <p id="empty" class="muted" data-i18n="monitorsEmpty" hidden></p>
+
+  <script src="lib/api.js"></script>
+  <script src="lib/i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

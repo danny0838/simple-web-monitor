@@ -1,0 +1,224 @@
+{
+  "extName": {
+    "message": "WebMonitor"
+  },
+  "extDescription": {
+    "message": "透過 CSS/XPath 選擇器依排程監控網頁元素的變更。"
+  },
+  "openOptions": {
+    "message": "開啟設定"
+  },
+  "monitorsEmpty": {
+    "message": "尚無監控項目，點擊「新增監控」建立。"
+  },
+  "sectionMonitors": {
+    "message": "監控項目"
+  },
+  "sectionLogs": {
+    "message": "變更紀錄"
+  },
+  "sectionSettings": {
+    "message": "設定"
+  },
+  "addMonitor": {
+    "message": "新增監控"
+  },
+  "editMonitor": {
+    "message": "編輯監控"
+  },
+  "save": {
+    "message": "儲存"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "delete": {
+    "message": "刪除"
+  },
+  "confirmDelete": {
+    "message": "確定刪除此監控項目？"
+  },
+  "fName": {
+    "message": "名稱"
+  },
+  "fUrl": {
+    "message": "頁面網址"
+  },
+  "fMode": {
+    "message": "模式"
+  },
+  "modeStatic": {
+    "message": "靜態（抓取 HTML）"
+  },
+  "modeDynamic": {
+    "message": "動態（暫時分頁）"
+  },
+  "modeStaticHint": {
+    "message": "在背景抓取頁面 HTML。不需開分頁、速度快，但無法執行 JavaScript（SPA 或需登入的頁面可能無法取得內容）。"
+  },
+  "modeDynamicHint": {
+    "message": "開啟一個暫時的釘選分頁，等待頁面載入後讀取元素，再關閉分頁。"
+  },
+  "fSelectorType": {
+    "message": "選擇器類型"
+  },
+  "selCss": {
+    "message": "CSS Selector"
+  },
+  "selXPath": {
+    "message": "XPath"
+  },
+  "fSelector": {
+    "message": "選擇器內容"
+  },
+  "pickElement": {
+    "message": "在分頁上選取元素"
+  },
+  "pickHint": {
+    "message": "請先在分頁開啟目標頁面，再點此按鈕選取元素。"
+  },
+  "testRead": {
+    "message": "測試讀取"
+  },
+  "checkNow": {
+    "message": "立即檢查"
+  },
+  "fInterval": {
+    "message": "追蹤間隔（秒）"
+  },
+  "fIntervalRandom": {
+    "message": "隨機延遲（秒）"
+  },
+  "fDynamicDelay": {
+    "message": "動態等待時間（秒）"
+  },
+  "intervalHint": {
+    "message": "最小 30 秒；瀏覽器忙碌時可能再延遲。"
+  },
+  "randomDelayHint": {
+    "message": "每次檢查前加入 0 到 N 秒的隨機延遲。"
+  },
+  "fActions": {
+    "message": "變更時執行的動作"
+  },
+  "actMark": {
+    "message": "標示為有更新"
+  },
+  "actMarkHint": {
+    "message": "在列表中標記並計入工具列 badge 計數。"
+  },
+  "actLog": {
+    "message": "寫入 log"
+  },
+  "actLogHint": {
+    "message": "將每次變更記錄到下方變更紀錄。"
+  },
+  "fEnabled": {
+    "message": "啟用"
+  },
+  "lastScanned": {
+    "message": "上次檢查"
+  },
+  "lastUpdated": {
+    "message": "上次更新"
+  },
+  "never": {
+    "message": "從未"
+  },
+  "contentLabel": {
+    "message": "內容"
+  },
+  "errorLabel": {
+    "message": "錯誤"
+  },
+  "markRead": {
+    "message": "標示已讀"
+  },
+  "markAllRead": {
+    "message": "全部標示已讀"
+  },
+  "updatedTitle": {
+    "message": "有更新"
+  },
+  "testFound": {
+    "message": "找到元素"
+  },
+  "testNotFound": {
+    "message": "找不到元素"
+  },
+  "testError": {
+    "message": "錯誤"
+  },
+  "testChanged": {
+    "message": "內容與已儲存的不同"
+  },
+  "testSame": {
+    "message": "內容未變更"
+  },
+  "logsFilterAll": {
+    "message": "全部監控項目"
+  },
+  "clearLogs": {
+    "message": "清除紀錄"
+  },
+  "exportLogs": {
+    "message": "匯出紀錄"
+  },
+  "confirmClearLogs": {
+    "message": "確定清除所有變更紀錄？"
+  },
+  "logsEmpty": {
+    "message": "尚無變更紀錄。"
+  },
+  "exportSettings": {
+    "message": "匯出設定"
+  },
+  "importSettings": {
+    "message": "匯入設定"
+  },
+  "importMerge": {
+    "message": "合併（保留現有，新增匯入）"
+  },
+  "importReplace": {
+    "message": "覆蓋全部監控項目"
+  },
+  "doImport": {
+    "message": "匯入"
+  },
+  "confirmImport": {
+    "message": "確定匯入設定？"
+  },
+  "resetAll": {
+    "message": "全部重設"
+  },
+  "confirmReset": {
+    "message": "確定刪除所有監控項目、紀錄與設定？此操作無法復原。"
+  },
+  "importOk": {
+    "message": "匯入成功"
+  },
+  "importBad": {
+    "message": "設定檔格式不正確"
+  },
+  "relJustNow": {
+    "message": "剛剛"
+  },
+  "relMinAgo": {
+    "message": "$1 分鐘前"
+  },
+  "relHourAgo": {
+    "message": "$1 小時前"
+  },
+  "relDayAgo": {
+    "message": "$1 天前"
+  },
+  "pickerHint": {
+    "message": "點擊元素以選取 · 按 ESC 取消"
+  },
+  "pickerCancel": {
+    "message": "已取消選取"
+  },
+  "xpathHint": {
+    "message": "XPath"
+  }
+}

@@ -1,0 +1,567 @@
+'use strict';
+
+document.addEventListener('DOMContentLoaded', init);
+
+let monitors = [];
+let logs = [];
+let editingId = null;
+let pendingImport = null;
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function t(key, subs) {
+  return I18N.t(key, subs);
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+async function init() {
+  I18N.applyI18n();
+  bindEvents();
+  await reload();
+  WM.api.storage.onChanged.addListener(onStorageChanged);
+  WM.api.runtime.onMessage.addListener(onRuntimeMessage);
+}
+
+function bindEvents() {
+  $('addBtn').addEventListener('click', () => openEditor(null));
+  $('markAllReadBtn').addEventListener('click', () => {
+    WM.api.runtime.sendMessage({ type: 'wm:markAllRead' }).catch(() => {});
+  });
+  $('cancelBtn').addEventListener('click', closeEditor);
+  $('editor').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveMonitor().catch((err) => showFormError(err.message));
+  });
+  $('fMode').addEventListener('change', updateModeUI);
+  $('testBtn').addEventListener('click', runTest);
+  $('checkNowBtn').addEventListener('click', runCheckNow);
+  $('pickBtn').addEventListener('click', pickElement);
+  $('pickedXPath').addEventListener('click', usePickedXPath);
+
+  $('exportLogsBtn').addEventListener('click', exportLogs);
+  $('clearLogsBtn').addEventListener('click', clearLogs);
+  $('logFilter').addEventListener('change', renderLogs);
+
+  $('exportBtn').addEventListener('click', exportSettings);
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', onImportFile);
+  $('doImportBtn').addEventListener('click', doImport);
+  $('resetBtn').addEventListener('click', resetAll);
+}
+
+async function reload() {
+  monitors = await WM.getAllMonitors();
+  logs = await WM.getLogs();
+  renderMonitors();
+  populateLogFilter();
+  renderLogs();
+}
+
+function onStorageChanged(changes, area) {
+  if (area === 'sync' && Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
+    reload();
+  } else if (area === 'local' && changes[WM.LOGS_KEY]) {
+    WM.getLogs().then((l) => {
+      logs = l;
+      renderLogs();
+    });
+  }
+}
+
+function onRuntimeMessage(msg) {
+  if (msg && msg.type === 'wm:elementPicked') {
+    handlePicked(msg);
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Monitor list
+// ---------------------------------------------------------------------------
+
+function renderMonitors() {
+  const list = $('monitorList');
+  list.textContent = '';
+  for (const m of monitors) list.appendChild(renderMonitor(m));
+  $('emptyHint').hidden = monitors.length > 0;
+}
+
+function renderMonitor(m) {
+  const card = el('article', 'monitor');
+
+  const head = el('div', 'm-head');
+  const left = el('div', 'm-title-row');
+
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = !!m.enabled;
+  cb.title = t('fEnabled');
+  cb.addEventListener('change', () => {
+    m.enabled = cb.checked;
+    WM.putMonitor(m);
+  });
+
+  const name = el('span', 'm-name' + (m.updated ? ' updated' : ''), m.name || '(unnamed)');
+  if (m.updated) name.title = t('updatedTitle');
+
+  const modeBadge = el('span', 'badge mode-' + m.mode, m.mode);
+  left.append(cb, name, modeBadge);
+  if (m.updated) {
+    const dot = el('span', 'updated-dot', '●');
+    dot.title = t('updatedTitle');
+    left.appendChild(dot);
+  }
+
+  const actions = el('div', 'm-actions');
+  const checkBtn = el('button', 'btn small', t('checkNow'));
+  checkBtn.type = 'button';
+  checkBtn.addEventListener('click', () => {
+    WM.api.runtime.sendMessage({ type: 'wm:checkNow', id: m.id }).catch(() => {});
+  });
+  actions.appendChild(checkBtn);
+
+  if (m.updated) {
+    const readBtn = el('button', 'btn small', t('markRead'));
+    readBtn.type = 'button';
+    readBtn.addEventListener('click', () => {
+      WM.api.runtime.sendMessage({ type: 'wm:markRead', id: m.id }).catch(() => {});
+    });
+    actions.appendChild(readBtn);
+  }
+
+  const editBtn = el('button', 'btn small', t('editMonitor'));
+  editBtn.type = 'button';
+  editBtn.addEventListener('click', () => openEditor(m));
+  actions.appendChild(editBtn);
+
+  const delBtn = el('button', 'btn small danger', t('delete'));
+  delBtn.type = 'button';
+  delBtn.addEventListener('click', async () => {
+    if (!window.confirm(t('confirmDelete'))) return;
+    await WM.deleteMonitor(m.id);
+    await reload();
+  });
+  actions.appendChild(delBtn);
+
+  head.append(left, actions);
+  card.appendChild(head);
+
+  card.appendChild(el('div', 'm-url muted', m.url));
+  card.appendChild(el('div', 'm-content', m.content || '—'));
+
+  const meta = el('div', 'm-meta muted');
+  meta.textContent =
+    t('lastScanned') + ': ' + I18N.fmtTime(m.lastScanned) +
+    ' · ' + t('lastUpdated') + ': ' + I18N.fmtTime(m.lastUpdated) +
+    ' · ' + (m.interval || 300) + 's';
+  card.appendChild(meta);
+
+  if (m.lastError) {
+    card.appendChild(el('div', 'm-error', t('errorLabel') + ': ' + m.lastError));
+  }
+
+  return card;
+}
+
+// ---------------------------------------------------------------------------
+// Editor
+// ---------------------------------------------------------------------------
+
+function openEditor(monitor) {
+  editingId = monitor ? monitor.id : null;
+  $('editorTitle').textContent = t(monitor ? 'editMonitor' : 'addMonitor');
+  $('editor').hidden = false;
+  $('formError').hidden = true;
+  hideTestResult();
+
+  $('fName').value = monitor ? monitor.name || '' : '';
+  $('fUrl').value = monitor ? monitor.url || '' : '';
+  $('fMode').value = monitor && monitor.mode === 'dynamic' ? 'dynamic' : 'static';
+  $('fSelType').value = monitor && monitor.selectorType === 'xpath' ? 'xpath' : 'css';
+  $('fSelector').value = monitor ? monitor.selector || '' : '';
+  $('fInterval').value = monitor ? monitor.interval || 300 : 300;
+  $('fIntervalRandom').value = monitor ? monitor.intervalRandomDelay || 0 : 0;
+  $('fDynamicDelay').value = monitor ? monitor.dynamicDelay || 5 : 5;
+  const acts = WM.actionTypes(monitor || {});
+  $('actMark').checked = acts.includes('mark');
+  $('actLog').checked = acts.includes('log');
+  $('fEnabled').checked = monitor ? !!monitor.enabled : true;
+  $('checkNowBtn').hidden = !monitor;
+  $('pickedXPath').hidden = true;
+  $('pickedXPath').textContent = '';
+  $('pickedXPath').dataset.xpath = '';
+
+  updateModeUI();
+  $('fName').focus();
+}
+
+function closeEditor() {
+  $('editor').hidden = true;
+  editingId = null;
+}
+
+function updateModeUI() {
+  const isDynamic = $('fMode').value === 'dynamic';
+  $('dynamicDelayRow').hidden = !isDynamic;
+  $('modeHint').textContent = t(isDynamic ? 'modeDynamicHint' : 'modeStaticHint');
+}
+
+function collectForm() {
+  const name = $('fName').value.trim();
+  const url = $('fUrl').value.trim();
+  const selector = $('fSelector').value.trim();
+  if (!name) throw new Error(t('fName'));
+  if (!selector) throw new Error(t('fSelector'));
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch (e) {
+    throw new Error(t('fUrl'), { cause: e });
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(t('fUrl'));
+  }
+  const interval = parseInt($('fInterval').value, 10);
+  if (!Number.isFinite(interval) || interval < 30) throw new Error(t('fInterval'));
+  const randomDelay = Math.max(0, parseInt($('fIntervalRandom').value, 10) || 0);
+  const dynamicDelay = Math.max(0, parseInt($('fDynamicDelay').value, 10) || 0);
+
+  const actions = [];
+  if ($('actMark').checked) actions.push({ type: 'mark' });
+  if ($('actLog').checked) actions.push({ type: 'log' });
+
+  return {
+    name,
+    url,
+    mode: $('fMode').value === 'dynamic' ? 'dynamic' : 'static',
+    selectorType: $('fSelType').value === 'xpath' ? 'xpath' : 'css',
+    selector,
+    interval,
+    intervalRandomDelay: randomDelay,
+    dynamicDelay,
+    actions,
+    enabled: $('fEnabled').checked,
+  };
+}
+
+function showFormError(msg) {
+  $('formError').textContent = msg;
+  $('formError').hidden = false;
+}
+
+async function saveMonitor() {
+  $('formError').hidden = true;
+  const data = collectForm();
+
+  let monitor;
+  if (editingId) {
+    monitor = (await WM.getMonitor(editingId)) || {};
+    Object.assign(monitor, data);
+  } else {
+    monitor = Object.assign(
+      {
+        id: WM.newMonitorId(),
+        content: '',
+        contentHash: '',
+        hasBaseline: false,
+        lastScanned: 0,
+        lastUpdated: 0,
+        lastError: '',
+        updated: false,
+        createdAt: Date.now(),
+      },
+      data,
+    );
+  }
+
+  const list = monitors.some((m) => m.id === monitor.id)
+    ? monitors.map((m) => (m.id === monitor.id ? monitor : m))
+    : monitors.concat([monitor]);
+  await WM.saveMonitors(list);
+  closeEditor();
+  await reload();
+}
+
+function hideTestResult() {
+  $('testResult').hidden = true;
+  $('testResult').textContent = '';
+}
+
+async function runTest() {
+  hideTestResult();
+  let data;
+  try {
+    data = collectForm();
+  } catch (e) {
+    showFormError(e.message);
+    return;
+  }
+  const box = $('testResult');
+  box.hidden = false;
+  box.className = 'test-result';
+  box.textContent = '…';
+  let resp;
+  try {
+    resp = await WM.api.runtime.sendMessage({
+      type: 'wm:test',
+      monitor: Object.assign({ id: editingId }, data),
+    });
+  } catch (e) {
+    resp = { ok: false, error: String((e && e.message) || e) };
+  }
+  box.textContent = '';
+  if (!resp || !resp.ok) {
+    box.classList.add('error');
+    box.textContent = t('testError') + ': ' + ((resp && resp.error) || 'unknown');
+    return;
+  }
+  box.classList.add('ok');
+  const parts = [t('testFound'), resp.preview || ''];
+  if (resp.changed === true) parts.push(t('testChanged'));
+  if (resp.changed === false) parts.push(t('testSame'));
+  box.textContent = parts.join(' — ');
+}
+
+async function runCheckNow() {
+  if (!editingId) return;
+  const btn = $('checkNowBtn');
+  btn.disabled = true;
+  try {
+    await WM.api.runtime.sendMessage({ type: 'wm:checkNow', id: editingId });
+  } catch {
+    // ignore
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Element picker
+// ---------------------------------------------------------------------------
+
+async function pickElement() {
+  hideTestResult();
+  try {
+    const tabs = await WM.api.tabs.query({ active: true, currentWindow: true });
+    const tab = tabs && tabs[0];
+    if (!tab) throw new Error('no active tab');
+    await WM.api.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['picker.js'],
+    });
+  } catch (e) {
+    showFormError(String((e && e.message) || e));
+  }
+}
+
+function handlePicked(msg) {
+  if (msg.cancelled) {
+    const box = $('testResult');
+    box.hidden = false;
+    box.className = 'test-result';
+    box.textContent = t('pickerCancel');
+    return;
+  }
+  if (!msg.cssSelector && !msg.xpath) return;
+  $('fSelType').value = 'css';
+  $('fSelector').value = msg.cssSelector || '';
+  const hint = $('pickedXPath');
+  if (msg.xpath) {
+    hint.hidden = false;
+    hint.dataset.xpath = msg.xpath;
+    hint.textContent = t('xpathHint') + ': ' + msg.xpath;
+    hint.title = msg.xpath;
+  }
+}
+
+function usePickedXPath() {
+  const xp = $('pickedXPath').dataset.xpath;
+  if (!xp) return;
+  $('fSelType').value = 'xpath';
+  $('fSelector').value = xp;
+}
+
+// ---------------------------------------------------------------------------
+// Logs
+// ---------------------------------------------------------------------------
+
+function populateLogFilter() {
+  const sel = $('logFilter');
+  const prev = sel.value;
+  sel.textContent = '';
+  const all = document.createElement('option');
+  all.value = '';
+  all.textContent = t('logsFilterAll');
+  sel.appendChild(all);
+  for (const m of monitors) {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.name || m.id;
+    sel.appendChild(opt);
+  }
+  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+}
+
+function renderLogs() {
+  const filter = $('logFilter').value;
+  const items = logs.filter((l) => !filter || l.monitorId === filter);
+  const list = $('logList');
+  list.textContent = '';
+  $('logsEmpty').hidden = items.length > 0;
+  for (const entry of items.slice(0, 200)) {
+    const row = el('div', 'log-entry');
+    const head = el('div', 'log-head');
+    head.appendChild(el('span', 'log-time muted', I18N.fmtTime(entry.time)));
+    head.appendChild(el('span', 'log-name', entry.name || entry.monitorId || ''));
+    if (entry.mode) head.appendChild(el('span', 'badge mode-' + entry.mode, entry.mode));
+    row.appendChild(head);
+    row.appendChild(el('div', 'log-content', entry.content || ''));
+    if (entry.prev && entry.prev !== entry.content) {
+      row.appendChild(el('div', 'log-prev muted', '← ' + entry.prev));
+    }
+    list.appendChild(row);
+  }
+}
+
+function downloadJSON(obj, filename) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function exportLogs() {
+  downloadJSON(
+    { app: 'web-monitor', kind: 'logs', exportedAt: new Date().toISOString(), logs },
+    'web-monitor-log.json',
+  );
+}
+
+async function clearLogs() {
+  if (!window.confirm(t('confirmClearLogs'))) return;
+  await WM.setLogs([]);
+  await reload();
+}
+
+// ---------------------------------------------------------------------------
+// Import / export / reset
+// ---------------------------------------------------------------------------
+
+async function exportSettings() {
+  const data = {
+    app: 'web-monitor',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: await WM.getSettings(),
+    monitors,
+  };
+  downloadJSON(data, 'web-monitor-settings.json');
+}
+
+function onImportFile(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || data.app !== 'web-monitor' || !Array.isArray(data.monitors)) {
+        throw new Error('bad format');
+      }
+      pendingImport = data;
+      $('importOptions').hidden = false;
+      $('ioMsg').textContent = t('confirmImport');
+    } catch {
+      $('ioMsg').textContent = t('importBad');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function sanitizeMonitor(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const m = {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : WM.newMonitorId(),
+    name: String(raw.name || ''),
+    url: String(raw.url || ''),
+    mode: raw.mode === 'dynamic' ? 'dynamic' : 'static',
+    selectorType: raw.selectorType === 'xpath' ? 'xpath' : 'css',
+    selector: String(raw.selector || ''),
+    interval: Math.max(30, parseInt(raw.interval, 10) || 300),
+    intervalRandomDelay: Math.max(0, parseInt(raw.intervalRandomDelay, 10) || 0),
+    dynamicDelay: Math.max(0, parseInt(raw.dynamicDelay, 10) || 0),
+    actions: Array.isArray(raw.actions)
+      ? raw.actions
+          .map((a) => (a && a.type) || a)
+          .filter((x) => x === 'mark' || x === 'log')
+          .map((type) => ({ type }))
+      : [],
+    enabled: raw.enabled !== false,
+    content: String(raw.content || ''),
+    contentHash: String(raw.contentHash || ''),
+    hasBaseline: !!raw.hasBaseline,
+    lastScanned: Number(raw.lastScanned) || 0,
+    lastUpdated: Number(raw.lastUpdated) || 0,
+    lastError: String(raw.lastError || ''),
+    updated: !!raw.updated,
+    createdAt: Number(raw.createdAt) || Date.now(),
+  };
+  if (!m.name || !m.url || !m.selector) return null;
+  if (!/^https?:\/\//i.test(m.url)) return null;
+  return m;
+}
+
+async function doImport() {
+  if (!pendingImport) return;
+  if (!window.confirm(t('confirmImport'))) return;
+  const mode = document.querySelector('input[name="importMode"]:checked').value;
+  const incoming = pendingImport.monitors
+    .map(sanitizeMonitor)
+    .filter(Boolean);
+
+  // dedupe by id, last wins
+  const byId = new Map();
+  for (const m of incoming) byId.set(m.id, m);
+
+  let list;
+  if (mode === 'replace') {
+    list = [...byId.values()];
+  } else {
+    const existingIds = new Set(monitors.map((m) => m.id));
+    list = monitors.slice();
+    for (const m of byId.values()) {
+      if (!existingIds.has(m.id)) list.push(m);
+    }
+  }
+
+  await WM.saveMonitors(list);
+  if (pendingImport.settings && typeof pendingImport.settings === 'object') {
+    const old = await WM.getSettings();
+    await WM.saveSettings(Object.assign({}, old, pendingImport.settings));
+  }
+  pendingImport = null;
+  $('importOptions').hidden = true;
+  $('ioMsg').textContent = t('importOk');
+  await reload();
+}
+
+async function resetAll() {
+  if (!window.confirm(t('confirmReset'))) return;
+  await WM.saveMonitors([]);
+  await WM.setLogs([]);
+  await WM.saveSettings({});
+  await reload();
+}

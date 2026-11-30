@@ -1,0 +1,224 @@
+{
+  "extName": {
+    "message": "WebMonitor"
+  },
+  "extDescription": {
+    "message": "Monitor web page elements for changes via CSS/XPath selectors, on a schedule you define."
+  },
+  "openOptions": {
+    "message": "Open settings"
+  },
+  "monitorsEmpty": {
+    "message": "No monitors yet. Click “Add monitor” to create one."
+  },
+  "sectionMonitors": {
+    "message": "Monitors"
+  },
+  "sectionLogs": {
+    "message": "Change log"
+  },
+  "sectionSettings": {
+    "message": "Settings"
+  },
+  "addMonitor": {
+    "message": "Add monitor"
+  },
+  "editMonitor": {
+    "message": "Edit monitor"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "confirmDelete": {
+    "message": "Delete this monitor?"
+  },
+  "fName": {
+    "message": "Name"
+  },
+  "fUrl": {
+    "message": "Page URL"
+  },
+  "fMode": {
+    "message": "Mode"
+  },
+  "modeStatic": {
+    "message": "Static (fetch HTML)"
+  },
+  "modeDynamic": {
+    "message": "Dynamic (temporary tab)"
+  },
+  "modeStaticHint": {
+    "message": "Fetches the page HTML in the background. Fast, but cannot run JavaScript (SPAs or login-required pages may not work)."
+  },
+  "modeDynamicHint": {
+    "message": "Opens a temporary pinned tab, waits for the page, reads the element, then closes the tab."
+  },
+  "fSelectorType": {
+    "message": "Selector type"
+  },
+  "selCss": {
+    "message": "CSS selector"
+  },
+  "selXPath": {
+    "message": "XPath"
+  },
+  "fSelector": {
+    "message": "Selector"
+  },
+  "pickElement": {
+    "message": "Pick element on page"
+  },
+  "pickHint": {
+    "message": "Open the target page in a tab first, then click this button and select an element."
+  },
+  "testRead": {
+    "message": "Test read"
+  },
+  "checkNow": {
+    "message": "Check now"
+  },
+  "fInterval": {
+    "message": "Interval (seconds)"
+  },
+  "fIntervalRandom": {
+    "message": "Random delay (seconds)"
+  },
+  "fDynamicDelay": {
+    "message": "Dynamic wait (seconds)"
+  },
+  "intervalHint": {
+    "message": "Minimum 30 seconds. Browsers may delay alarms further when busy."
+  },
+  "randomDelayHint": {
+    "message": "Adds 0 to N seconds of random delay before each check."
+  },
+  "fActions": {
+    "message": "Actions on change"
+  },
+  "actMark": {
+    "message": "Mark as updated"
+  },
+  "actMarkHint": {
+    "message": "Show a marker in the list and count it in the toolbar badge."
+  },
+  "actLog": {
+    "message": "Write to log"
+  },
+  "actLogHint": {
+    "message": "Record each change in the change log below."
+  },
+  "fEnabled": {
+    "message": "Enabled"
+  },
+  "lastScanned": {
+    "message": "Last checked"
+  },
+  "lastUpdated": {
+    "message": "Last changed"
+  },
+  "never": {
+    "message": "never"
+  },
+  "contentLabel": {
+    "message": "Content"
+  },
+  "errorLabel": {
+    "message": "Error"
+  },
+  "markRead": {
+    "message": "Mark as read"
+  },
+  "markAllRead": {
+    "message": "Mark all as read"
+  },
+  "updatedTitle": {
+    "message": "Has updates"
+  },
+  "testFound": {
+    "message": "Element found"
+  },
+  "testNotFound": {
+    "message": "Element not found"
+  },
+  "testError": {
+    "message": "Error"
+  },
+  "testChanged": {
+    "message": "content differs from stored"
+  },
+  "testSame": {
+    "message": "content unchanged"
+  },
+  "logsFilterAll": {
+    "message": "All monitors"
+  },
+  "clearLogs": {
+    "message": "Clear log"
+  },
+  "exportLogs": {
+    "message": "Export log"
+  },
+  "confirmClearLogs": {
+    "message": "Clear all log entries?"
+  },
+  "logsEmpty": {
+    "message": "No log entries yet."
+  },
+  "exportSettings": {
+    "message": "Export settings"
+  },
+  "importSettings": {
+    "message": "Import settings"
+  },
+  "importMerge": {
+    "message": "Merge (keep existing, add new)"
+  },
+  "importReplace": {
+    "message": "Replace all monitors"
+  },
+  "doImport": {
+    "message": "Import"
+  },
+  "confirmImport": {
+    "message": "Import settings now?"
+  },
+  "resetAll": {
+    "message": "Reset everything"
+  },
+  "confirmReset": {
+    "message": "Delete all monitors, logs and settings? This cannot be undone."
+  },
+  "importOk": {
+    "message": "Import successful"
+  },
+  "importBad": {
+    "message": "Invalid settings file"
+  },
+  "relJustNow": {
+    "message": "just now"
+  },
+  "relMinAgo": {
+    "message": "$1 min ago"
+  },
+  "relHourAgo": {
+    "message": "$1 h ago"
+  },
+  "relDayAgo": {
+    "message": "$1 d ago"
+  },
+  "pickerHint": {
+    "message": "Click an element to select it · ESC to cancel"
+  },
+  "pickerCancel": {
+    "message": "Selection cancelled"
+  },
+  "xpathHint": {
+    "message": "XPath"
+  }
+}

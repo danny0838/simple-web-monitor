@@ -1,15 +1,24 @@
 {
   "name": "web-monitor",
   "version": "0.1.0",
+  "private": true,
+  "description": "Cross-browser extension that monitors web page elements for changes",
   "type": "module",
   "scripts": {
-    "lint": "eslint"
+    "icons": "node tools/icons.js",
+    "build": "node tools/build.js",
+    "build:firefox": "node tools/build.js firefox",
+    "build:chromium": "node tools/build.js chromium",
+    "pack": "node tools/pack.js",
+    "pack:firefox": "node tools/pack.js firefox",
+    "pack:chromium": "node tools/pack.js chromium",
+    "lint": "eslint .",
+    "check": "npm run lint && npm run build && npm run pack"
   },
   "devDependencies": {
-    "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
-    "@stylistic/eslint-plugin": "^6.0.1",
-    "eslint": "^10.15.0",
-    "globals": "^17.14.0"
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "web-ext": "^10.8.0"
   }
 }
