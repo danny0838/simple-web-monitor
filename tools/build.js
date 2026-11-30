@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {parseArgs} from 'node:util';
 import {rollup} from 'rollup';
 import {
   ROOT,
@@ -10,8 +11,10 @@ import {
   walkFiles,
   checkJsSyntax,
 } from './shared.js';
+import {createZip} from './zip.js';
 
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
+const EXT_FOR = {firefox: 'xpi', chromium: 'zip'};
 
 /**
  * content/<name>/ directories hold bundle sources (entry: index.js).
@@ -62,9 +65,46 @@ async function buildTarget(target) {
   console.log(`built dist/${target}`);
 }
 
-const targets = parseTargets(process.argv[2]);
+function packTarget(target) {
+  const srcDir = path.join(DIST_DIR, target);
+  const entries = walkFiles(srcDir).map((rel) => ({
+    name: rel,
+    data: fs.readFileSync(path.join(srcDir, rel)),
+  }));
+  const zip = createZip(entries);
+  const outFile = path.join(DIST_DIR, `web-monitor-${target}.${EXT_FOR[target]}`);
+  fs.writeFileSync(outFile, zip);
+  console.log(`packed ${path.relative(ROOT, outFile)} (${entries.length} files, ${zip.length} bytes)`);
+}
+
+// node tools/build.js [firefox|chromium|all] [--pack]
+const {values, positionals} = parseArgs({
+  args: process.argv.slice(2),
+  allowPositionals: true,
+  options: {
+    pack: {type: 'boolean', default: false},
+    help: {type: 'boolean', short: 'h', default: false},
+  },
+});
+
+if (values.help) {
+  console.log(`Usage: node tools/build.js [firefox|chromium|all] [--pack] [-h|--help]
+
+  firefox|chromium|all  build target(s) (default: all)
+  --pack                also zip dist/<target>/ into dist/web-monitor-<target>.{xpi,zip}
+  -h, --help            show this help`);
+  process.exit(0);
+}
+
+const targets = parseTargets(positionals[0]);
+
 await bundleContent();
 for (const target of targets) {
   await buildTarget(target);
+}
+if (values.pack) {
+  for (const target of targets) {
+    packTarget(target);
+  }
 }
 console.log(`done (${targets.join(', ')}) -> ${path.relative(ROOT, DIST_DIR)}`);

@@ -24,21 +24,19 @@ interval, and get notified via badge count, change log, or an "updated" marker.
 
 ```
 package.json            Node package (type: module)
-eslint.config.js        ESLint flat config
+eslint.config.mjs       ESLint flat config
 tools/                  Build tooling (Node ESM)
   shared.js             Paths, copy/walk helpers, CRC32, node --check
   icons.js              Generates src/icons/*.png (pure Node, zero deps)
   zip.js                ZIP writer (deflate via zlib, zero deps)
-  build.js              node tools/build.js [firefox|chromium|all]
-  pack.js               node tools/pack.js [firefox|chromium|all]
-src/                    Extension source
-  manifest.chromium.json / manifest.firefox.json
-  background.js         Alarms, checks, change handling, messages
-  picker.js             On-demand element picker (injected)
+  build.js              node tools/build.js [firefox|chromium|all] [--pack]
+src/                    Extension source (loadable directly after build)
+  manifest.json         Shared MV3 manifest (Firefox + Chromium)
+  background.js/.html   Background entry (module; SW on Chromium, page on Firefox)
+  api.mjs               Shared helpers + i18n (WM namespace via import *)
+  content/<name>/       Bundle sources; index.js entry -> content/<name>.js
   popup.* / options.*   UI
-  lib/api.js            browser/chrome shim + storage + hashing utils
-  lib/i18n.js           i18n + time formatting
-  _locales/{en,zh-TW}/messages.json
+  _locales/{en,zh_TW}/messages.json
   icons/*.png
 dist/                   Build output (gitignored)
 ```
@@ -49,19 +47,23 @@ dist/                   Build output (gitignored)
 npm install
 npm run icons          # regenerate icons (optional, PNGs are committed)
 npm run build          # -> dist/firefox/ + dist/chromium/ (loadable dirs)
-npm run pack           # -> dist/web-monitor-firefox.xpi + dist/web-monitor-chromium.zip
+npm run pack           # build + -> dist/web-monitor-firefox.xpi + dist/web-monitor-chromium.zip
 ```
 
 Single-target builds: `npm run build:firefox`, `npm run build:chromium`,
 `npm run pack:firefox`, `npm run pack:chromium`, or
-`node tools/build.js firefox`.
+`node tools/build.js firefox [--pack]` (`--help` for usage).
+
+`npm run build` also generates the content-script bundles in place
+(`src/content/<name>.js`), so `src/` itself can be loaded directly as an
+unpacked extension after building.
 
 ## Load the extension
 
-- **Chromium**: `chrome://extensions` → Developer mode → Load unpacked →
-  `dist/chromium` (or install `dist/web-monitor-chromium.zip`).
-- **Firefox 109+**: `about:debugging` → This Firefox → Load Temporary Add-on →
-  `dist/firefox/manifest.json` (or `dist/web-monitor-firefox.xpi`).
+- **Chromium (148+)**: `chrome://extensions` → Developer mode → Load unpacked →
+  `dist/chromium` or `src/` (or install `dist/web-monitor-chromium.zip`).
+- **Firefox 121+**: `about:debugging` → This Firefox → Load Temporary Add-on →
+  `dist/firefox/manifest.json`, `src/manifest.json`, or `dist/web-monitor-firefox.xpi`.
 
 ## Lint
 
