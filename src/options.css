@@ -190,6 +190,8 @@ main {
 .check input { margin-top: 3px; }
 .check small { display: block; }
 
+.grid label.check { flex-direction: row; gap: 8px; }
+
 .form-error {
   margin: 12px 0 0;
   padding: 8px 10px;
