@@ -1,4 +1,4 @@
-import {WM} from './api.mjs';
+import * as WM from './api.mjs';
 import {I18N} from './i18n.mjs';
 
 document.addEventListener('DOMContentLoaded', init);
