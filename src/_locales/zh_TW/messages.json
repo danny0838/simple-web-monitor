@@ -29,6 +29,12 @@
   "editMonitor": {
     "message": "編輯監控"
   },
+  "applySettings": {
+    "message": "套用設定"
+  },
+  "applyFromPlaceholder": {
+    "message": "選擇要套用設定的監控…"
+  },
   "save": {
     "message": "儲存"
   },

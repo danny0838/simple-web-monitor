@@ -29,6 +29,12 @@
   "editMonitor": {
     "message": "Edit monitor"
   },
+  "applySettings": {
+    "message": "Apply settings"
+  },
+  "applyFromPlaceholder": {
+    "message": "Select a monitor to copy settings from…"
+  },
   "save": {
     "message": "Save"
   },

@@ -40,6 +40,12 @@ function bindEvents() {
   $('fMode').addEventListener('change', updateModeUI);
   $('testBtn').addEventListener('click', runTest);
   $('checkNowBtn').addEventListener('click', runCheckNow);
+  $('applySettingsBtn').addEventListener('click', toggleApplyRow);
+  $('applyFrom').addEventListener('change', () => {
+    applySettingsFromMonitor();
+    $('applyRow').hidden = true;
+    $('applyFrom').value = '';
+  });
   $('pickedXPath').addEventListener('click', usePickedXPath);
 
   $('exportLogsBtn').addEventListener('click', exportLogs);
@@ -194,9 +200,52 @@ function openEditor(monitor) {
   $('pickedXPath').hidden = true;
   $('pickedXPath').textContent = '';
   $('pickedXPath').dataset.xpath = '';
+  $('applyRow').hidden = true;
+  populateApplyFrom();
 
   updateModeUI();
   $('fName').focus();
+}
+
+function populateApplyFrom() {
+  const sel = $('applyFrom');
+  sel.textContent = '';
+  const ph = document.createElement('option');
+  ph.value = '';
+  ph.textContent = t('applyFromPlaceholder');
+  ph.disabled = true;
+  ph.selected = true;
+  sel.appendChild(ph);
+  for (const m of monitors) {
+    if (editingId && m.id === editingId) { continue; }
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = (m.name || '(unnamed)') + ' — ' + m.url;
+    sel.appendChild(opt);
+  }
+}
+
+function toggleApplyRow() {
+  const row = $('applyRow');
+  row.hidden = !row.hidden;
+  if (!row.hidden) { populateApplyFrom(); }
+}
+
+function applySettingsFromMonitor() {
+  const src = monitors.find((m) => m.id === $('applyFrom').value);
+  if (!src) { return; }
+  $('fMode').value = src.mode === 'dynamic' ? 'dynamic' : 'static';
+  $('fSelType').value = src.selectorType === 'xpath' ? 'xpath' : 'css';
+  $('fSelector').value = src.selector || '';
+  $('fInterval').value = src.interval || 300;
+  $('fIntervalRandom').value = src.intervalRandomDelay || 0;
+  $('fDynamicDelay').value = src.dynamicDelay || 5;
+  const acts = WM.actionTypes(src);
+  $('actMark').checked = acts.includes('mark');
+  $('actLog').checked = acts.includes('log');
+  $('fEnabled').checked = !!src.enabled;
+  hideTestResult();
+  updateModeUI();
 }
 
 function closeEditor() {
