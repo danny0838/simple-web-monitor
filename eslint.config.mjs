@@ -32,6 +32,7 @@ export default [
     rules: {
       // ref: https://eslint.org/docs/latest/rules/
       ...js.configs.recommended.rules,
+      "curly": "error",
       "no-empty": "off",
       "no-prototype-builtins": "off",
       "no-redeclare": "off",
