@@ -47,6 +47,15 @@ main {
 
 #logFilter { max-width: 220px; }
 
+#sortMonitors {
+  max-width: 200px;
+  padding: 5px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  background: #fff;
+}
+
 .btn {
   border: 1px solid #d1d5db;
   background: #fff;

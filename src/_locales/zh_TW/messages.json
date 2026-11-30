@@ -17,6 +17,24 @@
   "sectionMonitors": {
     "message": "監控項目"
   },
+  "sortDefault": {
+    "message": "預設排序"
+  },
+  "sortName": {
+    "message": "名稱"
+  },
+  "sortUrl": {
+    "message": "網址"
+  },
+  "sortAsc": {
+    "message": "升序"
+  },
+  "sortDesc": {
+    "message": "降序"
+  },
+  "sortOptionFmt": {
+    "message": "$1（$2）"
+  },
   "sectionLogs": {
     "message": "變更紀錄"
   },

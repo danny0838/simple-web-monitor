@@ -6,6 +6,7 @@ let monitors = [];
 let logs = [];
 let editingId = null;
 let pendingImport = null;
+let sortValue = 'default';
 
 function $(id) {
   return document.getElementById(id);
@@ -25,6 +26,7 @@ function el(tag, className, text) {
 async function init() {
   WM.i18n.applyI18n();
   bindEvents();
+  populateSortSelect();
   await reload();
   WM.api.storage.onChanged.addListener(onStorageChanged);
   await consumePendingPick();
@@ -32,6 +34,10 @@ async function init() {
 
 function bindEvents() {
   $('addBtn').addEventListener('click', () => openEditor(null));
+  $('sortMonitors').addEventListener('change', (e) => {
+    sortValue = e.target.value;
+    renderMonitors();
+  });
   $('cancelBtn').addEventListener('click', closeEditor);
   $('editor').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -84,10 +90,52 @@ function onStorageChanged(changes, area) {
 // Monitor list
 // ---------------------------------------------------------------------------
 
+const SORT_LABELS = {
+  name: 'sortName',
+  url: 'sortUrl',
+  lastUpdated: 'lastUpdated',
+  lastScanned: 'lastScanned',
+};
+
+function populateSortSelect() {
+  const sel = $('sortMonitors');
+  sel.textContent = '';
+  const dirs = {name: ['asc', 'desc'], url: ['asc', 'desc'], lastUpdated: ['desc', 'asc'], lastScanned: ['desc', 'asc']};
+  const addOption = (value, text) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    sel.appendChild(opt);
+  };
+  addOption('default', t('sortDefault'));
+  for (const key of ['name', 'url', 'lastUpdated', 'lastScanned']) {
+    for (const dir of dirs[key]) {
+      addOption(
+        key + ':' + dir,
+        t('sortOptionFmt', [t(SORT_LABELS[key]), t(dir === 'asc' ? 'sortAsc' : 'sortDesc')]),
+      );
+    }
+  }
+}
+
+function compareMonitors(a, b) {
+  const [key, dir] = sortValue.split(':');
+  let c;
+  switch (key) {
+    case 'name': c = (a.name || '').localeCompare(b.name || ''); break;
+    case 'url': c = (a.url || '').localeCompare(b.url || ''); break;
+    case 'lastUpdated': c = (a.lastUpdated || 0) - (b.lastUpdated || 0); break;
+    case 'lastScanned': c = (a.lastScanned || 0) - (b.lastScanned || 0); break;
+    default: return 0;
+  }
+  return dir === 'desc' ? -c : c;
+}
+
 function renderMonitors() {
   const list = $('monitorList');
   list.textContent = '';
-  for (const m of monitors) { list.appendChild(renderMonitor(m)); }
+  const sorted = sortValue === 'default' ? monitors : monitors.slice().sort(compareMonitors);
+  for (const m of sorted) { list.appendChild(renderMonitor(m)); }
   $('emptyHint').hidden = monitors.length > 0;
 }
 

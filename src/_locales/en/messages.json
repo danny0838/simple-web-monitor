@@ -17,6 +17,24 @@
   "sectionMonitors": {
     "message": "Monitors"
   },
+  "sortDefault": {
+    "message": "Default order"
+  },
+  "sortName": {
+    "message": "Name"
+  },
+  "sortUrl": {
+    "message": "URL"
+  },
+  "sortAsc": {
+    "message": "Ascending"
+  },
+  "sortDesc": {
+    "message": "Descending"
+  },
+  "sortOptionFmt": {
+    "message": "$1 ($2)"
+  },
   "sectionLogs": {
     "message": "Change log"
   },
