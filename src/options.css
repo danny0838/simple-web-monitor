@@ -232,6 +232,9 @@ main {
 }
 
 .log-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.log-name.link { color: #4f46e5; cursor: pointer; }
+.log-name.link:hover { text-decoration: underline; }
+.log-head .btn { margin-left: auto; }
 .log-time { font-size: 11px; }
 .log-name { font-weight: 600; }
 .log-content { margin-top: 4px; word-break: break-word; white-space: pre-wrap; }

@@ -417,8 +417,25 @@ function renderLogs() {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
     head.appendChild(el('span', 'log-time muted', WM.i18n.fmtTime(entry.time)));
-    head.appendChild(el('span', 'log-name', entry.name || entry.monitorId || ''));
+    const nameEl = el('span', 'log-name' + (entry.url ? ' link' : ''), entry.name || entry.monitorId || '');
+    if (entry.url) {
+      nameEl.title = entry.url;
+      nameEl.addEventListener('click', () => {
+        WM.api.tabs.create({url: entry.url}).catch(() => {});
+      });
+    }
+    head.appendChild(nameEl);
     if (entry.mode) { head.appendChild(el('span', 'badge mode-' + entry.mode, entry.mode)); }
+    const delBtn = el('button', 'btn small danger', t('delete'));
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', async () => {
+      const i = logs.indexOf(entry);
+      if (i < 0) { return; }
+      logs.splice(i, 1);
+      await WM.setLogs(logs);
+      renderLogs();
+    });
+    head.appendChild(delBtn);
     row.appendChild(head);
     row.appendChild(el('div', 'log-content', entry.content || ''));
     if (entry.prev && entry.prev !== entry.content) {
