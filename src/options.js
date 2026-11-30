@@ -1000,10 +1000,18 @@ function downloadJSON(obj, filename) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+// Local timestamp YYYYmmddHHMMSS for export filenames.
+function timestamp() {
+  const d = new Date();
+  const p = (n, w = 2) => String(n).padStart(w, '0');
+  return p(d.getFullYear(), 4) + p(d.getMonth() + 1) + p(d.getDate())
+    + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
 function exportLogs() {
   downloadJSON(
     {app: 'web-monitor', kind: 'logs', exportedAt: new Date().toISOString(), logs},
-    'web-monitor-log.json',
+    `web-monitor-log-${timestamp()}.json`,
   );
 }
 
@@ -1026,7 +1034,7 @@ async function exportSettings() {
     groups,
     monitors,
   };
-  downloadJSON(data, 'web-monitor-settings.json');
+  downloadJSON(data, `web-monitor-settings-${timestamp()}.json`);
 }
 
 function onImportFile(e) {
