@@ -102,7 +102,7 @@
     "message": "隨機延遲（秒）"
   },
   "fDynamicDelay": {
-    "message": "動態等待時間（秒）"
+    "message": "動態監控延遲（秒）"
   },
   "intervalHint": {
     "message": "最小 30 秒；瀏覽器忙碌時可能再延遲。"

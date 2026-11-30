@@ -102,7 +102,7 @@
     "message": "Random delay (seconds)"
   },
   "fDynamicDelay": {
-    "message": "Dynamic wait (seconds)"
+    "message": "Dynamic delay (seconds)"
   },
   "intervalHint": {
     "message": "Minimum 30 seconds. Browsers may delay alarms further when busy."
