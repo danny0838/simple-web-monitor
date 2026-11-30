@@ -17,8 +17,11 @@ interval, and get notified via badge count, change log, or an "updated" marker.
 - **Actions on change** (per monitor, selectable):
   - Mark as updated — bold marker in lists + toolbar badge count
   - Write to log — timestamped entries viewable/exportable in the options page
+- **Groups**: nest monitors into hierarchical groups — drag-and-drop reorder and
+  reparenting in the options page, filter the monitor list by group, and
+  check a whole subtree at once.
 - **Scheduling**: per-monitor interval (min 30 s) plus optional random delay.
-- **Import / export** settings as JSON (merge or replace).
+- **Import / export** monitors, groups and settings as JSON (merge or replace).
 - **i18n**: English and Traditional Chinese.
 
 ## Project layout
@@ -78,7 +81,8 @@ npm run check          # lint + build + pack
 
 ## Data storage
 
-- `storage.sync`: monitor records (`wm.m.<id>` + `wm.index`) and `wm.settings`
+- `storage.sync`: monitor records (`wm.m.<id>` + `wm.index`), group records
+  (`wm.g.<id>` + `wm.gindex`), and `wm.settings`
 - `storage.local`: change logs (`wm.logs`, capped at 500 entries)
 - `storage.session`: pending element pick (`wm.pendingPick`, 60 s TTL)
 

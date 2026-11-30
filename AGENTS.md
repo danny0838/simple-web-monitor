@@ -14,10 +14,11 @@
 - `npm run lint` — ESLint flat config (`eslint.config.mjs`); `npm run check` = lint + build + pack.
 
 ## Data model
-- `storage.sync`: `wm.index` (id array) + `wm.m.<id>` (monitor record) + `wm.settings`. Per-monitor keys stay under the 8 KB sync per-item quota.
+- `storage.sync`: `wm.index` (id array) + `wm.m.<id>` (monitor record) + `wm.gindex` (group id array) + `wm.g.<id>` (group record) + `wm.settings`. Per-monitor/group keys stay under the 8 KB sync per-item quota.
 - `storage.local`: `wm.logs` (change log, cap 500).
 - `storage.session`: `wm.pendingPick` — element picked via the picker, consumed by the options page (60 s TTL).
-- Monitor record: `{id,name,url,mode:'static'|'dynamic',selectorType:'css'|'xpath',selector,interval(sec,min30),intervalRandomDelay,dynamicDelay,actions:[{type:'mark'|'log'}],enabled,content,contentHash,hasBaseline,lastScanned,lastUpdated,lastError,updated,createdAt}`.
+- Monitor record: `{id,name,url,mode:'static'|'dynamic',selectorType:'css'|'xpath',selector,interval(sec,min30),intervalRandomDelay,dynamicDelay,actions:[{type:'mark'|'log'}],enabled,groupId,content,contentHash,hasBaseline,lastScanned,lastUpdated,lastError,updated,createdAt}`.
+- Group record: `{id,name,parentId,order,createdAt}` — `parentId` forms a hierarchy (cycles prevented in the options UI); monitors reference a group via `groupId` (direct membership only, no inheritance).
 
 ## Runtime flow
 - `background.js`: one `alarms` entry per enabled monitor (`wm-<id>`, `periodInMinutes=interval/60`); reconciled on `storage.onChanged`/`onInstalled`/`onStartup`.
@@ -28,6 +29,7 @@
 - Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:elementPicked` (picker result), `wm:parseHTML` (SW → offscreen document). The `updated` flag is toggled via the editor's "Show as updated" checkbox and auto-cleared when a monitor's page is opened from the popup/options list.
 - Picker flow: popup "Add monitor" button or the context-menu item (`contextMenus` permission; `browser.contextMenus`, id `wm-pick-element`, created on install/startup) injects `content/picker.js` via `WM.injectPicker(tabId)`; the background stores the pick as `wm.pendingPick` in `storage.session` and opens the options page, which prefills the editor (selector always; URL/name only when not editing an existing monitor).
 - `content/picker.js` (rollup bundle of `src/content/picker/index.js`) is injected on demand via `WM.injectPicker` — there is no persistent content script.
+- Groups are options-page-only state: the groups tab renders the hierarchy as a tree with HTML5 drag-and-drop (reorder siblings via `order`, reparent via `parentId`), and "check now" on a group sends `wm:checkNow` for every monitor in its subtree.
 
 ## Conventions
 - ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`, `offscreen.js`); imported modules use `.mjs` (`api.mjs`, `content/<name>/*.mjs`). Each `src/content/<name>/` folder with an `index.js` is a bundle unit — rollup emits the gitignored `src/content/<name>.js`, which is what gets injected and shipped.

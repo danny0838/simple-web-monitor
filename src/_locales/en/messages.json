@@ -38,6 +38,9 @@
   "sectionLogs": {
     "message": "Change log"
   },
+  "sectionGroups": {
+    "message": "Groups"
+  },
   "sectionSettings": {
     "message": "Settings"
   },
@@ -160,6 +163,45 @@
   },
   "fEnabled": {
     "message": "Enabled"
+  },
+  "fGroup": {
+    "message": "Group"
+  },
+  "noGroup": {
+    "message": "No group"
+  },
+  "addGroup": {
+    "message": "Add group"
+  },
+  "editGroup": {
+    "message": "Edit group"
+  },
+  "groupsEmpty": {
+    "message": "No groups yet."
+  },
+  "gName": {
+    "message": "Group name"
+  },
+  "gParent": {
+    "message": "Parent group"
+  },
+  "gParentNone": {
+    "message": "None (top level)"
+  },
+  "groupContains": {
+    "message": "contains $1 monitor(s)"
+  },
+  "confirmDeleteGroup": {
+    "message": "Delete this group? Its monitors become ungrouped and subgroups move up one level."
+  },
+  "groupCycleError": {
+    "message": "Cannot use a subgroup as the parent."
+  },
+  "filterAllGroups": {
+    "message": "All groups"
+  },
+  "gShowMonitors": {
+    "message": "Show monitors in this group"
   },
   "lastScanned": {
     "message": "Last checked"

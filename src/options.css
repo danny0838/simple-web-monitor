@@ -104,6 +104,25 @@ main {
 }
 
 .monitor:has(.m-name.updated) { border-left: 3px solid #e11d48; }
+.monitor.group { cursor: grab; }
+.monitor.group .g-name {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #4f46e5;
+  cursor: pointer;
+  text-align: left;
+}
+.monitor.group .g-name:hover { text-decoration: underline; }
+.monitor.group.ungrouped { border-style: dashed; }
+.monitor.group.ungrouped .g-name { color: #6b7280; }
+#groupFilter { max-width: 180px; }
+.monitor.group.dragging { opacity: .5; }
+.monitor.group.drop-before { box-shadow: inset 0 3px 0 #4f46e5; }
+.monitor.group.drop-after { box-shadow: inset 0 -3px 0 #4f46e5; }
+.monitor.group.drop-into { outline: 2px dashed #4f46e5; outline-offset: -2px; }
 
 .m-head {
   display: flex;

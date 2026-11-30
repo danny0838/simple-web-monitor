@@ -38,6 +38,9 @@
   "sectionLogs": {
     "message": "變更紀錄"
   },
+  "sectionGroups": {
+    "message": "群組"
+  },
   "sectionSettings": {
     "message": "設定"
   },
@@ -160,6 +163,45 @@
   },
   "fEnabled": {
     "message": "啟用"
+  },
+  "fGroup": {
+    "message": "群組"
+  },
+  "noGroup": {
+    "message": "未分組"
+  },
+  "addGroup": {
+    "message": "新增群組"
+  },
+  "editGroup": {
+    "message": "編輯群組"
+  },
+  "groupsEmpty": {
+    "message": "尚無群組。"
+  },
+  "gName": {
+    "message": "群組名稱"
+  },
+  "gParent": {
+    "message": "上層群組"
+  },
+  "gParentNone": {
+    "message": "無（頂層）"
+  },
+  "groupContains": {
+    "message": "包含 $1 個監控項目"
+  },
+  "confirmDeleteGroup": {
+    "message": "確定刪除此群組？其中的監控項目將變為不分組，子群組上移一層。"
+  },
+  "groupCycleError": {
+    "message": "不能將子群組設為上層群組。"
+  },
+  "filterAllGroups": {
+    "message": "全部群組"
+  },
+  "gShowMonitors": {
+    "message": "顯示此群組的監控項目"
   },
   "lastScanned": {
     "message": "上次檢查"

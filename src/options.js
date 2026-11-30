@@ -3,10 +3,15 @@ import * as WM from './api.mjs';
 document.addEventListener('DOMContentLoaded', init);
 
 let monitors = [];
+let groups = [];
 let logs = [];
 let editingId = null;
+let editingGroupId = null;
 let pendingImport = null;
 let sortValue = 'default';
+let groupFilterId = '';
+const UNGROUPED_FILTER = '__none__';
+let dragGroupId = null;
 
 function $(id) {
   return document.getElementById(id);
@@ -41,6 +46,21 @@ function bindEvents() {
     sortValue = e.target.value;
     renderMonitors();
   });
+  $('groupFilter').addEventListener('change', (e) => {
+    groupFilterId = e.target.value;
+    renderMonitors();
+  });
+  $('addGroupBtn').addEventListener('click', () => openGroupEditor(null));
+  $('groupCancelBtn').addEventListener('click', closeGroupEditor);
+  $('groupEditor').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveGroup().catch((err) => showGroupError(err.message));
+  });
+  const glist = $('groupList');
+  glist.addEventListener('dragstart', onGroupDragStart);
+  glist.addEventListener('dragover', onGroupDragOver);
+  glist.addEventListener('drop', onGroupDrop);
+  glist.addEventListener('dragend', onGroupDragEnd);
   $('cancelBtn').addEventListener('click', closeEditor);
   $('editor').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -79,14 +99,19 @@ function activateTab(id) {
 
 async function reload() {
   monitors = await WM.getAllMonitors();
+  groups = await WM.getAllGroups();
   logs = await WM.getLogs();
+  populateGroupFilter();
   renderMonitors();
+  renderGroups();
   populateLogFilter();
   renderLogs();
 }
 
 function onStorageChanged(changes, area) {
-  if (area === 'sync' && Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
+  if (area === 'sync' && Object.keys(changes).some(
+    (k) => WM.isMonitorStorageKey(k) || WM.isGroupStorageKey(k),
+  )) {
     reload();
   } else if (area === 'local' && changes[WM.LOGS_KEY]) {
     WM.getLogs().then((l) => {
@@ -143,12 +168,36 @@ function compareMonitors(a, b) {
   return dir === 'desc' ? -c : c;
 }
 
+function populateGroupFilter() {
+  const sel = $('groupFilter');
+  const prev = groupFilterId;
+  sel.textContent = '';
+  const addOpt = (value, text) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    sel.appendChild(opt);
+  };
+  addOpt('', t('filterAllGroups'));
+  for (const {group: g, depth} of flattenGroups()) {
+    addOpt(g.id, '　'.repeat(depth) + (g.name || '(unnamed)'));
+  }
+  addOpt(UNGROUPED_FILTER, t('noGroup'));
+  sel.value = sel.querySelector(`option[value="${CSS.escape(prev)}"]`) ? prev : '';
+  groupFilterId = sel.value;
+}
+
 function renderMonitors() {
   const list = $('monitorList');
   list.textContent = '';
-  const sorted = sortValue === 'default' ? monitors : monitors.slice().sort(compareMonitors);
+  const filtered = groupFilterId === UNGROUPED_FILTER
+    ? monitors.filter((m) => !m.groupId)
+    : groupFilterId
+      ? monitors.filter((m) => m.groupId === groupFilterId)
+      : monitors;
+  const sorted = sortValue === 'default' ? filtered : filtered.slice().sort(compareMonitors);
   for (const m of sorted) { list.appendChild(renderMonitor(m)); }
-  $('emptyHint').hidden = monitors.length > 0;
+  $('emptyHint').hidden = filtered.length > 0;
 }
 
 function renderMonitor(m) {
@@ -171,6 +220,10 @@ function renderMonitor(m) {
 
   const modeBadge = el('span', 'badge mode-' + m.mode, m.mode);
   left.append(cb, name, modeBadge);
+  if (m.groupId) {
+    const g = groups.find((x) => x.id === m.groupId);
+    if (g) { left.appendChild(el('span', 'badge', g.name)); }
+  }
   if (m.updated) {
     const dot = el('span', 'updated-dot', '●');
     dot.title = t('updatedTitle');
@@ -234,6 +287,345 @@ function openMonitorPage(m) {
 }
 
 // ---------------------------------------------------------------------------
+// Groups
+// ---------------------------------------------------------------------------
+
+function descendantGroupIds(rootId) {
+  const ids = new Set(rootId ? [rootId] : []);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const g of groups) {
+      if (g.parentId && ids.has(g.parentId) && !ids.has(g.id)) {
+        ids.add(g.id);
+        changed = true;
+      }
+    }
+  }
+  return ids;
+}
+
+function groupDepth(g) {
+  let d = 0;
+  const seen = new Set([g.id]);
+  let cur = g;
+  while (cur.parentId) {
+    const p = groups.find((x) => x.id === cur.parentId);
+    if (!p || seen.has(p.id)) { break; }
+    seen.add(p.id);
+    d++;
+    cur = p;
+  }
+  return d;
+}
+
+function sortedGroups() {
+  return groups.slice().sort(groupComparator);
+}
+
+function groupComparator(a, b) {
+  const ao = a.order == null ? Number.MAX_SAFE_INTEGER : a.order;
+  const bo = b.order == null ? Number.MAX_SAFE_INTEGER : b.order;
+  if (ao !== bo) { return ao - bo; }
+  return (a.name || '').localeCompare(b.name || '');
+}
+
+function childGroups(parentId) {
+  return groups.filter((g) => (g.parentId || '') === (parentId || ''));
+}
+
+function flattenGroups() {
+  const out = [];
+  const seen = new Set();
+  const walk = (pid, depth) => {
+    for (const g of childGroups(pid).sort(groupComparator)) {
+      if (seen.has(g.id)) { continue; }
+      seen.add(g.id);
+      out.push({group: g, depth});
+      walk(g.id, depth + 1);
+    }
+  };
+  walk('', 0);
+  return out;
+}
+
+function showGroupMonitors(groupId) {
+  groupFilterId = groupId;
+  populateGroupFilter();
+  activateTab('monitorSection');
+  renderMonitors();
+}
+
+function renderGroups() {
+  const list = $('groupList');
+  list.textContent = '';
+  $('groupsEmpty').hidden = groups.length > 0;
+  for (const {group: g, depth} of flattenGroups()) {
+    list.appendChild(renderGroup(g, depth));
+  }
+  list.appendChild(renderUngroupedEntry());
+}
+
+function renderUngroupedEntry() {
+  const card = el('article', 'monitor group ungrouped');
+  const head = el('div', 'm-head');
+  const left = el('div', 'm-title-row');
+  const nameBtn = el('button', 'g-name', t('noGroup'));
+  nameBtn.type = 'button';
+  nameBtn.title = t('gShowMonitors');
+  nameBtn.addEventListener('click', () => {
+    groupFilterId = UNGROUPED_FILTER;
+    populateGroupFilter();
+    activateTab('monitorSection');
+    renderMonitors();
+  });
+  left.appendChild(nameBtn);
+  head.appendChild(left);
+  card.appendChild(head);
+  const count = monitors.filter((m) => !m.groupId).length;
+  const meta = el('div', 'm-meta muted');
+  meta.textContent = t('groupContains', [String(count)]);
+  card.appendChild(meta);
+  return card;
+}
+
+function renderGroup(g, depth) {
+  const card = el('article', 'monitor group');
+  card.draggable = true;
+  card.dataset.id = g.id;
+  const head = el('div', 'm-head');
+  const left = el('div', 'm-title-row');
+  const nameBtn = el('button', 'g-name', '　'.repeat(depth) + (g.name || '(unnamed)'));
+  nameBtn.type = 'button';
+  nameBtn.title = t('gShowMonitors');
+  nameBtn.addEventListener('click', () => showGroupMonitors(g.id));
+  left.appendChild(nameBtn);
+  head.append(left, groupActions(g));
+  card.appendChild(head);
+
+  const parent = groups.find((x) => x.id === g.parentId);
+  const ids = descendantGroupIds(g.id);
+  const count = monitors.filter((m) => m.groupId && ids.has(m.groupId)).length;
+  const meta = el('div', 'm-meta muted');
+  meta.textContent =
+    t('gParent') + ': ' + (parent ? parent.name : '—') +
+    ' · ' + t('groupContains', [String(count)]);
+  card.appendChild(meta);
+  return card;
+}
+
+function groupActions(g) {
+  const actions = el('div', 'm-actions');
+
+  const editBtn = el('button', 'btn small', t('editGroup'));
+  editBtn.type = 'button';
+  editBtn.addEventListener('click', () => openGroupEditor(g));
+  actions.appendChild(editBtn);
+
+  const checkBtn = el('button', 'btn small', t('checkNow'));
+  checkBtn.type = 'button';
+  checkBtn.addEventListener('click', () => {
+    const ids = descendantGroupIds(g.id);
+    for (const m of monitors) {
+      if (m.groupId && ids.has(m.groupId)) {
+        WM.api.runtime.sendMessage({type: 'wm:checkNow', id: m.id}).catch(() => {});
+      }
+    }
+  });
+  actions.appendChild(checkBtn);
+
+  const delBtn = el('button', 'btn small danger', t('delete'));
+  delBtn.type = 'button';
+  delBtn.addEventListener('click', async () => {
+    if (!window.confirm(t('confirmDeleteGroup'))) { return; }
+    await deleteGroupCascade(g);
+  });
+  actions.appendChild(delBtn);
+  return actions;
+}
+
+async function deleteGroupCascade(g) {
+  const parentId = g.parentId || '';
+  const nextGroups = groups
+    .filter((x) => x.id !== g.id)
+    .map((x) => (x.parentId === g.id ? Object.assign({}, x, {parentId}) : x));
+  const nextMonitors = monitors.map((m) =>
+    (m.groupId === g.id ? Object.assign({}, m, {groupId: ''}) : m));
+  await WM.saveGroups(nextGroups);
+  await WM.saveMonitors(nextMonitors);
+  await reload();
+}
+
+// ---------------------------------------------------------------------------
+// Group drag & drop
+// ---------------------------------------------------------------------------
+
+function groupCardFrom(e) {
+  return e.target.closest('.monitor.group');
+}
+
+function dropZoneFor(card, clientY) {
+  const rect = card.getBoundingClientRect();
+  const y = (clientY - rect.top) / rect.height;
+  return y < 0.3 ? 'before' : y > 0.7 ? 'after' : 'into';
+}
+
+function clearDropIndicators() {
+  for (const c of $('groupList').querySelectorAll('.drop-before,.drop-after,.drop-into')) {
+    c.classList.remove('drop-before', 'drop-after', 'drop-into');
+  }
+}
+
+function onGroupDragStart(e) {
+  const card = groupCardFrom(e);
+  if (!card) { return; }
+  dragGroupId = card.dataset.id;
+  e.dataTransfer.setData('text/plain', dragGroupId);
+  e.dataTransfer.effectAllowed = 'move';
+  card.classList.add('dragging');
+}
+
+function onGroupDragOver(e) {
+  if (!dragGroupId) { return; }
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const card = groupCardFrom(e);
+  clearDropIndicators();
+  if (card && card.dataset.id && card.dataset.id !== dragGroupId) {
+    card.classList.add('drop-' + dropZoneFor(card, e.clientY));
+  }
+}
+
+async function onGroupDrop(e) {
+  e.preventDefault();
+  const card = groupCardFrom(e);
+  const dragId = dragGroupId;
+  dragGroupId = null;
+  clearDropIndicators();
+  if (!dragId) { return; }
+  if (card && card.dataset.id && card.dataset.id !== dragId) {
+    await moveGroup(dragId, card.dataset.id, dropZoneFor(card, e.clientY));
+  } else {
+    await moveGroupToTop(dragId);
+  }
+}
+
+function onGroupDragEnd() {
+  dragGroupId = null;
+  clearDropIndicators();
+  const card = document.querySelector('.monitor.group.dragging');
+  if (card) { card.classList.remove('dragging'); }
+}
+
+async function persistGroupLayout(entries) {
+  // entries: [{id, parentId, order}] — order is the index among siblings
+  const byId = new Map(entries.map((x) => [x.id, x]));
+  const next = groups.map((g) => {
+    const u = byId.get(g.id);
+    return u ? Object.assign({}, g, {parentId: u.parentId, order: u.order}) : g;
+  });
+  await WM.saveGroups(next);
+  await reload();
+}
+
+function layoutEntries(parentId, orderedIds) {
+  return orderedIds.map((id, i) => ({id, parentId, order: i}));
+}
+
+async function moveGroup(dragId, targetId, zone) {
+  const drag = groups.find((g) => g.id === dragId);
+  const target = groups.find((g) => g.id === targetId);
+  if (!drag || !target) { return; }
+  const descendants = descendantGroupIds(dragId);
+
+  let newParent;
+  let siblings;
+  let idx;
+  if (zone === 'into') {
+    newParent = targetId;
+    if (descendants.has(newParent)) { return; }
+    siblings = childGroups(newParent).filter((g) => g.id !== dragId).sort(groupComparator);
+    idx = siblings.length;
+  } else {
+    newParent = target.parentId || '';
+    if (descendants.has(newParent)) { return; }
+    siblings = childGroups(newParent).filter((g) => g.id !== dragId).sort(groupComparator);
+    const ti = siblings.findIndex((g) => g.id === targetId);
+    idx = ti < 0 ? siblings.length : ti + (zone === 'after' ? 1 : 0);
+  }
+  siblings.splice(idx, 0, drag);
+  await persistGroupLayout(layoutEntries(newParent, siblings.map((g) => g.id)));
+}
+
+async function moveGroupToTop(dragId) {
+  const drag = groups.find((g) => g.id === dragId);
+  if (!drag) { return; }
+  const siblings = childGroups('').filter((g) => g.id !== dragId).sort(groupComparator);
+  siblings.push(drag);
+  await persistGroupLayout(layoutEntries('', siblings.map((g) => g.id)));
+}
+
+// ---------------------------------------------------------------------------
+// Group editor
+// ---------------------------------------------------------------------------
+
+function populateGroupParentSelect(currentParentId) {
+  const sel = $('gParent');
+  sel.textContent = '';
+  const addOpt = (value, text) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    sel.appendChild(opt);
+  };
+  addOpt('', t('gParentNone'));
+  const excluded = editingGroupId ? descendantGroupIds(editingGroupId) : new Set();
+  for (const g of sortedGroups()) {
+    if (excluded.has(g.id)) { continue; }
+    addOpt(g.id, '　'.repeat(groupDepth(g)) + (g.name || '(unnamed)'));
+  }
+  sel.value = currentParentId;
+}
+
+function openGroupEditor(group) {
+  editingGroupId = group ? group.id : null;
+  $('groupEditorTitle').textContent = t(group ? 'editGroup' : 'addGroup');
+  $('groupFormError').hidden = true;
+  $('gName').value = group ? group.name || '' : '';
+  populateGroupParentSelect(group ? group.parentId || '' : '');
+  $('groupEditor').hidden = false;
+  $('gName').focus();
+}
+
+function closeGroupEditor() {
+  $('groupEditor').hidden = true;
+  editingGroupId = null;
+}
+
+function showGroupError(msg) {
+  $('groupFormError').textContent = msg;
+  $('groupFormError').hidden = false;
+}
+
+async function saveGroup() {
+  $('groupFormError').hidden = true;
+  const name = $('gName').value.trim();
+  if (!name) { showGroupError(t('gName')); return; }
+  const parentId = $('gParent').value || '';
+  if (editingGroupId && parentId && descendantGroupIds(editingGroupId).has(parentId)) {
+    showGroupError(t('groupCycleError'));
+    return;
+  }
+  const existing = editingGroupId ? groups.find((g) => g.id === editingGroupId) : null;
+  const group = existing
+    ? Object.assign({}, existing, {name, parentId})
+    : {id: WM.uid(), name, parentId, createdAt: Date.now()};
+  await WM.putGroup(group);
+  closeGroupEditor();
+  await reload();
+}
+
+// ---------------------------------------------------------------------------
 // Editor
 // ---------------------------------------------------------------------------
 
@@ -257,6 +649,7 @@ function openEditor(monitor) {
   $('actLog').checked = acts.includes('log');
   $('fUpdated').checked = monitor ? !!monitor.updated : false;
   $('fEnabled').checked = monitor ? !!monitor.enabled : true;
+  populateMonitorGroupSelect(monitor ? monitor.groupId || '' : '');
   $('checkNowBtn').hidden = !monitor;
   $('pickedXPath').hidden = true;
   $('pickedXPath').textContent = '';
@@ -305,8 +698,25 @@ function applySettingsFromMonitor() {
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
   $('fEnabled').checked = !!src.enabled;
+  $('fGroup').value = src.groupId || '';
   hideTestResult();
   updateModeUI();
+}
+
+function populateMonitorGroupSelect(currentId) {
+  const sel = $('fGroup');
+  sel.textContent = '';
+  const addOpt = (value, text) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    sel.appendChild(opt);
+  };
+  for (const {group: g, depth} of flattenGroups()) {
+    addOpt(g.id, '　'.repeat(depth) + (g.name || '(unnamed)'));
+  }
+  addOpt('', t('noGroup'));
+  sel.value = currentId || '';
 }
 
 function closeEditor() {
@@ -356,6 +766,7 @@ function collectForm() {
     actions,
     updated: $('fUpdated').checked,
     enabled: $('fEnabled').checked,
+    groupId: $('fGroup').value || '',
   };
 }
 
@@ -589,6 +1000,7 @@ async function exportSettings() {
     version: 1,
     exportedAt: new Date().toISOString(),
     settings: await WM.getSettings(),
+    groups,
     monitors,
   };
   downloadJSON(data, 'web-monitor-settings.json');
@@ -634,6 +1046,7 @@ function sanitizeMonitor(raw) {
           .map((type) => ({type}))
       : [],
     enabled: raw.enabled !== false,
+    groupId: String(raw.groupId || ''),
     content: String(raw.content || ''),
     contentHash: String(raw.contentHash || ''),
     hasBaseline: !!raw.hasBaseline,
@@ -648,6 +1061,19 @@ function sanitizeMonitor(raw) {
   return m;
 }
 
+function sanitizeGroup(raw) {
+  if (!raw || typeof raw !== 'object') { return null; }
+  const g = {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : WM.uid(),
+    name: String(raw.name || ''),
+    parentId: String(raw.parentId || ''),
+    order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : null,
+    createdAt: Number(raw.createdAt) || Date.now(),
+  };
+  if (!g.name) { return null; }
+  return g;
+}
+
 async function doImport() {
   if (!pendingImport) { return; }
   if (!window.confirm(t('confirmImport'))) { return; }
@@ -655,22 +1081,46 @@ async function doImport() {
   const incoming = pendingImport.monitors
     .map(sanitizeMonitor)
     .filter(Boolean);
+  const incomingGroups = Array.isArray(pendingImport.groups)
+    ? pendingImport.groups.map(sanitizeGroup).filter(Boolean)
+    : [];
 
   // dedupe by id, last wins
   const byId = new Map();
   for (const m of incoming) { byId.set(m.id, m); }
+  const groupsById = new Map();
+  for (const g of incomingGroups) { groupsById.set(g.id, g); }
 
   let list;
+  let groupList;
   if (mode === 'replace') {
     list = [...byId.values()];
+    groupList = [...groupsById.values()];
   } else {
     const existingIds = new Set(monitors.map((m) => m.id));
     list = monitors.slice();
     for (const m of byId.values()) {
       if (!existingIds.has(m.id)) { list.push(m); }
     }
+    const existingGroupIds = new Set(groups.map((g) => g.id));
+    groupList = groups.slice();
+    for (const g of groupsById.values()) {
+      if (!existingGroupIds.has(g.id)) { groupList.push(g); }
+    }
   }
 
+  // drop references to groups that do not exist in the final set
+  const validGroupIds = new Set(groupList.map((g) => g.id));
+  groupList = groupList.map((g) =>
+    (g.parentId && !validGroupIds.has(g.parentId)
+      ? Object.assign({}, g, {parentId: ''})
+      : g));
+  list = list.map((m) =>
+    (m.groupId && !validGroupIds.has(m.groupId)
+      ? Object.assign({}, m, {groupId: ''})
+      : m));
+
+  await WM.saveGroups(groupList);
   await WM.saveMonitors(list);
   if (pendingImport.settings && typeof pendingImport.settings === 'object') {
     const old = await WM.getSettings();
@@ -685,6 +1135,7 @@ async function doImport() {
 async function resetAll() {
   if (!window.confirm(t('confirmReset'))) { return; }
   await WM.saveMonitors([]);
+  await WM.saveGroups([]);
   await WM.setLogs([]);
   await WM.saveSettings({});
   await reload();

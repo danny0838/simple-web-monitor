@@ -61,6 +61,62 @@ async function deleteMonitor(id) {
   await browser.storage.sync.remove(MON_PREFIX + id);
 }
 
+// ---- group store ---------------------------------------------------------
+// storage.sync: wm.gindex (id array) + wm.g.<id> (group record)
+const GRO_PREFIX = 'wm.g.';
+const GIDX_KEY = 'wm.gindex';
+
+async function getGroupIndex() {
+  const r = await browser.storage.sync.get(GIDX_KEY);
+  return Array.isArray(r[GIDX_KEY]) ? r[GIDX_KEY] : [];
+}
+
+async function getAllGroups() {
+  const ids = await getGroupIndex();
+  if (!ids.length) { return []; }
+  const data = await browser.storage.sync.get(ids.map((id) => GRO_PREFIX + id));
+  return ids.map((id) => data[GRO_PREFIX + id]).filter(Boolean);
+}
+
+async function getGroup(id) {
+  const data = await browser.storage.sync.get(GRO_PREFIX + id);
+  return data[GRO_PREFIX + id] || null;
+}
+
+async function putGroup(group) {
+  const index = await getGroupIndex();
+  const sets = {[GRO_PREFIX + group.id]: group};
+  if (!index.includes(group.id)) {
+    index.push(group.id);
+    sets[GIDX_KEY] = index;
+  }
+  await browser.storage.sync.set(sets);
+}
+
+/** Bulk-write the whole group list (used by options page). */
+async function saveGroups(groups) {
+  const ids = groups.map((g) => g.id);
+  const sets = {[GIDX_KEY]: ids};
+  for (const g of groups) { sets[GRO_PREFIX + g.id] = g; }
+  await browser.storage.sync.set(sets);
+  const all = await browser.storage.sync.get(null);
+  const stale = Object.keys(all).filter(
+    (k) => k.startsWith(GRO_PREFIX) && !ids.includes(k.slice(GRO_PREFIX.length)),
+  );
+  if (stale.length) { await browser.storage.sync.remove(stale); }
+}
+
+async function deleteGroup(id) {
+  const index = await getGroupIndex();
+  const next = index.filter((x) => x !== id);
+  await browser.storage.sync.set({[GIDX_KEY]: next});
+  await browser.storage.sync.remove(GRO_PREFIX + id);
+}
+
+function isGroupStorageKey(key) {
+  return key === GIDX_KEY || key.startsWith(GRO_PREFIX);
+}
+
 // ---- settings -----------------------------------------------------------
 async function getSettings() {
   const r = await browser.storage.sync.get(SETTINGS_KEY);
@@ -259,6 +315,15 @@ export {
   putMonitor,
   saveMonitors,
   deleteMonitor,
+  GRO_PREFIX,
+  GIDX_KEY,
+  getGroupIndex,
+  getAllGroups,
+  getGroup,
+  putGroup,
+  saveGroups,
+  deleteGroup,
+  isGroupStorageKey,
   getSettings,
   saveSettings,
   getLogs,

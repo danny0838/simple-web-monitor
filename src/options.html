@@ -14,6 +14,7 @@
   <main>
     <nav class="tabs">
       <button class="tab active" data-tab="monitorSection" type="button">__MSG_sectionMonitors__</button>
+      <button class="tab" data-tab="groupSection" type="button">__MSG_sectionGroups__</button>
       <button class="tab" data-tab="logSection" type="button">__MSG_sectionLogs__</button>
       <button class="tab" data-tab="settingsSection" type="button">__MSG_sectionSettings__</button>
     </nav>
@@ -21,6 +22,7 @@
     <section class="card tab-panel" id="monitorSection">
       <div class="section-head">
         <div class="head-actions">
+          <select id="groupFilter"></select>
           <select id="sortMonitors"></select>
           <button id="addBtn" class="btn primary" type="button">__MSG_addMonitor__</button>
         </div>
@@ -81,6 +83,10 @@
             <span>__MSG_fDynamicDelay__</span>
             <input id="fDynamicDelay" type="number" min="0" step="1" value="5" required>
           </label>
+          <label>
+            <span>__MSG_fGroup__</span>
+            <select id="fGroup"></select>
+          </label>
           <fieldset class="span2 actions-field">
             <legend>__MSG_fActions__</legend>
             <label class="check">
@@ -135,6 +141,37 @@
       </div>
       <div id="logList" class="log-list"></div>
       <p id="logsEmpty" class="muted" hidden>__MSG_logsEmpty__</p>
+    </section>
+
+    <section class="card tab-panel" id="groupSection" hidden>
+      <div class="section-head">
+        <div class="head-actions">
+          <button id="addGroupBtn" class="btn primary" type="button">__MSG_addGroup__</button>
+        </div>
+      </div>
+
+      <div id="groupList" class="monitor-list"></div>
+      <p id="groupsEmpty" class="muted" hidden>__MSG_groupsEmpty__</p>
+
+      <form id="groupEditor" class="editor" hidden>
+        <h3 id="groupEditorTitle">__MSG_addGroup__</h3>
+        <div class="grid">
+          <label>
+            <span>__MSG_gName__</span>
+            <input id="gName" type="text" required maxlength="100">
+          </label>
+          <label>
+            <span>__MSG_gParent__</span>
+            <select id="gParent"></select>
+          </label>
+        </div>
+        <p id="groupFormError" class="form-error" hidden></p>
+        <div class="editor-actions">
+          <span class="spacer"></span>
+          <button id="groupCancelBtn" class="btn" type="button">__MSG_cancel__</button>
+          <button id="groupSaveBtn" class="btn primary" type="submit">__MSG_save__</button>
+        </div>
+      </form>
     </section>
 
     <section class="card tab-panel" id="settingsSection" hidden>
