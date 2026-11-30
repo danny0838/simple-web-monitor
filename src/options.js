@@ -958,7 +958,9 @@ function renderLogs() {
   for (const entry of items.slice(0, 200)) {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
-    head.appendChild(el('span', 'log-time muted', WM.i18n.fmtTime(entry.time)));
+    const timeEl = el('span', 'log-time muted', WM.i18n.fmtTime(entry.time));
+    if (entry.time) { timeEl.title = new Date(entry.time).toLocaleString(); }
+    head.appendChild(timeEl);
     const nameEl = el('span', 'log-name' + (entry.url ? ' link' : ''), entry.name || entry.monitorId || '');
     if (entry.url) {
       nameEl.title = entry.url;
