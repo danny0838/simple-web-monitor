@@ -150,6 +150,10 @@ function renderMonitor(m) {
     t('lastScanned') + ': ' + WM.i18n.fmtTime(m.lastScanned) +
     ' · ' + t('lastUpdated') + ': ' + WM.i18n.fmtTime(m.lastUpdated) +
     ' · ' + (m.interval || 86400) + 's';
+  meta.title = [
+    m.lastScanned ? t('lastScanned') + ': ' + new Date(m.lastScanned).toLocaleString() : '',
+    m.lastUpdated ? t('lastUpdated') + ': ' + new Date(m.lastUpdated).toLocaleString() : '',
+  ].filter(Boolean).join(' · ');
   card.appendChild(meta);
 
   if (m.lastError) {

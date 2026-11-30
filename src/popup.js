@@ -61,6 +61,7 @@ async function render() {
     const meta = el('div', 'meta muted');
     meta.textContent =
       WM.i18n.t('lastUpdated') + ' ' + WM.i18n.fmtTime(m.lastUpdated);
+    if (m.lastUpdated) { meta.title = new Date(m.lastUpdated).toLocaleString(); }
     row.appendChild(meta);
 
     if (m.lastError) {
