@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "WebMonitor"
+    "message": "Simple Web Monitor"
   },
   "extDescription": {
     "message": "Monitor web page elements for changes via CSS/XPath selectors, on a schedule you define."

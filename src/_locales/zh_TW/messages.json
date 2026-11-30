@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "WebMonitor"
+    "message": "Simple Web Monitor"
   },
   "extDescription": {
     "message": "透過 CSS/XPath 選擇器依排程監控網頁元素的變更。"
