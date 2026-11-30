@@ -1,5 +1,5 @@
 import zlib from 'node:zlib';
-import { crc32 } from './shared.js';
+import {crc32} from './shared.js';
 
 const EOCD_SIG = 0x06054b50;
 const CEN_SIG = 0x02014b50;
@@ -12,7 +12,7 @@ function dosDateTime(date = new Date()) {
   const year = Math.max(date.getFullYear(), 1980);
   const dosTime = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
   const dosDate = ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
-  return { dosTime, dosDate };
+  return {dosTime, dosDate};
 }
 
 /**
@@ -21,14 +21,14 @@ function dosDateTime(date = new Date()) {
  * @returns {Buffer}
  */
 export function createZip(entries) {
-  const { dosTime, dosDate } = dosDateTime();
+  const {dosTime, dosDate} = dosDateTime();
   const locals = [];
   const centrals = [];
   let offset = 0;
 
   for (const entry of entries) {
     const nameBuf = Buffer.from(entry.name, 'utf8');
-    const compressed = zlib.deflateRawSync(entry.data, { level: 9 });
+    const compressed = zlib.deflateRawSync(entry.data, {level: 9});
     const crc = crc32(entry.data);
 
     const local = Buffer.alloc(30);

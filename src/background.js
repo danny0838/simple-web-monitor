@@ -1,3 +1,4 @@
+/* globals WM */
 'use strict';
 
 const ALARM_PREFIX = 'wm-';
@@ -33,22 +34,22 @@ function extractElementInPage(selectorType, selector) {
       const r = document.evaluate(selector, document, null, 9, null);
       el = r.singleNodeValue;
     } catch (e) {
-      return { found: false, error: 'Invalid XPath: ' + e.message };
+      return {found: false, error: 'Invalid XPath: ' + e.message};
     }
   } else {
     try {
       el = document.querySelector(selector);
     } catch (e) {
-      return { found: false, error: 'Invalid selector: ' + e.message };
+      return {found: false, error: 'Invalid selector: ' + e.message};
     }
   }
-  if (!el) return { found: false };
+  if (!el) { return {found: false}; }
   let text = el.textContent || '';
   const tag = el.tagName;
   if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
     text += ' ' + el.value;
   }
-  return { found: true, text: norm(text) };
+  return {found: true, text: norm(text)};
 }
 
 /** Same extraction logic for a DOMParser-produced document (static mode). */
@@ -60,13 +61,13 @@ function extractFromDocument(doc, selectorType, selector) {
   } else {
     el = doc.querySelector(selector);
   }
-  if (!el) return { found: false };
+  if (!el) { return {found: false}; }
   let text = el.textContent || '';
   const tag = el.tagName;
   if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
     text += ' ' + el.value;
   }
-  return { found: true, text: WM.normalizeText(text) };
+  return {found: true, text: WM.normalizeText(text)};
 }
 
 // ---------------------------------------------------------------------------
@@ -74,13 +75,13 @@ function extractFromDocument(doc, selectorType, selector) {
 // ---------------------------------------------------------------------------
 
 async function staticRead(monitor) {
-  const res = await fetch(monitor.url, { credentials: 'include', redirect: 'follow' });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const res = await fetch(monitor.url, {credentials: 'include', redirect: 'follow'});
+  if (!res.ok) { throw new Error('HTTP ' + res.status); }
   const html = await res.text();
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const result = extractFromDocument(doc, monitor.selectorType, monitor.selector);
   if (!result.found) {
-    return { found: false, error: 'element not found' };
+    return {found: false, error: 'element not found'};
   }
   return result;
 }
@@ -89,10 +90,10 @@ async function waitForReady(tabId, deadline) {
   while (Date.now() < deadline) {
     try {
       const r = await WM.api.scripting.executeScript({
-        target: { tabId },
+        target: {tabId},
         func: () => document.readyState,
       });
-      if (r && r[0] && r[0].result === 'complete') return true;
+      if (r && r[0] && r[0].result === 'complete') { return true; }
     } catch {
       // page may still be navigating; keep polling
     }
@@ -102,29 +103,29 @@ async function waitForReady(tabId, deadline) {
 }
 
 async function dynamicRead(monitor) {
-  const tab = await WM.api.tabs.create({ url: monitor.url, active: false, pinned: true });
+  const tab = await WM.api.tabs.create({url: monitor.url, active: false, pinned: true});
   try {
     await waitForReady(tab.id, Date.now() + LOAD_TIMEOUT_MS);
     const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
-    if (delay > 0) await WM.sleep(delay);
+    if (delay > 0) { await WM.sleep(delay); }
 
     const readDeadline = Date.now() + READ_RETRY_MS;
     let lastResult = null;
     for (;;) {
       try {
         const r = await WM.api.scripting.executeScript({
-          target: { tabId: tab.id },
+          target: {tabId: tab.id},
           func: extractElementInPage,
           args: [monitor.selectorType, monitor.selector],
         });
         lastResult = r && r[0] ? r[0].result : null;
         if (lastResult && lastResult.found) {
-          return { found: true, text: lastResult.text };
+          return {found: true, text: lastResult.text};
         }
       } catch (e) {
-        lastResult = { found: false, error: String((e && e.message) || e) };
+        lastResult = {found: false, error: String((e && e.message) || e)};
       }
-      if (Date.now() >= readDeadline) break;
+      if (Date.now() >= readDeadline) { break; }
       await WM.sleep(READ_POLL_MS);
     }
     return {
@@ -152,8 +153,8 @@ async function updateBadge() {
   try {
     const monitors = await WM.getAllMonitors();
     const count = monitors.filter((m) => m.updated).length;
-    await WM.api.action.setBadgeText({ text: count ? String(count) : '' });
-    await WM.api.action.setBadgeBackgroundColor({ color: '#e11d48' });
+    await WM.api.action.setBadgeText({text: count ? String(count) : ''});
+    await WM.api.action.setBadgeBackgroundColor({color: '#e11d48'});
   } catch (e) {
     console.error('[web-monitor] badge update failed:', e);
   }
@@ -162,7 +163,7 @@ async function updateBadge() {
 async function runCheck(monitor) {
   const scannedAt = Date.now();
   const randomDelay = Math.max(0, monitor.intervalRandomDelay || 0);
-  if (randomDelay > 0) await WM.sleep(Math.random() * randomDelay * 1000);
+  if (randomDelay > 0) { await WM.sleep(Math.random() * randomDelay * 1000); }
 
   let result;
   try {
@@ -196,7 +197,7 @@ async function runCheck(monitor) {
   } else if (changed) {
     monitor.lastUpdated = scannedAt;
     const actions = WM.actionTypes(monitor);
-    if (actions.includes('mark')) monitor.updated = true;
+    if (actions.includes('mark')) { monitor.updated = true; }
     if (actions.includes('log')) {
       await WM.addLog({
         time: scannedAt,
@@ -216,7 +217,7 @@ async function runCheck(monitor) {
 
 async function runCheckById(id) {
   const monitor = await WM.getMonitor(id);
-  if (!monitor || !monitor.enabled) return;
+  if (!monitor || !monitor.enabled) { return; }
   await runCheck(monitor);
 }
 
@@ -259,13 +260,13 @@ async function reconcileAlarms() {
 }
 
 WM.api.alarms.onAlarm.addListener((alarm) => {
-  if (!alarm.name.startsWith(ALARM_PREFIX)) return;
+  if (!alarm.name.startsWith(ALARM_PREFIX)) { return; }
   const id = alarm.name.slice(ALARM_PREFIX.length);
   enqueue(() => runCheckById(id));
 });
 
 WM.api.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'sync') return;
+  if (area !== 'sync') { return; }
   if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
     reconcileAlarms().catch((e) => console.error('[web-monitor] reconcile failed:', e));
   }
@@ -314,7 +315,7 @@ async function handleTest(monitor) {
       changed,
     };
   } catch (e) {
-    return { ok: false, found: false, error: String((e && e.message) || e) };
+    return {ok: false, found: false, error: String((e && e.message) || e)};
   }
 }
 
@@ -336,12 +337,12 @@ async function markAllRead() {
       dirty = true;
     }
   }
-  if (dirty) await WM.saveMonitors(monitors);
+  if (dirty) { await WM.saveMonitors(monitors); }
   await updateBadge();
 }
 
 WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || typeof msg !== 'object') return false;
+  if (!msg || typeof msg !== 'object') { return false; }
   switch (msg.type) {
     case 'wm:test':
       handleTest(msg.monitor || {}).then(sendResponse);
@@ -350,13 +351,13 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // fire-and-forget: the check may take a while (dynamic mode); UI refreshes
       // via storage.onChanged when the monitor record is written.
       enqueue(() => runCheckById(msg.id));
-      sendResponse({ ok: true });
+      sendResponse({ok: true});
       return false;
     case 'wm:markRead':
-      markRead(msg.id).then(() => sendResponse({ ok: true }));
+      markRead(msg.id).then(() => sendResponse({ok: true}));
       return true;
     case 'wm:markAllRead':
-      markAllRead().then(() => sendResponse({ ok: true }));
+      markAllRead().then(() => sendResponse({ok: true}));
       return true;
     default:
       return false;

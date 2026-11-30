@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { SRC_DIR, crc32 } from './shared.js';
+import {SRC_DIR, crc32} from './shared.js';
 
 const ICON_DIR = path.join(SRC_DIR, 'icons');
 const SIZES = [16, 32, 48, 128];
@@ -33,7 +33,7 @@ function encodePng(size, rgba) {
     raw[y * (stride + 1)] = 0; // filter: none
     rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
   }
-  const idat = zlib.deflateSync(raw, { level: 9 });
+  const idat = zlib.deflateSync(raw, {level: 9});
   return Buffer.concat([
     sig,
     chunk('IHDR', ihdr),
@@ -44,10 +44,10 @@ function encodePng(size, rgba) {
 
 function insideRounded(x, y, s, r) {
   if (x + 0.5 >= r && x + 0.5 <= s - r) {
-    if (y + 0.5 >= 0 && y + 0.5 <= s) return y >= 0 && y < s;
+    if (y + 0.5 >= 0 && y + 0.5 <= s) { return y >= 0 && y < s; }
   }
   if (y + 0.5 >= r && y + 0.5 <= s - r) {
-    if (x + 0.5 >= 0 && x + 0.5 <= s) return x >= 0 && x < s;
+    if (x + 0.5 >= 0 && x + 0.5 <= s) { return x >= 0 && x < s; }
   }
   const cx = x < r ? r : s - r;
   const cy = y < r ? r : s - r;
@@ -98,7 +98,7 @@ function renderIcon(size) {
   return encodePng(size, rgba);
 }
 
-fs.mkdirSync(ICON_DIR, { recursive: true });
+fs.mkdirSync(ICON_DIR, {recursive: true});
 for (const size of SIZES) {
   const file = path.join(ICON_DIR, `${size}.png`);
   fs.writeFileSync(file, renderIcon(size));

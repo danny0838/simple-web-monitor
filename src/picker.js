@@ -1,3 +1,4 @@
+/* globals chrome */
 /**
  * Element picker — injected on demand into the active tab.
  * Self-contained: runs in the isolated world, uses only DOM + extension messaging.
@@ -5,7 +6,7 @@
 (function () {
   'use strict';
 
-  if (window.__wmPickerActive) return;
+  if (window.__wmPickerActive) { return; }
   window.__wmPickerActive = true;
 
   const api = (typeof browser !== 'undefined' && browser) ? browser : chrome;
@@ -37,7 +38,7 @@
   let prevOutlineOffset = '';
 
   function cssEscape(s) {
-    if (window.CSS && CSS.escape) return CSS.escape(s);
+    if (window.CSS && CSS.escape) { return CSS.escape(s); }
     return String(s).replace(/([^a-zA-Z0-9_-])/g, '\\$1');
   }
 
@@ -50,9 +51,9 @@
   }
 
   function highlight(el) {
-    if (el === highlighted) return;
+    if (el === highlighted) { return; }
     restoreHighlight();
-    if (!el || el.nodeType !== 1 || el === document.documentElement) return;
+    if (!el || el.nodeType !== 1 || el === document.documentElement) { return; }
     highlighted = el;
     prevOutline = el.style.outline;
     prevOutlineOffset = el.style.outlineOffset;
@@ -64,16 +65,16 @@
     let idx = 0;
     let sib = el;
     while (sib) {
-      if (sib.nodeType === 1 && sib.tagName === el.tagName) idx++;
+      if (sib.nodeType === 1 && sib.tagName === el.tagName) { idx++; }
       sib = sib.previousElementSibling;
     }
     let total = idx;
     sib = el.nextElementSibling;
     while (sib) {
-      if (sib.nodeType === 1 && sib.tagName === el.tagName) total++;
+      if (sib.nodeType === 1 && sib.tagName === el.tagName) { total++; }
       sib = sib.nextElementSibling;
     }
-    return { index: idx, total: total };
+    return {index: idx, total: total};
   }
 
   function classPart(el) {
@@ -93,10 +94,10 @@
         break;
       }
       const nth = nthOfType(cur);
-      if (nth.total > 1) part += ':nth-of-type(' + nth.index + ')';
+      if (nth.total > 1) { part += ':nth-of-type(' + nth.index + ')'; }
       part += classPart(cur);
       parts.unshift(part);
-      if (cur === document.documentElement) break;
+      if (cur === document.documentElement) { break; }
       cur = cur.parentElement;
     }
     return parts.join(' > ');
@@ -106,14 +107,14 @@
     if (el.id) {
       const idSel = '#' + cssEscape(el.id);
       try {
-        if (document.querySelectorAll(idSel).length === 1) return idSel;
+        if (document.querySelectorAll(idSel).length === 1) { return idSel; }
       } catch {
         // fall through
       }
     }
     const sel = buildPath(el, true);
     try {
-      if (document.querySelectorAll(sel).length === 1) return sel;
+      if (document.querySelectorAll(sel).length === 1) { return sel; }
     } catch {
       // fall through
     }
@@ -127,7 +128,7 @@
       const tag = cur.tagName.toLowerCase();
       const nth = nthOfType(cur);
       parts.unshift(nth.total > 1 ? tag + '[' + nth.index + ']' : tag);
-      if (cur === document.documentElement) break;
+      if (cur === document.documentElement) { break; }
       cur = cur.parentElement;
     }
     return '/' + parts.join('/');
@@ -140,7 +141,7 @@
     document.removeEventListener('selectstart', prevent, true);
     document.removeEventListener('mousedown', prevent, true);
     restoreHighlight();
-    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    if (overlay.parentNode) { overlay.parentNode.removeChild(overlay); }
     window.__wmPickerActive = false;
   }
 
@@ -157,7 +158,7 @@
     if (e.key === 'Escape' || e.keyCode === 27) {
       e.preventDefault();
       e.stopPropagation();
-      sendResult({ type: 'wm:elementPicked', cancelled: true });
+      sendResult({type: 'wm:elementPicked', cancelled: true});
       cleanup();
     }
   }

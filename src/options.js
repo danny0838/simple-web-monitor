@@ -1,3 +1,4 @@
+/* globals WM, I18N */
 'use strict';
 
 document.addEventListener('DOMContentLoaded', init);
@@ -17,8 +18,8 @@ function t(key, subs) {
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) { node.className = className; }
+  if (text !== undefined && text !== null) { node.textContent = text; }
   return node;
 }
 
@@ -33,7 +34,7 @@ async function init() {
 function bindEvents() {
   $('addBtn').addEventListener('click', () => openEditor(null));
   $('markAllReadBtn').addEventListener('click', () => {
-    WM.api.runtime.sendMessage({ type: 'wm:markAllRead' }).catch(() => {});
+    WM.api.runtime.sendMessage({type: 'wm:markAllRead'}).catch(() => {});
   });
   $('cancelBtn').addEventListener('click', closeEditor);
   $('editor').addEventListener('submit', (e) => {
@@ -90,7 +91,7 @@ function onRuntimeMessage(msg) {
 function renderMonitors() {
   const list = $('monitorList');
   list.textContent = '';
-  for (const m of monitors) list.appendChild(renderMonitor(m));
+  for (const m of monitors) { list.appendChild(renderMonitor(m)); }
   $('emptyHint').hidden = monitors.length > 0;
 }
 
@@ -110,7 +111,7 @@ function renderMonitor(m) {
   });
 
   const name = el('span', 'm-name' + (m.updated ? ' updated' : ''), m.name || '(unnamed)');
-  if (m.updated) name.title = t('updatedTitle');
+  if (m.updated) { name.title = t('updatedTitle'); }
 
   const modeBadge = el('span', 'badge mode-' + m.mode, m.mode);
   left.append(cb, name, modeBadge);
@@ -124,7 +125,7 @@ function renderMonitor(m) {
   const checkBtn = el('button', 'btn small', t('checkNow'));
   checkBtn.type = 'button';
   checkBtn.addEventListener('click', () => {
-    WM.api.runtime.sendMessage({ type: 'wm:checkNow', id: m.id }).catch(() => {});
+    WM.api.runtime.sendMessage({type: 'wm:checkNow', id: m.id}).catch(() => {});
   });
   actions.appendChild(checkBtn);
 
@@ -132,7 +133,7 @@ function renderMonitor(m) {
     const readBtn = el('button', 'btn small', t('markRead'));
     readBtn.type = 'button';
     readBtn.addEventListener('click', () => {
-      WM.api.runtime.sendMessage({ type: 'wm:markRead', id: m.id }).catch(() => {});
+      WM.api.runtime.sendMessage({type: 'wm:markRead', id: m.id}).catch(() => {});
     });
     actions.appendChild(readBtn);
   }
@@ -145,7 +146,7 @@ function renderMonitor(m) {
   const delBtn = el('button', 'btn small danger', t('delete'));
   delBtn.type = 'button';
   delBtn.addEventListener('click', async () => {
-    if (!window.confirm(t('confirmDelete'))) return;
+    if (!window.confirm(t('confirmDelete'))) { return; }
     await WM.deleteMonitor(m.id);
     await reload();
   });
@@ -218,25 +219,25 @@ function collectForm() {
   const name = $('fName').value.trim();
   const url = $('fUrl').value.trim();
   const selector = $('fSelector').value.trim();
-  if (!name) throw new Error(t('fName'));
-  if (!selector) throw new Error(t('fSelector'));
+  if (!name) { throw new Error(t('fName')); }
+  if (!selector) { throw new Error(t('fSelector')); }
   let parsed;
   try {
     parsed = new URL(url);
   } catch (e) {
-    throw new Error(t('fUrl'), { cause: e });
+    throw new Error(t('fUrl'), {cause: e});
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error(t('fUrl'));
   }
   const interval = parseInt($('fInterval').value, 10);
-  if (!Number.isFinite(interval) || interval < 30) throw new Error(t('fInterval'));
+  if (!Number.isFinite(interval) || interval < 30) { throw new Error(t('fInterval')); }
   const randomDelay = Math.max(0, parseInt($('fIntervalRandom').value, 10) || 0);
   const dynamicDelay = Math.max(0, parseInt($('fDynamicDelay').value, 10) || 0);
 
   const actions = [];
-  if ($('actMark').checked) actions.push({ type: 'mark' });
-  if ($('actLog').checked) actions.push({ type: 'log' });
+  if ($('actMark').checked) { actions.push({type: 'mark'}); }
+  if ($('actLog').checked) { actions.push({type: 'log'}); }
 
   return {
     name,
@@ -312,10 +313,10 @@ async function runTest() {
   try {
     resp = await WM.api.runtime.sendMessage({
       type: 'wm:test',
-      monitor: Object.assign({ id: editingId }, data),
+      monitor: Object.assign({id: editingId}, data),
     });
   } catch (e) {
-    resp = { ok: false, error: String((e && e.message) || e) };
+    resp = {ok: false, error: String((e && e.message) || e)};
   }
   box.textContent = '';
   if (!resp || !resp.ok) {
@@ -325,17 +326,17 @@ async function runTest() {
   }
   box.classList.add('ok');
   const parts = [t('testFound'), resp.preview || ''];
-  if (resp.changed === true) parts.push(t('testChanged'));
-  if (resp.changed === false) parts.push(t('testSame'));
+  if (resp.changed === true) { parts.push(t('testChanged')); }
+  if (resp.changed === false) { parts.push(t('testSame')); }
   box.textContent = parts.join(' — ');
 }
 
 async function runCheckNow() {
-  if (!editingId) return;
+  if (!editingId) { return; }
   const btn = $('checkNowBtn');
   btn.disabled = true;
   try {
-    await WM.api.runtime.sendMessage({ type: 'wm:checkNow', id: editingId });
+    await WM.api.runtime.sendMessage({type: 'wm:checkNow', id: editingId});
   } catch {
     // ignore
   } finally {
@@ -350,11 +351,11 @@ async function runCheckNow() {
 async function pickElement() {
   hideTestResult();
   try {
-    const tabs = await WM.api.tabs.query({ active: true, currentWindow: true });
+    const tabs = await WM.api.tabs.query({active: true, currentWindow: true});
     const tab = tabs && tabs[0];
-    if (!tab) throw new Error('no active tab');
+    if (!tab) { throw new Error('no active tab'); }
     await WM.api.scripting.executeScript({
-      target: { tabId: tab.id },
+      target: {tabId: tab.id},
       files: ['picker.js'],
     });
   } catch (e) {
@@ -370,7 +371,7 @@ function handlePicked(msg) {
     box.textContent = t('pickerCancel');
     return;
   }
-  if (!msg.cssSelector && !msg.xpath) return;
+  if (!msg.cssSelector && !msg.xpath) { return; }
   $('fSelType').value = 'css';
   $('fSelector').value = msg.cssSelector || '';
   const hint = $('pickedXPath');
@@ -384,7 +385,7 @@ function handlePicked(msg) {
 
 function usePickedXPath() {
   const xp = $('pickedXPath').dataset.xpath;
-  if (!xp) return;
+  if (!xp) { return; }
   $('fSelType').value = 'xpath';
   $('fSelector').value = xp;
 }
@@ -407,7 +408,7 @@ function populateLogFilter() {
     opt.textContent = m.name || m.id;
     sel.appendChild(opt);
   }
-  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  if ([...sel.options].some((o) => o.value === prev)) { sel.value = prev; }
 }
 
 function renderLogs() {
@@ -421,7 +422,7 @@ function renderLogs() {
     const head = el('div', 'log-head');
     head.appendChild(el('span', 'log-time muted', I18N.fmtTime(entry.time)));
     head.appendChild(el('span', 'log-name', entry.name || entry.monitorId || ''));
-    if (entry.mode) head.appendChild(el('span', 'badge mode-' + entry.mode, entry.mode));
+    if (entry.mode) { head.appendChild(el('span', 'badge mode-' + entry.mode, entry.mode)); }
     row.appendChild(head);
     row.appendChild(el('div', 'log-content', entry.content || ''));
     if (entry.prev && entry.prev !== entry.content) {
@@ -432,7 +433,7 @@ function renderLogs() {
 }
 
 function downloadJSON(obj, filename) {
-  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
@@ -444,13 +445,13 @@ function downloadJSON(obj, filename) {
 
 function exportLogs() {
   downloadJSON(
-    { app: 'web-monitor', kind: 'logs', exportedAt: new Date().toISOString(), logs },
+    {app: 'web-monitor', kind: 'logs', exportedAt: new Date().toISOString(), logs},
     'web-monitor-log.json',
   );
 }
 
 async function clearLogs() {
-  if (!window.confirm(t('confirmClearLogs'))) return;
+  if (!window.confirm(t('confirmClearLogs'))) { return; }
   await WM.setLogs([]);
   await reload();
 }
@@ -473,7 +474,7 @@ async function exportSettings() {
 function onImportFile(e) {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
-  if (!file) return;
+  if (!file) { return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
@@ -492,7 +493,7 @@ function onImportFile(e) {
 }
 
 function sanitizeMonitor(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object') { return null; }
   const m = {
     id: typeof raw.id === 'string' && raw.id ? raw.id : WM.newMonitorId(),
     name: String(raw.name || ''),
@@ -507,7 +508,7 @@ function sanitizeMonitor(raw) {
       ? raw.actions
           .map((a) => (a && a.type) || a)
           .filter((x) => x === 'mark' || x === 'log')
-          .map((type) => ({ type }))
+          .map((type) => ({type}))
       : [],
     enabled: raw.enabled !== false,
     content: String(raw.content || ''),
@@ -519,14 +520,14 @@ function sanitizeMonitor(raw) {
     updated: !!raw.updated,
     createdAt: Number(raw.createdAt) || Date.now(),
   };
-  if (!m.name || !m.url || !m.selector) return null;
-  if (!/^https?:\/\//i.test(m.url)) return null;
+  if (!m.name || !m.url || !m.selector) { return null; }
+  if (!/^https?:\/\//i.test(m.url)) { return null; }
   return m;
 }
 
 async function doImport() {
-  if (!pendingImport) return;
-  if (!window.confirm(t('confirmImport'))) return;
+  if (!pendingImport) { return; }
+  if (!window.confirm(t('confirmImport'))) { return; }
   const mode = document.querySelector('input[name="importMode"]:checked').value;
   const incoming = pendingImport.monitors
     .map(sanitizeMonitor)
@@ -534,7 +535,7 @@ async function doImport() {
 
   // dedupe by id, last wins
   const byId = new Map();
-  for (const m of incoming) byId.set(m.id, m);
+  for (const m of incoming) { byId.set(m.id, m); }
 
   let list;
   if (mode === 'replace') {
@@ -543,7 +544,7 @@ async function doImport() {
     const existingIds = new Set(monitors.map((m) => m.id));
     list = monitors.slice();
     for (const m of byId.values()) {
-      if (!existingIds.has(m.id)) list.push(m);
+      if (!existingIds.has(m.id)) { list.push(m); }
     }
   }
 
@@ -559,7 +560,7 @@ async function doImport() {
 }
 
 async function resetAll() {
-  if (!window.confirm(t('confirmReset'))) return;
+  if (!window.confirm(t('confirmReset'))) { return; }
   await WM.saveMonitors([]);
   await WM.setLogs([]);
   await WM.saveSettings({});

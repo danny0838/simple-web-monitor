@@ -1,3 +1,4 @@
+/* globals WM, I18N */
 'use strict';
 
 document.addEventListener('DOMContentLoaded', init);
@@ -19,8 +20,8 @@ function $(id) {
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) { node.className = className; }
+  if (text !== undefined && text !== null) { node.textContent = text; }
   return node;
 }
 
@@ -45,10 +46,10 @@ async function render() {
     });
     const name = el('span', 'name', m.name || '(unnamed)');
     head.append(cb, name);
-    if (m.updated) head.appendChild(el('span', 'dot', '●'));
+    if (m.updated) { head.appendChild(el('span', 'dot', '●')); }
     row.appendChild(head);
 
-    if (m.content) row.appendChild(el('div', 'content', m.content));
+    if (m.content) { row.appendChild(el('div', 'content', m.content)); }
 
     const meta = el('div', 'meta muted');
     meta.textContent =

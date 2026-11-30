@@ -17,7 +17,7 @@ const MANIFESTS = {
 
 function buildTarget(target) {
   const outDir = path.join(DIST_DIR, target);
-  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.rmSync(outDir, {recursive: true, force: true});
 
   // Copy everything except manifest templates, then install the right manifest.
   copyDir(SRC_DIR, outDir, (p) => /manifest\.(firefox|chromium)\.json$/.test(path.basename(p)));

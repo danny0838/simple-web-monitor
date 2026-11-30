@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SRC_DIR = path.join(ROOT, 'src');
@@ -14,18 +14,18 @@ export const TARGETS = ['firefox', 'chromium'];
  * Accepts: firefox | chromium | all (default: all)
  */
 export function parseTargets(arg) {
-  if (!arg || arg === 'all') return [...TARGETS];
-  if (TARGETS.includes(arg)) return [arg];
+  if (!arg || arg === 'all') { return [...TARGETS]; }
+  if (TARGETS.includes(arg)) { return [arg]; }
   console.error(`Unknown target "${arg}". Expected one of: ${TARGETS.join(', ')}, all`);
   process.exit(1);
 }
 
 /** Recursively copy srcDir to dstDir. `exclude` is a predicate on absolute paths. */
 export function copyDir(srcDir, dstDir, exclude = () => false) {
-  fs.mkdirSync(dstDir, { recursive: true });
-  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+  fs.mkdirSync(dstDir, {recursive: true});
+  for (const entry of fs.readdirSync(srcDir, {withFileTypes: true})) {
     const srcPath = path.join(srcDir, entry.name);
-    if (exclude(srcPath)) continue;
+    if (exclude(srcPath)) { continue; }
     const dstPath = path.join(dstDir, entry.name);
     if (entry.isDirectory()) {
       copyDir(srcPath, dstPath, exclude);
@@ -38,7 +38,7 @@ export function copyDir(srcDir, dstDir, exclude = () => false) {
 /** Recursively list files under dir, returning paths relative to dir with '/' separators. */
 export function walkFiles(dir, base = dir) {
   const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       out.push(...walkFiles(full, base));
@@ -71,7 +71,7 @@ export function crc32(buf) {
 
 /** Syntax-check a JS file with `node --check`. Returns true on success. */
 export function checkJsSyntax(filePath) {
-  const res = spawnSync(process.execPath, ['--check', filePath], { encoding: 'utf8' });
+  const res = spawnSync(process.execPath, ['--check', filePath], {encoding: 'utf8'});
   if (res.status !== 0) {
     console.error(`Syntax check failed: ${filePath}\n${res.stderr || res.stdout}`);
     return false;
