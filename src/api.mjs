@@ -153,20 +153,35 @@ function t(key, substitutions) {
   }
 }
 
-/** Apply data-i18n* attributes under root (default: whole document). */
+const MSG_RE = /__MSG_([A-Za-z0-9_]+)__/g;
+
+function localizeMessage(text) {
+  return text.replace(MSG_RE, (m, key) => {
+    try {
+      return browser.i18n.getMessage(key) || m;
+    } catch {
+      return m;
+    }
+  });
+}
+
+/** Replace __MSG_key__ placeholders in text nodes and attributes under root. */
 function applyI18n(root) {
   const scope = root || document;
-  scope.querySelectorAll('[data-i18n]').forEach((el) => {
-    el.textContent = t(el.getAttribute('data-i18n'));
-  });
-  scope.querySelectorAll('[data-i18n-title]').forEach((el) => {
-    el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
-  });
-  scope.querySelectorAll('[data-i18n-ph]').forEach((el) => {
-    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
-  });
-  scope.querySelectorAll('[data-i18n-aria]').forEach((el) => {
-    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) { textNodes.push(walker.currentNode); }
+  for (const node of textNodes) {
+    if (node.nodeValue.includes('__MSG_')) {
+      node.nodeValue = localizeMessage(node.nodeValue);
+    }
+  }
+  scope.querySelectorAll('*').forEach((el) => {
+    for (const attr of el.attributes) {
+      if (attr.value.includes('__MSG_')) {
+        el.setAttribute(attr.name, localizeMessage(attr.value));
+      }
+    }
   });
 }
 

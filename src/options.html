@@ -7,87 +7,87 @@
 </head>
 <body>
   <header class="topbar">
-    <h1 data-i18n="extName">WebMonitor</h1>
+    <h1>__MSG_extName__</h1>
   </header>
 
   <main>
     <section class="card" id="monitorSection">
       <div class="section-head">
-        <h2 data-i18n="sectionMonitors"></h2>
+        <h2>__MSG_sectionMonitors__</h2>
         <div class="head-actions">
-          <button id="markAllReadBtn" class="btn" type="button" data-i18n="markAllRead"></button>
-          <button id="addBtn" class="btn primary" type="button" data-i18n="addMonitor"></button>
+          <button id="markAllReadBtn" class="btn" type="button">__MSG_markAllRead__</button>
+          <button id="addBtn" class="btn primary" type="button">__MSG_addMonitor__</button>
         </div>
       </div>
 
       <div id="monitorList" class="monitor-list"></div>
-      <p id="emptyHint" class="muted" data-i18n="monitorsEmpty" hidden></p>
+      <p id="emptyHint" class="muted" hidden>__MSG_monitorsEmpty__</p>
 
       <form id="editor" class="editor" hidden>
-        <h3 id="editorTitle" data-i18n="addMonitor"></h3>
+        <h3 id="editorTitle">__MSG_addMonitor__</h3>
         <div class="grid">
           <label>
-            <span data-i18n="fName"></span>
+            <span>__MSG_fName__</span>
             <input id="fName" type="text" required maxlength="100">
           </label>
           <label>
-            <span data-i18n="fUrl"></span>
+            <span>__MSG_fUrl__</span>
             <input id="fUrl" type="url" required placeholder="https://example.com/page">
           </label>
           <label>
-            <span data-i18n="fMode"></span>
+            <span>__MSG_fMode__</span>
             <select id="fMode">
-              <option value="static" data-i18n="modeStatic"></option>
-              <option value="dynamic" data-i18n="modeDynamic"></option>
+              <option value="static">__MSG_modeStatic__</option>
+              <option value="dynamic">__MSG_modeDynamic__</option>
             </select>
-            <small class="hint" id="modeHint" data-i18n="modeStaticHint"></small>
+            <small class="hint" id="modeHint">__MSG_modeStaticHint__</small>
           </label>
           <label>
-            <span data-i18n="fSelectorType"></span>
+            <span>__MSG_fSelectorType__</span>
             <select id="fSelType">
-              <option value="css" data-i18n="selCss"></option>
-              <option value="xpath" data-i18n="selXPath"></option>
+              <option value="css">__MSG_selCss__</option>
+              <option value="xpath">__MSG_selXPath__</option>
             </select>
           </label>
           <label class="span2">
-            <span data-i18n="fSelector"></span>
+            <span>__MSG_fSelector__</span>
             <input id="fSelector" type="text" required>
             <small class="hint" id="pickedXPath" hidden></small>
           </label>
           <label>
-            <span data-i18n="fInterval"></span>
+            <span>__MSG_fInterval__</span>
             <input id="fInterval" type="number" min="30" step="1" value="300" required>
-            <small class="hint" data-i18n="intervalHint"></small>
+            <small class="hint">__MSG_intervalHint__</small>
           </label>
           <label>
-            <span data-i18n="fIntervalRandom"></span>
+            <span>__MSG_fIntervalRandom__</span>
             <input id="fIntervalRandom" type="number" min="0" step="1" value="0" required>
-            <small class="hint" data-i18n="randomDelayHint"></small>
+            <small class="hint">__MSG_randomDelayHint__</small>
           </label>
           <label id="dynamicDelayRow" hidden>
-            <span data-i18n="fDynamicDelay"></span>
+            <span>__MSG_fDynamicDelay__</span>
             <input id="fDynamicDelay" type="number" min="0" step="1" value="5" required>
           </label>
           <fieldset class="span2 actions-field">
-            <legend data-i18n="fActions"></legend>
+            <legend>__MSG_fActions__</legend>
             <label class="check">
               <input id="actMark" type="checkbox" checked>
               <span>
-                <strong data-i18n="actMark"></strong>
-                <small class="hint" data-i18n="actMarkHint"></small>
+                <strong>__MSG_actMark__</strong>
+                <small class="hint">__MSG_actMarkHint__</small>
               </span>
             </label>
             <label class="check">
               <input id="actLog" type="checkbox" checked>
               <span>
-                <strong data-i18n="actLog"></strong>
-                <small class="hint" data-i18n="actLogHint"></small>
+                <strong>__MSG_actLog__</strong>
+                <small class="hint">__MSG_actLogHint__</small>
               </span>
             </label>
           </fieldset>
           <label class="check span2">
             <input id="fEnabled" type="checkbox" checked>
-            <span data-i18n="fEnabled"></span>
+            <span>__MSG_fEnabled__</span>
           </label>
         </div>
 
@@ -95,42 +95,42 @@
         <div id="testResult" class="test-result" hidden></div>
 
         <div class="editor-actions">
-          <button id="pickBtn" class="btn" type="button" data-i18n="pickElement"></button>
-          <button id="testBtn" class="btn" type="button" data-i18n="testRead"></button>
-          <button id="checkNowBtn" class="btn" type="button" data-i18n="checkNow"></button>
+          <button id="pickBtn" class="btn" type="button">__MSG_pickElement__</button>
+          <button id="testBtn" class="btn" type="button">__MSG_testRead__</button>
+          <button id="checkNowBtn" class="btn" type="button">__MSG_checkNow__</button>
           <span class="spacer"></span>
-          <button id="cancelBtn" class="btn" type="button" data-i18n="cancel"></button>
-          <button id="saveBtn" class="btn primary" type="submit" data-i18n="save"></button>
+          <button id="cancelBtn" class="btn" type="button">__MSG_cancel__</button>
+          <button id="saveBtn" class="btn primary" type="submit">__MSG_save__</button>
         </div>
-        <p class="hint" data-i18n="pickHint"></p>
+        <p class="hint">__MSG_pickHint__</p>
       </form>
     </section>
 
     <section class="card" id="logSection">
       <div class="section-head">
-        <h2 data-i18n="sectionLogs"></h2>
+        <h2>__MSG_sectionLogs__</h2>
         <div class="head-actions">
           <select id="logFilter"></select>
-          <button id="exportLogsBtn" class="btn" type="button" data-i18n="exportLogs"></button>
-          <button id="clearLogsBtn" class="btn" type="button" data-i18n="clearLogs"></button>
+          <button id="exportLogsBtn" class="btn" type="button">__MSG_exportLogs__</button>
+          <button id="clearLogsBtn" class="btn" type="button">__MSG_clearLogs__</button>
         </div>
       </div>
       <div id="logList" class="log-list"></div>
-      <p id="logsEmpty" class="muted" data-i18n="logsEmpty" hidden></p>
+      <p id="logsEmpty" class="muted" hidden>__MSG_logsEmpty__</p>
     </section>
 
     <section class="card" id="settingsSection">
-      <h2 data-i18n="sectionSettings"></h2>
+      <h2>__MSG_sectionSettings__</h2>
       <div class="settings-row">
-        <button id="exportBtn" class="btn" type="button" data-i18n="exportSettings"></button>
+        <button id="exportBtn" class="btn" type="button">__MSG_exportSettings__</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
-        <button id="importBtn" class="btn" type="button" data-i18n="importSettings"></button>
+        <button id="importBtn" class="btn" type="button">__MSG_importSettings__</button>
         <span id="importOptions" hidden>
-          <label class="check"><input type="radio" name="importMode" value="merge" checked> <span data-i18n="importMerge"></span></label>
-          <label class="check"><input type="radio" name="importMode" value="replace"> <span data-i18n="importReplace"></span></label>
-          <button id="doImportBtn" class="btn primary" type="button" data-i18n="doImport"></button>
+          <label class="check"><input type="radio" name="importMode" value="merge" checked> <span>__MSG_importMerge__</span></label>
+          <label class="check"><input type="radio" name="importMode" value="replace"> <span>__MSG_importReplace__</span></label>
+          <button id="doImportBtn" class="btn primary" type="button">__MSG_doImport__</button>
         </span>
-        <button id="resetBtn" class="btn danger" type="button" data-i18n="resetAll"></button>
+        <button id="resetBtn" class="btn danger" type="button">__MSG_resetAll__</button>
       </div>
       <p id="ioMsg" class="muted"></p>
     </section>

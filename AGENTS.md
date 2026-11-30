@@ -5,7 +5,7 @@
 - Node package (`"type": "module"`); extension source in `src/`, 3rd libraries in `src/lib/` build tools in `tools/*.js`, output in `dist/` (gitignored).
 - Cross-browser Manifest V3: Chromium uses a module service worker (`"type": "module"`, `manifest.chromium.json`, `minimum_chrome_version: 148`); Firefox uses `background.page` → `background.html`, which loads the same `background.js` as a module script (`manifest.firefox.json`, `strict_min_version: 109.0`).
 - Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.api = browser`, `WM.i18n = {t, applyI18n, fmtTime}`). Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
-- i18n via `_locales/{en,zh-TW}`; UI strings use `data-i18n*` attributes applied by `WM.i18n.applyI18n`.
+- i18n via `_locales/{en,zh-TW}`; UI strings use `__MSG_*__` placeholders in HTML text/attributes, applied by `WM.i18n.applyI18n`.
 
 ## Commands
 - `npm run build` / `build:firefox` / `build:chromium` — `tools/build.js` copies `src/` to `dist/<target>/` with the matching `manifest.json`, bundles `src/content/picker.js` (+ `selector-utils.mjs`) via rollup into `dist/<target>/picker.js` (iife), then `node --check`s every JS/MJS file.
