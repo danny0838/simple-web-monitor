@@ -1,4 +1,4 @@
-import {WM} from './lib/api.mjs';
+import {WM} from './api.mjs';
 
 const ALARM_PREFIX = 'wm-';
 const LOAD_TIMEOUT_MS = 90000;

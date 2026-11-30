@@ -1,5 +1,5 @@
-import {WM} from './lib/api.mjs';
-import {I18N} from './lib/i18n.mjs';
+import {WM} from './api.mjs';
+import {I18N} from './i18n.mjs';
 
 document.addEventListener('DOMContentLoaded', init);
 

@@ -1,3 +1,4 @@
+/* globals chrome */
 /**
  * Shared helpers for the WebMonitor extension (ES module).
  * Exposes a single export: WM
@@ -27,7 +28,7 @@ export const WM = (() => {
 
   async function getAllMonitors() {
     const ids = await getIndex();
-    if (!ids.length) return [];
+    if (!ids.length) { return []; }
     const data = await ext.storage.sync.get(ids.map((id) => MON_PREFIX + id));
     return ids.map((id) => data[MON_PREFIX + id]).filter(Boolean);
   }
@@ -39,7 +40,7 @@ export const WM = (() => {
 
   async function putMonitor(monitor) {
     const index = await getIndex();
-    const sets = { [MON_PREFIX + monitor.id]: monitor };
+    const sets = {[MON_PREFIX + monitor.id]: monitor};
     if (!index.includes(monitor.id)) {
       index.push(monitor.id);
       sets[IDX_KEY] = index;
@@ -50,21 +51,21 @@ export const WM = (() => {
   /** Bulk-write the whole monitor list (used by options page / import). */
   async function saveMonitors(monitors) {
     const ids = monitors.map((m) => m.id);
-    const sets = { [IDX_KEY]: ids };
-    for (const m of monitors) sets[MON_PREFIX + m.id] = m;
+    const sets = {[IDX_KEY]: ids};
+    for (const m of monitors) { sets[MON_PREFIX + m.id] = m; }
     await ext.storage.sync.set(sets);
     // remove stale monitor keys
     const all = await ext.storage.sync.get(null);
     const stale = Object.keys(all).filter(
       (k) => k.startsWith(MON_PREFIX) && !ids.includes(k.slice(MON_PREFIX.length)),
     );
-    if (stale.length) await ext.storage.sync.remove(stale);
+    if (stale.length) { await ext.storage.sync.remove(stale); }
   }
 
   async function deleteMonitor(id) {
     const index = await getIndex();
     const next = index.filter((x) => x !== id);
-    await ext.storage.sync.set({ [IDX_KEY]: next });
+    await ext.storage.sync.set({[IDX_KEY]: next});
     await ext.storage.sync.remove(MON_PREFIX + id);
   }
 
@@ -75,7 +76,7 @@ export const WM = (() => {
   }
 
   async function saveSettings(settings) {
-    await ext.storage.sync.set({ [SETTINGS_KEY]: settings });
+    await ext.storage.sync.set({[SETTINGS_KEY]: settings});
   }
 
   // ---- logs ---------------------------------------------------------------
@@ -85,7 +86,7 @@ export const WM = (() => {
   }
 
   async function setLogs(logs) {
-    await ext.storage.local.set({ [LOGS_KEY]: logs.slice(0, LOG_CAP) });
+    await ext.storage.local.set({[LOGS_KEY]: logs.slice(0, LOG_CAP)});
   }
 
   async function addLog(entry) {
@@ -96,7 +97,7 @@ export const WM = (() => {
 
   // ---- small utils --------------------------------------------------------
   function uid() {
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) { return crypto.randomUUID(); }
     return 'wm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   }
 

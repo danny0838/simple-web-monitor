@@ -32,14 +32,14 @@ export const I18N = (() => {
 
   /** Relative time string for a timestamp (ms). */
   function fmtTime(ts) {
-    if (!ts) return t('never');
+    if (!ts) { return t('never'); }
     const diff = Date.now() - ts;
-    if (diff < 60 * 1000) return t('relJustNow');
-    if (diff < 60 * 60 * 1000) return t('relMinAgo', [String(Math.floor(diff / 60000))]);
-    if (diff < 24 * 60 * 60 * 1000) return t('relHourAgo', [String(Math.floor(diff / 3600000))]);
-    if (diff < 7 * 24 * 60 * 60 * 1000) return t('relDayAgo', [String(Math.floor(diff / 86400000))]);
+    if (diff < 60 * 1000) { return t('relJustNow'); }
+    if (diff < 60 * 60 * 1000) { return t('relMinAgo', [String(Math.floor(diff / 60000))]); }
+    if (diff < 24 * 60 * 60 * 1000) { return t('relHourAgo', [String(Math.floor(diff / 3600000))]); }
+    if (diff < 7 * 24 * 60 * 60 * 1000) { return t('relDayAgo', [String(Math.floor(diff / 86400000))]); }
     return new Date(ts).toLocaleString();
   }
 
-  return { t, applyI18n, fmtTime };
+  return {t, applyI18n, fmtTime};
 })();
