@@ -69,6 +69,10 @@ async function render() {
 
     row.title = m.url;
     row.addEventListener('click', () => {
+      if (m.updated) {
+        m.updated = false;
+        WM.putMonitor(m);
+      }
       WM.api.tabs.create({url: m.url}).catch(() => {});
     });
     list.appendChild(row);

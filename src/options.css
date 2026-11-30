@@ -69,6 +69,7 @@ main {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 10px 12px;
+  cursor: pointer;
 }
 
 .monitor:has(.m-name.updated) { border-left: 3px solid #e11d48; }

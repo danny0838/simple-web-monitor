@@ -137,11 +137,8 @@
   "errorLabel": {
     "message": "Error"
   },
-  "markRead": {
-    "message": "Mark as read"
-  },
-  "markAllRead": {
-    "message": "Mark all as read"
+  "fUpdated": {
+    "message": "Show as updated"
   },
   "updatedTitle": {
     "message": "Has updates"

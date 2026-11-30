@@ -25,7 +25,7 @@
 - Static mode on Chromium: the service worker has no DOM, so `staticRead` detects missing `DOMParser` and delegates parsing to `src/offscreen.html`/`offscreen.js` via `chrome.offscreen` (`reasons:['DOM_PARSER']`, `offscreen` permission) + `runtime.sendMessage({type:'wm:parseHTML'})`; Firefox uses `DOMParser` directly in the event page.
 - Change detection: cyrb53 hash of normalized `textContent`; first successful check only sets baseline (`hasBaseline`, `lastUpdated`).
 - Actions: `mark` → `updated=true` (bold UI + badge count of updated monitors), `log` → entry in `wm.logs`.
-- Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:markRead`, `wm:markAllRead`, `wm:elementPicked` (picker result), `wm:parseHTML` (SW → offscreen document).
+- Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:elementPicked` (picker result), `wm:parseHTML` (SW → offscreen document). The `updated` flag is toggled via the editor's "Show as updated" checkbox and auto-cleared when a monitor's page is opened from the popup/options list.
 - Picker flow: popup "Add monitor" button or the context-menu item (`contextMenus` permission; `browser.contextMenus`, id `wm-pick-element`, created on install/startup) injects `content/picker.js` via `WM.injectPicker(tabId)`; the background stores the pick as `wm.pendingPick` in `storage.session` and opens the options page, which prefills the editor (selector always; URL/name only when not editing an existing monitor).
 - `content/picker.js` (rollup bundle of `src/content/picker/index.js`) is injected on demand via `WM.injectPicker` — there is no persistent content script.
 

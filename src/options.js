@@ -32,9 +32,6 @@ async function init() {
 
 function bindEvents() {
   $('addBtn').addEventListener('click', () => openEditor(null));
-  $('markAllReadBtn').addEventListener('click', () => {
-    WM.api.runtime.sendMessage({type: 'wm:markAllRead'}).catch(() => {});
-  });
   $('cancelBtn').addEventListener('click', closeEditor);
   $('editor').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -122,15 +119,6 @@ function renderMonitor(m) {
   });
   actions.appendChild(checkBtn);
 
-  if (m.updated) {
-    const readBtn = el('button', 'btn small', t('markRead'));
-    readBtn.type = 'button';
-    readBtn.addEventListener('click', () => {
-      WM.api.runtime.sendMessage({type: 'wm:markRead', id: m.id}).catch(() => {});
-    });
-    actions.appendChild(readBtn);
-  }
-
   const editBtn = el('button', 'btn small', t('editMonitor'));
   editBtn.type = 'button';
   editBtn.addEventListener('click', () => openEditor(m));
@@ -162,7 +150,20 @@ function renderMonitor(m) {
     card.appendChild(el('div', 'm-error', t('errorLabel') + ': ' + m.lastError));
   }
 
+  card.addEventListener('click', (e) => {
+    if (e.target.closest('button, input')) { return; }
+    openMonitorPage(m);
+  });
+
   return card;
+}
+
+function openMonitorPage(m) {
+  if (m.updated) {
+    m.updated = false;
+    WM.putMonitor(m);
+  }
+  WM.api.tabs.create({url: m.url}).catch(() => {});
 }
 
 // ---------------------------------------------------------------------------
@@ -187,6 +188,7 @@ function openEditor(monitor) {
   const acts = WM.actionTypes(monitor || {});
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
+  $('fUpdated').checked = monitor ? !!monitor.updated : false;
   $('fEnabled').checked = monitor ? !!monitor.enabled : true;
   $('checkNowBtn').hidden = !monitor;
   $('pickedXPath').hidden = true;
@@ -242,6 +244,7 @@ function collectForm() {
     intervalRandomDelay: randomDelay,
     dynamicDelay,
     actions,
+    updated: $('fUpdated').checked,
     enabled: $('fEnabled').checked,
   };
 }

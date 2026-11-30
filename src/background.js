@@ -353,15 +353,6 @@ async function handleTest(monitor) {
   }
 }
 
-async function markRead(id) {
-  const m = await WM.getMonitor(id);
-  if (m && m.updated) {
-    m.updated = false;
-    await WM.putMonitor(m);
-  }
-  await updateBadge();
-}
-
 async function handleElementPicked(msg) {
   if (msg.cancelled) { return; }
   const pageUrl = String(msg.pageUrl || '');
@@ -376,19 +367,6 @@ async function handleElementPicked(msg) {
   await WM.api.runtime.openOptionsPage();
 }
 
-async function markAllRead() {
-  const monitors = await WM.getAllMonitors();
-  let dirty = false;
-  for (const m of monitors) {
-    if (m.updated) {
-      m.updated = false;
-      dirty = true;
-    }
-  }
-  if (dirty) { await WM.saveMonitors(monitors); }
-  await updateBadge();
-}
-
 WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') { return false; }
   switch (msg.type) {
@@ -401,16 +379,10 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       enqueue(() => runCheckById(msg.id));
       sendResponse({ok: true});
       return false;
-    case 'wm:markRead':
-      markRead(msg.id).then(() => sendResponse({ok: true}));
-      return true;
     case 'wm:elementPicked':
       handleElementPicked(msg)
         .then(() => sendResponse({ok: true}))
         .catch((e) => sendResponse({ok: false, error: String((e && e.message) || e)}));
-      return true;
-    case 'wm:markAllRead':
-      markAllRead().then(() => sendResponse({ok: true}));
       return true;
     default:
       return false;

@@ -137,11 +137,8 @@
   "errorLabel": {
     "message": "錯誤"
   },
-  "markRead": {
-    "message": "標示已讀"
-  },
-  "markAllRead": {
-    "message": "全部標示已讀"
+  "fUpdated": {
+    "message": "標示為有更新"
   },
   "updatedTitle": {
     "message": "有更新"
