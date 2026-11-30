@@ -105,7 +105,7 @@
     "message": "Pick element on page"
   },
   "menuPickElement": {
-    "message": "WebMonitor: pick element"
+    "message": "Pick element"
   },
   "pickHint": {
     "message": "Open the target page in a tab first, then click this button and select an element."

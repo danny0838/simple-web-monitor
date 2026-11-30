@@ -9,13 +9,13 @@
     "message": "開啟設定"
   },
   "monitorsEmpty": {
-    "message": "尚無監控項目，點擊「新增監控」建立。"
+    "message": "尚無監控器，點擊「新增監控」建立。"
   },
   "noUpdates": {
     "message": "目前沒有更新。"
   },
   "sectionMonitors": {
-    "message": "監控項目"
+    "message": "監控器"
   },
   "sortDefault": {
     "message": "預設排序"
@@ -66,7 +66,7 @@
     "message": "刪除"
   },
   "confirmDelete": {
-    "message": "確定刪除此監控項目？"
+    "message": "確定刪除此監控器？"
   },
   "fName": {
     "message": "名稱"
@@ -105,7 +105,7 @@
     "message": "在分頁上選取元素"
   },
   "menuPickElement": {
-    "message": "WebMonitor：選取元素"
+    "message": "選取元素"
   },
   "pickHint": {
     "message": "請先在分頁開啟目標頁面，再點此按鈕選取元素。"
@@ -189,7 +189,7 @@
     "message": "無（頂層）"
   },
   "groupContains": {
-    "message": "包含 $1 個監控項目"
+    "message": "包含 $1 個監控器"
   },
   "gRateWindow": {
     "message": "限流秒數"
@@ -198,7 +198,7 @@
     "message": "限流請求次數"
   },
   "gRateHint": {
-    "message": "限制此群組（不含下層群組）的監控項目在每個視窗秒數內的檢查次數。兩欄皆留空表示不限制。"
+    "message": "限制此群組（不含下層群組）的監控器在每個視窗秒數內的檢查次數。兩欄皆留空表示不限制。"
   },
   "gRatePairError": {
     "message": "限流秒數與限流請求次數需同時填寫（正整數）或同時留空。"
@@ -207,7 +207,7 @@
     "message": "限流：每 $1 秒 $2 次"
   },
   "confirmDeleteGroup": {
-    "message": "確定刪除此群組？其中的監控項目將變為不分組，子群組上移一層。"
+    "message": "確定刪除此群組？其中的監控器將變為不分組，子群組上移一層。"
   },
   "groupCycleError": {
     "message": "不能將子群組設為上層群組。"
@@ -216,7 +216,7 @@
     "message": "全部群組"
   },
   "gShowMonitors": {
-    "message": "顯示此群組的監控項目"
+    "message": "顯示此群組的監控器"
   },
   "lastScanned": {
     "message": "上次檢查"
@@ -255,7 +255,7 @@
     "message": "內容未變更"
   },
   "logsFilterAll": {
-    "message": "全部監控項目"
+    "message": "全部監控器"
   },
   "clearLogs": {
     "message": "清除紀錄"
@@ -279,7 +279,7 @@
     "message": "合併（保留現有，新增匯入）"
   },
   "importReplace": {
-    "message": "覆蓋全部監控項目"
+    "message": "覆蓋全部監控器"
   },
   "doImport": {
     "message": "匯入"
@@ -291,7 +291,7 @@
     "message": "全部重設"
   },
   "confirmReset": {
-    "message": "確定刪除所有監控項目、紀錄與設定？此操作無法復原。"
+    "message": "確定刪除所有監控器、紀錄與設定？此操作無法復原。"
   },
   "importOk": {
     "message": "匯入成功"
