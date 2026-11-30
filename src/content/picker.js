@@ -1,4 +1,3 @@
-/* globals chrome */
 /**
  * Element picker — bundled by rollup and injected on demand into the active tab.
  * Runs in the isolated world; uses only DOM + extension messaging.
@@ -8,11 +7,9 @@ import {getCssSelector, getXPath} from './selector-utils.mjs';
 if (!window.__wmPickerActive) {
   window.__wmPickerActive = true;
 
-  const api = (typeof browser !== 'undefined' && browser) ? browser : chrome;
-
   function msg(key) {
     try {
-      return (api.i18n && api.i18n.getMessage(key)) || key;
+      return browser.i18n.getMessage(key) || key;
     } catch {
       return key;
     }
@@ -92,7 +89,7 @@ if (!window.__wmPickerActive) {
 
   function sendResult(payload) {
     try {
-      api.runtime.sendMessage(payload);
+      browser.runtime.sendMessage(payload);
     } catch {
       // options page may be closed; nothing to do
     }

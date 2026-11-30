@@ -3,8 +3,8 @@
 
 ## Structure
 - Node package (`"type": "module"`); extension source in `src/`, 3rd libraries in `src/lib/` build tools in `tools/*.js`, output in `dist/` (gitignored).
-- Cross-browser Manifest V3: Chromium uses a module service worker (`"type": "module"`, `manifest.chromium.json`); Firefox uses `background.page` → `background.html`, which loads the same `background.js` as a module script (`manifest.firefox.json`).
-- API compat layer: `src/api.mjs` exports `WM` with `WM.api = browser ?? chrome` (promise-based in both); `src/i18n.mjs` exports `I18N`.
+- Cross-browser Manifest V3: Chromium uses a module service worker (`"type": "module"`, `manifest.chromium.json`, `minimum_chrome_version: 148`); Firefox uses `background.page` → `background.html`, which loads the same `background.js` as a module script (`manifest.firefox.json`, `strict_min_version: 109.0`).
+- Shared helpers: `src/api.mjs` exports `WM` (`WM.api = browser`); `src/i18n.mjs` exports `I18N`. Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
 - i18n via `_locales/{en,zh-TW}`; UI strings use `data-i18n*` attributes applied by `I18N.applyI18n`.
 
 ## Commands
@@ -29,7 +29,7 @@
 ## Conventions
 - ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`api.mjs`, `i18n.mjs`, `content/selector-utils.mjs`). `src/content/` is build-time source only — rollup bundles it into `dist/<target>/picker.js`.
 - Injected functions passed to `scripting.executeScript({func})` must be fully self-contained.
-- ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` is ignored; `src/**` gets browser globals, `tools/**` gets node globals. Cross-file globals (e.g. `chrome` in the picker bundle) are declared via `/* globals ... */` file-header comments.
+- ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` is ignored; `src/**` gets browser globals (incl. `browser`), `tools/**` gets node globals. Rare cross-file globals can be declared via `/* globals ... */` file-header comments.
 
 ## Coding rules
 - 禁止存取本專案根目錄以外的檔案。

@@ -1,12 +1,8 @@
-import {WM} from './api.mjs';
-
 /** i18n + tiny formatting helpers (ES module). */
 export const I18N = (() => {
-  const ext = WM.api;
-
   function t(key, substitutions) {
     try {
-      const s = ext.i18n.getMessage(key, substitutions);
+      const s = browser.i18n.getMessage(key, substitutions);
       return s || key;
     } catch {
       return key;
