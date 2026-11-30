@@ -7,25 +7,13 @@ import {
   SRC_DIR,
   DIST_DIR,
   parseTargets,
-  copyDir,
   walkFiles,
   checkJsSyntax,
 } from './shared.js';
 import {createZip} from './zip.js';
 
-const CONTENT_DIR = path.join(SRC_DIR, 'content');
 const EXT_FOR = {firefox: 'xpi', chromium: 'zip'};
-
-/**
- * content/<name>/ directories hold bundle sources (entry: index.js).
- * Only the generated content/<name>.js bundles are shipped.
- */
-function isExcluded(absPath) {
-  const rel = path.relative(CONTENT_DIR, absPath);
-  if (rel === '' || rel.startsWith('..')) { return false; }
-  if (fs.statSync(absPath).isDirectory()) { return true; }
-  return rel.includes(path.sep);
-}
+const CONTENT_DIR = path.join(SRC_DIR, 'content');
 
 /** Bundle every content/<name>/index.js into src/content/<name>.js (iife). */
 async function bundleContent() {
@@ -45,34 +33,26 @@ async function bundleContent() {
   }
 }
 
-async function buildTarget(target) {
-  const outDir = path.join(DIST_DIR, target);
-  fs.rmSync(outDir, {recursive: true, force: true});
-
-  copyDir(SRC_DIR, outDir, isExcluded);
-
-  // Verify every JS file parses.
+function checkSyntax() {
   let ok = true;
-  for (const rel of walkFiles(outDir)) {
+  for (const rel of walkFiles(SRC_DIR)) {
     if (rel.endsWith('.js') || rel.endsWith('.mjs')) {
-      ok = checkJsSyntax(path.join(outDir, rel)) && ok;
+      ok = checkJsSyntax(path.join(SRC_DIR, rel)) && ok;
     }
   }
   if (!ok) {
-    throw new Error(`JS syntax check failed for ${target}`);
+    throw new Error('JS syntax check failed');
   }
-
-  console.log(`built dist/${target}`);
 }
 
 function packTarget(target) {
-  const srcDir = path.join(DIST_DIR, target);
-  const entries = walkFiles(srcDir).map((rel) => ({
+  const entries = walkFiles(SRC_DIR).map((rel) => ({
     name: rel,
-    data: fs.readFileSync(path.join(srcDir, rel)),
+    data: fs.readFileSync(path.join(SRC_DIR, rel)),
   }));
   const zip = createZip(entries);
   const outFile = path.join(DIST_DIR, `web-monitor-${target}.${EXT_FOR[target]}`);
+  fs.mkdirSync(DIST_DIR, {recursive: true});
   fs.writeFileSync(outFile, zip);
   console.log(`packed ${path.relative(ROOT, outFile)} (${entries.length} files, ${zip.length} bytes)`);
 }
@@ -90,8 +70,9 @@ const {values, positionals} = parseArgs({
 if (values.help) {
   console.log(`Usage: node tools/build.js [firefox|chromium|all] [--pack] [-h|--help]
 
-  firefox|chromium|all  build target(s) (default: all)
-  --pack                also zip dist/<target>/ into dist/web-monitor-<target>.{xpi,zip}
+  firefox|chromium|all  pack target(s) with --pack (default: all)
+  --pack                bundle content scripts, then zip src/ into
+                        dist/web-monitor-<target>.{xpi,zip}
   -h, --help            show this help`);
   process.exit(0);
 }
@@ -99,12 +80,10 @@ if (values.help) {
 const targets = parseTargets(positionals[0]);
 
 await bundleContent();
-for (const target of targets) {
-  await buildTarget(target);
-}
+checkSyntax();
 if (values.pack) {
   for (const target of targets) {
     packTarget(target);
   }
 }
-console.log(`done (${targets.join(', ')}) -> ${path.relative(ROOT, DIST_DIR)}`);
+console.log('done');

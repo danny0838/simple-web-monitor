@@ -6,8 +6,6 @@
   "scripts": {
     "icons": "node tools/icons.js",
     "build": "node tools/build.js",
-    "build:firefox": "node tools/build.js firefox",
-    "build:chromium": "node tools/build.js chromium",
     "pack": "node tools/build.js --pack",
     "pack:firefox": "node tools/build.js firefox --pack",
     "pack:chromium": "node tools/build.js chromium --pack",

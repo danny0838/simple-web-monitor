@@ -2,14 +2,14 @@
 - WebMonitor is an open-source browser extension that monitors updates for configured web pages.
 
 ## Structure
-- Node package (`"type": "module"`); extension source in `src/`, 3rd libraries in `src/lib/` build tools in `tools/*.js`, output in `dist/` (gitignored). After `npm run build`, `src/` itself is loadable as an unpacked extension (content bundles are generated in place).
+- Node package (`"type": "module"`); extension source in `src/` (loadable directly once content bundles exist), 3rd libraries in `src/lib/`, build tools in `tools/*.js`; `dist/` (gitignored) holds only packaged `.xpi`/`.zip`.
 - Cross-browser Manifest V3: single shared `src/manifest.json` — `background` declares both `page` (Firefox event page via `background.html`) and `service_worker` + `type: module` (Chromium); each browser ignores the other's keys. `minimum_chrome_version: 148`, gecko `strict_min_version: 121.0`.
 - Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.api = browser`, `WM.i18n = {t, applyI18n, fmtTime}`). Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
 - i18n via `_locales/{en,zh_TW}`; UI strings use `__MSG_*__` placeholders in HTML text/attributes, applied by `WM.i18n.applyI18n`.
 
 ## Commands
-- `npm run build` / `build:firefox` / `build:chromium` — `tools/build.js` first bundles every `src/content/<name>/index.js` via rollup into `src/content/<name>.js` (iife, gitignored), then copies `src/` to `dist/<target>/` (content bundle source dirs excluded) and `node --check`s every JS/MJS file.
-- `npm run pack` / `pack:firefox` / `pack:chromium` — `node tools/build.js [target] --pack`; after building, `dist/<target>/` is zipped into `dist/web-monitor-<target>.{xpi,zip}` (Firefox→xpi, Chromium→zip) via `tools/zip.js` (deflate, zero deps). `node tools/build.js --help` shows usage.
+- `npm run build` — `tools/build.js` bundles every `src/content/<name>/index.js` via rollup into `src/content/<name>.js` (iife, gitignored) and `node --check`s every JS/MJS file in `src/`.
+- `npm run pack` / `pack:firefox` / `pack:chromium` — `node tools/build.js [target] --pack`; after bundling, `src/` is zipped into `dist/web-monitor-<target>.{xpi,zip}` (Firefox→xpi, Chromium→zip) via `tools/zip.js` (deflate, zero deps). `node tools/build.js --help` shows usage.
 - `npm run icons` — `tools/icons.js` regenerates `src/icons/*.png`.
 - `npm run lint` — ESLint flat config (`eslint.config.mjs`); `npm run check` = lint + build + pack.
 

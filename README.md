@@ -38,7 +38,7 @@ src/                    Extension source (loadable directly after build)
   popup.* / options.*   UI
   _locales/{en,zh_TW}/messages.json
   icons/*.png
-dist/                   Build output (gitignored)
+dist/                   Packaged extensions only (gitignored)
 ```
 
 ## Build
@@ -46,24 +46,24 @@ dist/                   Build output (gitignored)
 ```sh
 npm install
 npm run icons          # regenerate icons (optional, PNGs are committed)
-npm run build          # -> dist/firefox/ + dist/chromium/ (loadable dirs)
-npm run pack           # build + -> dist/web-monitor-firefox.xpi + dist/web-monitor-chromium.zip
+npm run build          # bundle src/content/<name>/index.js -> src/content/<name>.js
+npm run pack           # -> dist/web-monitor-firefox.xpi + dist/web-monitor-chromium.zip
 ```
 
-Single-target builds: `npm run build:firefox`, `npm run build:chromium`,
+There is no intermediate dist directory — `npm run pack` zips `src/`
+directly (after bundling content scripts). Single-target packages:
 `npm run pack:firefox`, `npm run pack:chromium`, or
-`node tools/build.js firefox [--pack]` (`--help` for usage).
+`node tools/build.js firefox --pack` (`--help` for usage).
 
-`npm run build` also generates the content-script bundles in place
-(`src/content/<name>.js`), so `src/` itself can be loaded directly as an
-unpacked extension after building.
+After `npm run build`, `src/` itself is loadable directly as an
+unpacked extension.
 
 ## Load the extension
 
 - **Chromium (148+)**: `chrome://extensions` → Developer mode → Load unpacked →
-  `dist/chromium` or `src/` (or install `dist/web-monitor-chromium.zip`).
+  `src/` (or install `dist/web-monitor-chromium.zip`).
 - **Firefox 121+**: `about:debugging` → This Firefox → Load Temporary Add-on →
-  `dist/firefox/manifest.json`, `src/manifest.json`, or `dist/web-monitor-firefox.xpi`.
+  `src/manifest.json` (or `dist/web-monitor-firefox.xpi`).
 
 ## Lint
 
@@ -73,7 +73,7 @@ npm run check          # lint + build + pack
 ```
 
 `web-ext lint` is available as an optional extra check:
-`npx web-ext lint --source-dir=dist/firefox`.
+`npx web-ext lint --source-dir=src`.
 
 ## Data storage
 
