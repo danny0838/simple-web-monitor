@@ -267,7 +267,8 @@ function t(key, substitutions) {
   }
 }
 
-const MSG_RE = /__MSG_([A-Za-z0-9_]+)__/g;
+// Allow a leading `@@` for built-in messages (e.g. @@bidi_dir, @@extension_id).
+const MSG_RE = /__MSG_([A-Za-z0-9_@]+)__/g;
 
 function localizeMessage(text) {
   return text.replace(MSG_RE, (m, key) => {
