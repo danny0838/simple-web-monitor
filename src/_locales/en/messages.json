@@ -191,6 +191,21 @@
   "groupContains": {
     "message": "contains $1 monitor(s)"
   },
+  "gRateWindow": {
+    "message": "Rate window (seconds)"
+  },
+  "gRateLimit": {
+    "message": "Rate limit (checks)"
+  },
+  "gRateHint": {
+    "message": "Limit this group's direct monitors to the given number of checks per window. Leave both empty for no limit."
+  },
+  "gRatePairError": {
+    "message": "Rate window and rate limit must both be set (positive integers) or both empty."
+  },
+  "groupRateInfo": {
+    "message": "rate: $2 check(s) per $1 s"
+  },
   "confirmDeleteGroup": {
     "message": "Delete this group? Its monitors become ungrouped and subgroups move up one level."
   },

@@ -117,6 +117,19 @@ function isGroupStorageKey(key) {
   return key === GIDX_KEY || key.startsWith(GRO_PREFIX);
 }
 
+/**
+ * Read a group's rate limit. Both `rateWindow` (seconds) and `rateLimit`
+ * (checks) must be positive for the limit to apply; otherwise the group is
+ * unlimited. Returns {windowMs, limit} or null.
+ */
+function groupRateConfig(group) {
+  if (!group) { return null; }
+  const windowSec = Number(group.rateWindow) || 0;
+  const limit = Number(group.rateLimit) || 0;
+  if (windowSec <= 0 || limit <= 0) { return null; }
+  return {windowMs: windowSec * 1000, limit};
+}
+
 // ---- settings -----------------------------------------------------------
 async function getSettings() {
   const r = await browser.storage.sync.get(SETTINGS_KEY);
@@ -324,6 +337,7 @@ export {
   saveGroups,
   deleteGroup,
   isGroupStorageKey,
+  groupRateConfig,
   getSettings,
   saveSettings,
   getLogs,

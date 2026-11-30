@@ -191,6 +191,21 @@
   "groupContains": {
     "message": "包含 $1 個監控項目"
   },
+  "gRateWindow": {
+    "message": "限流秒數"
+  },
+  "gRateLimit": {
+    "message": "限流請求次數"
+  },
+  "gRateHint": {
+    "message": "限制此群組（不含下層群組）的監控項目在每個視窗秒數內的檢查次數。兩欄皆留空表示不限制。"
+  },
+  "gRatePairError": {
+    "message": "限流秒數與限流請求次數需同時填寫（正整數）或同時留空。"
+  },
+  "groupRateInfo": {
+    "message": "限流：每 $1 秒 $2 次"
+  },
   "confirmDeleteGroup": {
     "message": "確定刪除此群組？其中的監控項目將變為不分組，子群組上移一層。"
   },

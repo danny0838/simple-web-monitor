@@ -6,6 +6,7 @@ const TICK_PERIOD_MINUTES = 1; // 60 s (Firefox rounds alarm periods up to whole
 const LOAD_TIMEOUT_MS = 90000;
 const READ_RETRY_MS = 15000;
 const READ_POLL_MS = 1000;
+const RATE_WAIT_MAX_MS = 30000; // cap for waiting out a rate-limit window
 
 // Check queue: insertion-ordered Set used as a FIFO queue that doubles as a
 // de-dup set (waiting + running). Schedule state lives in storage
@@ -24,11 +25,31 @@ async function pumpQueue() {
   if (pumping) { return; }
   pumping = true;
   try {
+    let stalled = 0;
     while (checkQueue.size > 0) {
       const id = checkQueue.values().next().value; // oldest entry, O(1)
+      const monitor = await WM.getMonitor(id);
+      if (!monitor || !monitor.enabled) {
+        checkQueue.delete(id);
+        continue;
+      }
+      const slot = await acquireGroupSlot(monitor.groupId);
+      if (!slot.allowed) {
+        // Out of quota: move to the tail so other groups run first, and park
+        // until the window ends once every queued id has been tried.
+        checkQueue.delete(id);
+        checkQueue.add(id);
+        stalled += 1;
+        if (stalled >= checkQueue.size) {
+          await WM.sleep(Math.min(slot.waitMs || 1000, RATE_WAIT_MAX_MS));
+          stalled = 0;
+        }
+        continue;
+      }
       checkQueue.delete(id);
+      stalled = 0;
       try {
-        await runCheckById(id);
+        await runCheck(monitor);
       } catch (err) {
         console.error('[web-monitor] task failed:', err);
       }
@@ -36,6 +57,39 @@ async function pumpQueue() {
   } finally {
     pumping = false;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Group rate limiting
+// ---------------------------------------------------------------------------
+
+// Fixed-window counters, kept in memory: a worker restart simply grants a new
+// window, and the due-scan re-queues whatever missed its check.
+const groupRateWindows = new Map(); // groupId -> {windowStart, count}
+
+/**
+ * Consume one check slot for the group, if the configured budget allows.
+ * Returns {allowed: false, waitMs} (without consuming) when the window is used
+ * up. Groups without a limit — and ungrouped monitors — are always allowed.
+ */
+async function acquireGroupSlot(groupId) {
+  if (!groupId) { return {allowed: true}; }
+  const cfg = WM.groupRateConfig(await WM.getGroup(groupId));
+  if (!cfg) {
+    groupRateWindows.delete(groupId); // removed or reconfigured to unlimited
+    return {allowed: true};
+  }
+  const now = Date.now();
+  let win = groupRateWindows.get(groupId);
+  if (!win || now - win.windowStart >= cfg.windowMs) {
+    win = {windowStart: now, count: 0};
+    groupRateWindows.set(groupId, win);
+  }
+  if (win.count >= cfg.limit) {
+    return {allowed: false, waitMs: win.windowStart + cfg.windowMs - now};
+  }
+  win.count += 1;
+  return {allowed: true};
 }
 
 // ---------------------------------------------------------------------------
@@ -238,12 +292,6 @@ async function runCheck(monitor) {
 
   await WM.putMonitor(monitor);
   await updateBadge();
-}
-
-async function runCheckById(id) {
-  const monitor = await WM.getMonitor(id);
-  if (!monitor || !monitor.enabled) { return; }
-  await runCheck(monitor);
 }
 
 // ---------------------------------------------------------------------------

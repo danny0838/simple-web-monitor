@@ -407,9 +407,11 @@ function renderGroup(g, depth) {
   const ids = descendantGroupIds(g.id);
   const count = monitors.filter((m) => m.groupId && ids.has(m.groupId)).length;
   const meta = el('div', 'm-meta muted');
+  const rate = WM.groupRateConfig(g);
   meta.textContent =
     t('gParent') + ': ' + (parent ? parent.name : '—') +
-    ' · ' + t('groupContains', [String(count)]);
+    ' · ' + t('groupContains', [String(count)]) +
+    (rate ? ' · ' + t('groupRateInfo', [String(g.rateWindow), String(g.rateLimit)]) : '');
   card.appendChild(meta);
   return card;
 }
@@ -592,6 +594,8 @@ function openGroupEditor(group) {
   $('groupEditorTitle').textContent = t(group ? 'editGroup' : 'addGroup');
   $('groupFormError').hidden = true;
   $('gName').value = group ? group.name || '' : '';
+  $('gRateWindow').value = group && group.rateWindow ? String(group.rateWindow) : '';
+  $('gRateLimit').value = group && group.rateLimit ? String(group.rateLimit) : '';
   populateGroupParentSelect(group ? group.parentId || '' : '');
   $('groupEditor').hidden = false;
   $('gName').focus();
@@ -617,9 +621,22 @@ async function saveGroup() {
     return;
   }
   const existing = editingGroupId ? groups.find((g) => g.id === editingGroupId) : null;
+  const rateWindow = $('gRateWindow').value.trim();
+  const rateLimit = $('gRateLimit').value.trim();
+  if ((rateWindow === '') !== (rateLimit === '')) {
+    showGroupError(t('gRatePairError'));
+    return;
+  }
+  const rateWindowNum = rateWindow === '' ? 0 : Number(rateWindow);
+  const rateLimitNum = rateLimit === '' ? 0 : Number(rateLimit);
+  if (rateWindowNum < 0 || rateLimitNum < 0 || !Number.isInteger(rateWindowNum) || !Number.isInteger(rateLimitNum)) {
+    showGroupError(t('gRatePairError'));
+    return;
+  }
+  const rate = {rateWindow: rateWindowNum || undefined, rateLimit: rateLimitNum || undefined};
   const group = existing
-    ? Object.assign({}, existing, {name, parentId})
-    : {id: WM.uid(), name, parentId, createdAt: Date.now()};
+    ? Object.assign({}, existing, {name, parentId, ...rate})
+    : {id: WM.uid(), name, parentId, ...rate, createdAt: Date.now()};
   await WM.putGroup(group);
   closeGroupEditor();
   await reload();
