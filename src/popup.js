@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
   WM.i18n.applyI18n();
-  $('optionsBtn').addEventListener('click', () => WM.api.runtime.openOptions().catch(() => {}));
+  $('optionsBtn').addEventListener('click', () => WM.api.runtime.openOptionsPage());
   await render();
   WM.api.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
@@ -61,7 +61,7 @@ async function render() {
     }
 
     row.title = m.url;
-    row.addEventListener('click', () => WM.api.runtime.openOptions().catch(() => {}));
+    row.addEventListener('click', () => WM.api.runtime.openOptionsPage());
     list.appendChild(row);
   }
 }
