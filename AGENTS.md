@@ -4,7 +4,7 @@
 ## Structure
 - Node package (`"type": "module"`); extension source in `src/` (loadable directly once content bundles exist), 3rd libraries in `src/lib/`, build tools in `tools/*.js`; `dist/` (gitignored) holds only packaged `.xpi`/`.zip`.
 - Cross-browser Manifest V3: single shared `src/manifest.json` — `background` declares both `page` (Firefox event page via `background.html`) and `service_worker` + `type: module` (Chromium); each browser ignores the other's keys. `minimum_chrome_version: 148`, gecko `strict_min_version: 121.0`.
-- Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.api = browser`, `WM.i18n = {t, applyI18n, fmtTime}`). Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
+- Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.api = browser`, `WM.i18n = {t, applyI18n, fmtTime}`, `WM.extractFromDocument`). Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
 - i18n via `_locales/{en,zh_TW}`; UI strings use `__MSG_*__` placeholders in HTML text/attributes, applied by `WM.i18n.applyI18n`.
 
 ## Commands
@@ -22,14 +22,15 @@
 ## Runtime flow
 - `background.js`: one `alarms` entry per enabled monitor (`wm-<id>`, `periodInMinutes=interval/60`); reconciled on `storage.onChanged`/`onInstalled`/`onStartup`.
 - Checks are serialized through a promise queue. Static mode: `fetch` + `DOMParser` + `extractFromDocument`. Dynamic mode: pinned background tab → wait `readyState=complete` → `dynamicDelay` → poll `scripting.executeScript(extractElementInPage)` → close tab.
+- Static mode on Chromium: the service worker has no DOM, so `staticRead` detects missing `DOMParser` and delegates parsing to `src/offscreen.html`/`offscreen.js` via `chrome.offscreen` (`reasons:['DOM_PARSER']`, `offscreen` permission) + `runtime.sendMessage({type:'wm:parseHTML'})`; Firefox uses `DOMParser` directly in the event page.
 - Change detection: cyrb53 hash of normalized `textContent`; first successful check only sets baseline (`hasBaseline`, `lastUpdated`).
 - Actions: `mark` → `updated=true` (bold UI + badge count of updated monitors), `log` → entry in `wm.logs`.
-- Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:markRead`, `wm:markAllRead`, `wm:elementPicked` (picker result).
+- Messages: `wm:test` (dry-run read), `wm:checkNow`, `wm:markRead`, `wm:markAllRead`, `wm:elementPicked` (picker result), `wm:parseHTML` (SW → offscreen document).
 - Picker flow: popup "Add monitor" button or the context-menu item (`contextMenus` permission; `browser.contextMenus`, id `wm-pick-element`, created on install/startup) injects `content/picker.js` via `WM.injectPicker(tabId)`; the background stores the pick as `wm.pendingPick` in `storage.session` and opens the options page, which prefills the editor (selector always; URL/name only when not editing an existing monitor).
 - `content/picker.js` (rollup bundle of `src/content/picker/index.js`) is injected on demand via `WM.injectPicker` — there is no persistent content script.
 
 ## Conventions
-- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`); imported modules use `.mjs` (`api.mjs`, `content/<name>/*.mjs`). Each `src/content/<name>/` folder with an `index.js` is a bundle unit — rollup emits the gitignored `src/content/<name>.js`, which is what gets injected and shipped.
+- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`, `offscreen.js`); imported modules use `.mjs` (`api.mjs`, `content/<name>/*.mjs`). Each `src/content/<name>/` folder with an `index.js` is a bundle unit — rollup emits the gitignored `src/content/<name>.js`, which is what gets injected and shipped.
 - Injected functions passed to `scripting.executeScript({func})` must be fully self-contained.
 - ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` is ignored; `src/**` gets browser globals (incl. `browser`), `tools/**` gets node globals. Rare cross-file globals can be declared via `/* globals ... */` file-header comments.
 

@@ -51,24 +51,6 @@ function extractElementInPage(selectorType, selector) {
   return {found: true, text: norm(text)};
 }
 
-/** Same extraction logic for a DOMParser-produced document (static mode). */
-function extractFromDocument(doc, selectorType, selector) {
-  let el;
-  if (selectorType === 'xpath') {
-    const r = doc.evaluate(selector, doc, null, 9, null);
-    el = r.singleNodeValue;
-  } else {
-    el = doc.querySelector(selector);
-  }
-  if (!el) { return {found: false}; }
-  let text = el.textContent || '';
-  const tag = el.tagName;
-  if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
-    text += ' ' + el.value;
-  }
-  return {found: true, text: WM.normalizeText(text)};
-}
-
 // ---------------------------------------------------------------------------
 // Check implementations
 // ---------------------------------------------------------------------------
@@ -77,12 +59,32 @@ async function staticRead(monitor) {
   const res = await fetch(monitor.url, {credentials: 'include', redirect: 'follow'});
   if (!res.ok) { throw new Error('HTTP ' + res.status); }
   const html = await res.text();
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const result = extractFromDocument(doc, monitor.selectorType, monitor.selector);
-  if (!result.found) {
-    return {found: false, error: 'element not found'};
+  if (typeof DOMParser === 'undefined') {
+    // Chromium service worker has no DOM — parse in an offscreen document.
+    return parseHtmlOffscreen(html, monitor.selectorType, monitor.selector);
   }
-  return result;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return WM.extractFromDocument(doc, monitor.selectorType, monitor.selector);
+}
+
+async function parseHtmlOffscreen(html, selectorType, selector) {
+  const offscreen = WM.api.offscreen;
+  if (!offscreen) { throw new Error('offscreen API unavailable'); }
+  if (!(await offscreen.hasDocument())) {
+    await offscreen.createDocument({
+      url: 'offscreen.html',
+      reasons: ['DOM_PARSER'],
+      justification: 'Parse fetched HTML for static-mode monitors (DOMParser is unavailable in the service worker).',
+    });
+  }
+  const r = await WM.api.runtime.sendMessage({
+    type: 'wm:parseHTML',
+    html,
+    selectorType,
+    selector,
+  });
+  if (!r) { throw new Error('offscreen parse failed'); }
+  return r;
 }
 
 async function waitForReady(tabId, deadline) {

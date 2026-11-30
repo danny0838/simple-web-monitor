@@ -87,6 +87,24 @@ async function addLog(entry) {
   await setLogs(logs);
 }
 
+/** Extract normalized text of an element from a parsed HTML document. */
+function extractFromDocument(doc, selectorType, selector) {
+  let el;
+  if (selectorType === 'xpath') {
+    const r = doc.evaluate(selector, doc, null, 9, null);
+    el = r.singleNodeValue;
+  } else {
+    el = doc.querySelector(selector);
+  }
+  if (!el) { return {found: false}; }
+  let text = el.textContent || '';
+  const tag = el.tagName;
+  if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
+    text += ' ' + el.value;
+  }
+  return {found: true, text: normalizeText(text)};
+}
+
 // ---- pending element pick ------------------------------------------------
 // Picker content script -> options page handoff via storage.session.
 const PICK_KEY = 'wm.pendingPick';
@@ -251,6 +269,7 @@ export {
   getPendingPick,
   clearPendingPick,
   injectPicker,
+  extractFromDocument,
   uid,
   newMonitorId,
   cyrb53,

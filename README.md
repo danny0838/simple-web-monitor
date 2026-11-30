@@ -35,6 +35,7 @@ src/                    Extension source (loadable directly after build)
   background.js/.html   Background entry (module; SW on Chromium, page on Firefox)
   api.mjs               Shared helpers + i18n (WM namespace via import *)
   content/<name>/       Bundle sources; index.js entry -> content/<name>.js
+  offscreen.*           Hidden document hosting DOMParser for Chromium static checks
   popup.* / options.*   UI
   _locales/{en,zh_TW}/messages.json
   icons/*.png
