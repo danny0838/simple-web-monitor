@@ -270,6 +270,7 @@ WM.api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') { return; }
   if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
     reconcileAlarms().catch((e) => console.error('[web-monitor] reconcile failed:', e));
+    updateBadge();
   }
 });
 
