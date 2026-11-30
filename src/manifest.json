@@ -23,9 +23,16 @@
   },
   "options_page": "options.html",
   "background": {
+    "page": "background.html",
     "service_worker": "background.js",
     "type": "module"
   },
   "permissions": ["alarms", "storage", "scripting"],
-  "host_permissions": ["<all_urls>"]
+  "host_permissions": ["<all_urls>"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "strict_min_version": "121.0"
+    }
+  }
 }
