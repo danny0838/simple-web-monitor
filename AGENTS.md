@@ -21,8 +21,8 @@
 - Group record: `{id,name,parentId,order,createdAt}` — `parentId` forms a hierarchy (cycles prevented in the options UI); monitors reference a group via `groupId` (direct membership only, no inheritance).
 
 ## Runtime flow
-- `background.js`: one `alarms` entry per enabled monitor (`wm-<id>`, `periodInMinutes=interval/60`); reconciled on `storage.onChanged`/`onInstalled`/`onStartup`.
-- Checks are serialized through a promise queue. Static mode: `fetch` + `DOMParser` + `extractFromDocument`. Dynamic mode: pinned background tab → wait `readyState=complete` → `dynamicDelay` → poll `scripting.executeScript(extractElementInPage)` → close tab.
+- `background.js`: a single heartbeat alarm (`wm-tick`, `periodInMinutes=1`) drives all scheduling; created on load when missing (never re-created, to avoid resetting its clock). On every tick / `storage.onChanged` / worker wake-up, a due-scan queues enabled monitors whose `lastScanned + interval <= now` (so checks are never lost to an event page / service worker teardown — `lastScanned` is only written when a check completes).
+- Checks are serialized through an insertion-ordered `Set` queue (FIFO + de-dup; `wm:checkNow` and the due-scan skip ids already queued). Static mode: `fetch` + `DOMParser` + `extractFromDocument`. Dynamic mode: pinned background tab → wait `readyState=complete` → `dynamicDelay` → poll `scripting.executeScript(extractElementInPage)` → close tab.
 - Static mode on Chromium: the service worker has no DOM, so `staticRead` detects missing `DOMParser` and delegates parsing to `src/offscreen.html`/`offscreen.js` via `chrome.offscreen` (`reasons:['DOM_PARSER']`, `offscreen` permission) + `runtime.sendMessage({type:'wm:parseHTML'})`; Firefox uses `DOMParser` directly in the event page.
 - Change detection: cyrb53 hash of normalized `textContent`; first successful check only sets baseline (`hasBaseline`, `lastUpdated`).
 - Actions: `mark` → `updated=true` (bold UI + badge count of updated monitors), `log` → entry in `wm.logs`.

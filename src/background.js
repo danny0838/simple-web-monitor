@@ -1,17 +1,41 @@
 import * as WM from './api.mjs';
 
-const ALARM_PREFIX = 'wm-';
+const MIN_INTERVAL_SEC = 30;
+const TICK_ALARM = 'wm-tick';
+const TICK_PERIOD_MINUTES = 1; // 60 s (Firefox rounds alarm periods up to whole minutes)
 const LOAD_TIMEOUT_MS = 90000;
 const READ_RETRY_MS = 15000;
 const READ_POLL_MS = 1000;
 
-let queue = Promise.resolve();
+// Check queue: insertion-ordered Set used as a FIFO queue that doubles as a
+// de-dup set (waiting + running). Schedule state lives in storage
+// (lastScanned), so losing the in-memory queue to an event page / service
+// worker restart is recovered by the next due-scan.
+const checkQueue = new Set();
+let pumping = false;
 
-function enqueue(task) {
-  queue = queue.then(task).catch((err) => {
-    console.error('[web-monitor] task failed:', err);
-  });
-  return queue;
+function enqueueCheck(id) {
+  if (checkQueue.has(id)) { return; }
+  checkQueue.add(id);
+  pumpQueue();
+}
+
+async function pumpQueue() {
+  if (pumping) { return; }
+  pumping = true;
+  try {
+    while (checkQueue.size > 0) {
+      const id = checkQueue.values().next().value; // oldest entry, O(1)
+      checkQueue.delete(id);
+      try {
+        await runCheckById(id);
+      } catch (err) {
+        console.error('[web-monitor] task failed:', err);
+      }
+    }
+  } finally {
+    pumping = false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -223,53 +247,46 @@ async function runCheckById(id) {
 }
 
 // ---------------------------------------------------------------------------
-// Alarms
+// Scheduling
 // ---------------------------------------------------------------------------
 
-async function reconcileAlarms() {
-  const monitors = await WM.getAllMonitors();
-  const desired = new Map();
-  for (const m of monitors) {
-    if (m.enabled) {
-      desired.set(m.id, Math.max(0.5, (m.interval || 86400) / 60));
-    }
-  }
-
-  const existing = await WM.api.alarms.getAll();
-  const byName = new Map(
-    existing.filter((a) => a.name.startsWith(ALARM_PREFIX)).map((a) => [a.name, a]),
-  );
-
-  for (const [name, alarm] of byName) {
-    const id = name.slice(ALARM_PREFIX.length);
-    const want = desired.get(id);
-    if (want === undefined || Math.abs((alarm.periodInMinutes || 0) - want) > 0.001) {
-      await WM.api.alarms.clear(name);
-      byName.delete(name);
-    }
-  }
-
-  for (const [id, periodMin] of desired) {
-    const name = ALARM_PREFIX + id;
-    if (!byName.has(name)) {
-      await WM.api.alarms.create(name, {
-        periodInMinutes: periodMin,
-        delayInMinutes: Math.min(0.5, periodMin),
-      });
-    }
+/**
+ * A single heartbeat alarm drives all scheduling: per-monitor timing is derived
+ * from `lastScanned` in storage instead of individual alarms, so checks are
+ * never lost when the event page / service worker is torn down.
+ */
+async function ensureTickAlarm() {
+  // Only create when missing: calling create() again would reset the clock,
+  // and a frequently revived worker could postpone the tick forever.
+  const alarm = await WM.api.alarms.get(TICK_ALARM);
+  if (!alarm) {
+    await WM.api.alarms.create(TICK_ALARM, {periodInMinutes: TICK_PERIOD_MINUTES});
   }
 }
 
+/** Queue every enabled monitor whose next check time has passed, soonest first. */
+async function runDueScan() {
+  const monitors = await WM.getAllMonitors();
+  const now = Date.now();
+  const due = monitors.filter((m) => {
+    if (!m.enabled) { return false; }
+    const intervalMs = Math.max(MIN_INTERVAL_SEC, m.interval || 86400) * 1000;
+    return !m.lastScanned || m.lastScanned + intervalMs <= now;
+  });
+  due.sort((a, b) => (a.lastScanned || 0) - (b.lastScanned || 0));
+  for (const m of due) { enqueueCheck(m.id); }
+}
+
 WM.api.alarms.onAlarm.addListener((alarm) => {
-  if (!alarm.name.startsWith(ALARM_PREFIX)) { return; }
-  const id = alarm.name.slice(ALARM_PREFIX.length);
-  enqueue(() => runCheckById(id));
+  if (alarm.name !== TICK_ALARM) { return; }
+  runDueScan().catch((e) => console.error('[web-monitor] due scan failed:', e));
 });
 
 WM.api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') { return; }
   if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
-    reconcileAlarms().catch((e) => console.error('[web-monitor] reconcile failed:', e));
+    // Reflect added / removed / reconfigured monitors without waiting a tick.
+    runDueScan().catch((e) => console.error('[web-monitor] due scan failed:', e));
     updateBadge();
   }
 });
@@ -302,14 +319,16 @@ if (menusApi) {
 
 WM.api.runtime.onInstalled.addListener(() => {
   setupContextMenu().catch(() => {});
-  reconcileAlarms().catch(() => {});
 });
 WM.api.runtime.onStartup.addListener(() => {
   setupContextMenu().catch(() => {});
-  reconcileAlarms().catch(() => {});
 });
 setupContextMenu().catch(() => {});
-reconcileAlarms().catch((e) => console.error('[web-monitor] initial reconcile failed:', e));
+// Top-level init runs on every worker/event-page load, so the heartbeat and a
+// catch-up scan are re-established even after an unexpected teardown.
+ensureTickAlarm()
+  .then(runDueScan)
+  .catch((e) => console.error('[web-monitor] initial scheduling failed:', e));
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -377,7 +396,7 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case 'wm:checkNow':
       // fire-and-forget: the check may take a while (dynamic mode); UI refreshes
       // via storage.onChanged when the monitor record is written.
-      enqueue(() => runCheckById(msg.id));
+      enqueueCheck(msg.id);
       sendResponse({ok: true});
       return false;
     case 'wm:elementPicked':
