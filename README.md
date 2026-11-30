@@ -21,7 +21,8 @@ interval, and get notified via badge count, change log, or an "updated" marker.
   reparenting in the options page, filter the monitor list by group, and
   check a whole subtree at once.
 - **Scheduling**: per-monitor interval (min 30 s) plus optional random delay.
-- **Import / export** monitors, groups and settings as JSON (merge or replace).
+- **Import / export** monitors, groups and settings as JSON (merge or replace);
+  change logs export/import separately (merge dedupes by time + monitor + content).
 - **i18n**: English and Traditional Chinese.
 
 ## Project layout

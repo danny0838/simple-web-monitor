@@ -275,6 +275,21 @@
   "exportLogs": {
     "message": "匯出紀錄"
   },
+  "importLogs": {
+    "message": "匯入紀錄"
+  },
+  "importLogsMerge": {
+    "message": "合併（保留現有，新增匯入）"
+  },
+  "importLogsReplace": {
+    "message": "覆蓋全部紀錄"
+  },
+  "confirmImportLogs": {
+    "message": "確定匯入紀錄？"
+  },
+  "importLogsBad": {
+    "message": "紀錄檔格式不正確"
+  },
   "confirmClearLogs": {
     "message": "確定清除所有變更紀錄？"
   },

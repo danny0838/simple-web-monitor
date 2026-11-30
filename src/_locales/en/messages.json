@@ -275,6 +275,21 @@
   "exportLogs": {
     "message": "Export log"
   },
+  "importLogs": {
+    "message": "Import log"
+  },
+  "importLogsMerge": {
+    "message": "Merge (keep existing, add new)"
+  },
+  "importLogsReplace": {
+    "message": "Replace all entries"
+  },
+  "confirmImportLogs": {
+    "message": "Import log now?"
+  },
+  "importLogsBad": {
+    "message": "Invalid log file"
+  },
   "confirmClearLogs": {
     "message": "Clear all log entries?"
   },

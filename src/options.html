@@ -144,9 +144,17 @@
         <div class="head-actions">
           <select id="logFilter"></select>
           <button id="exportLogsBtn" class="btn" type="button">__MSG_exportLogs__</button>
+          <input type="file" id="importLogsFile" accept=".json,application/json" hidden>
+          <button id="importLogsBtn" class="btn" type="button">__MSG_importLogs__</button>
+          <span id="importLogsOptions" hidden>
+            <label class="check"><input type="radio" name="importLogsMode" value="merge" checked> <span>__MSG_importLogsMerge__</span></label>
+            <label class="check"><input type="radio" name="importLogsMode" value="replace"> <span>__MSG_importLogsReplace__</span></label>
+            <button id="doImportLogsBtn" class="btn primary" type="button">__MSG_doImport__</button>
+          </span>
           <button id="clearLogsBtn" class="btn" type="button">__MSG_clearLogs__</button>
         </div>
       </div>
+      <p id="logIoMsg" class="muted"></p>
       <div id="logList" class="log-list"></div>
       <p id="logsEmpty" class="muted" hidden>__MSG_logsEmpty__</p>
     </section>

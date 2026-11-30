@@ -8,6 +8,7 @@ let logs = [];
 let editingId = null;
 let editingGroupId = null;
 let pendingImport = null;
+let pendingImportLogs = null;
 let sortValue = 'default';
 let groupFilterId = '';
 const UNGROUPED_FILTER = '__none__';
@@ -78,6 +79,9 @@ function bindEvents() {
   $('pickedXPath').addEventListener('click', usePickedXPath);
 
   $('exportLogsBtn').addEventListener('click', exportLogs);
+  $('importLogsBtn').addEventListener('click', () => $('importLogsFile').click());
+  $('importLogsFile').addEventListener('change', onImportLogsFile);
+  $('doImportLogsBtn').addEventListener('click', doImportLogs);
   $('clearLogsBtn').addEventListener('click', clearLogs);
   $('logFilter').addEventListener('change', renderLogs);
 
@@ -1018,6 +1022,74 @@ function exportLogs() {
 async function clearLogs() {
   if (!window.confirm(t('confirmClearLogs'))) { return; }
   await WM.setLogs([]);
+  await reload();
+}
+
+function onImportLogsFile(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) { return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || data.app !== 'web-monitor' || !Array.isArray(data.logs)) {
+        throw new Error('bad format');
+      }
+      pendingImportLogs = data.logs;
+      $('importLogsOptions').hidden = false;
+      $('logIoMsg').textContent = t('confirmImportLogs');
+    } catch {
+      $('logIoMsg').textContent = t('importLogsBad');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function sanitizeLog(raw) {
+  if (!raw || typeof raw !== 'object') { return null; }
+  const e = {
+    time: Number(raw.time) || 0,
+    monitorId: String(raw.monitorId || ''),
+    name: String(raw.name || ''),
+    url: String(raw.url || ''),
+    mode: raw.mode === 'dynamic' || raw.mode === 'static' ? raw.mode : '',
+    content: String(raw.content || ''),
+    prev: String(raw.prev || ''),
+  };
+  if (!e.time) { return null; }
+  return e;
+}
+
+function logKey(e) {
+  return e.time + '|' + e.monitorId + '|' + e.content;
+}
+
+async function doImportLogs() {
+  if (!pendingImportLogs) { return; }
+  if (!window.confirm(t('confirmImportLogs'))) { return; }
+  const mode = document.querySelector('input[name="importLogsMode"]:checked').value;
+  const incoming = pendingImportLogs.map(sanitizeLog).filter(Boolean);
+
+  let list;
+  if (mode === 'replace') {
+    list = incoming;
+  } else {
+    const seen = new Set(logs.map(logKey));
+    list = logs.slice();
+    for (const e of incoming) {
+      const k = logKey(e);
+      if (seen.has(k)) { continue; }
+      seen.add(k);
+      list.push(e);
+    }
+  }
+  list.sort((a, b) => b.time - a.time);
+
+  await WM.setLogs(list);
+  pendingImportLogs = null;
+  $('importLogsOptions').hidden = true;
+  $('logIoMsg').textContent = t('importOk');
   await reload();
 }
 
