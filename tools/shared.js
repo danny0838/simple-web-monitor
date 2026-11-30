@@ -7,18 +7,6 @@ import {fileURLToPath} from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SRC_DIR = path.join(ROOT, 'src');
 export const DIST_DIR = path.join(ROOT, 'dist');
-export const TARGETS = ['firefox', 'chromium'];
-
-/**
- * Parse a CLI target argument into a list of build targets.
- * Accepts: firefox | chromium | all (default: all)
- */
-export function parseTargets(arg) {
-  if (!arg || arg === 'all') { return [...TARGETS]; }
-  if (TARGETS.includes(arg)) { return [arg]; }
-  console.error(`Unknown target "${arg}". Expected one of: ${TARGETS.join(', ')}, all`);
-  process.exit(1);
-}
 
 /** Recursively copy srcDir to dstDir. `exclude` is a predicate on absolute paths. */
 export function copyDir(srcDir, dstDir, exclude = () => false) {

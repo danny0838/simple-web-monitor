@@ -51,9 +51,9 @@ npm run pack           # -> dist/web-monitor-firefox.xpi + dist/web-monitor-chro
 ```
 
 There is no intermediate dist directory — `npm run pack` zips `src/`
-directly (after bundling content scripts). Single-target packages:
-`npm run pack:firefox`, `npm run pack:chromium`, or
-`node tools/build.js firefox --pack` (`--help` for usage).
+directly (after bundling content scripts) and produces both installers
+at once: `dist/web-monitor-firefox.xpi` and
+`dist/web-monitor-chromium.zip` (`node tools/build.js --help` for usage).
 
 After `npm run build`, `src/` itself is loadable directly as an
 unpacked extension.

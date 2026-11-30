@@ -6,13 +6,12 @@ import {
   ROOT,
   SRC_DIR,
   DIST_DIR,
-  parseTargets,
   walkFiles,
   checkJsSyntax,
 } from './shared.js';
 import {createZip} from './zip.js';
 
-const EXT_FOR = {firefox: 'xpi', chromium: 'zip'};
+const PACKAGES = {firefox: 'xpi', chromium: 'zip'};
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
 
 /** Bundle every content/<name>/index.js into src/content/<name>.js (iife). */
@@ -45,22 +44,23 @@ function checkSyntax() {
   }
 }
 
-function packTarget(target) {
+function packAll() {
   const entries = walkFiles(SRC_DIR).map((rel) => ({
     name: rel,
     data: fs.readFileSync(path.join(SRC_DIR, rel)),
   }));
-  const zip = createZip(entries);
-  const outFile = path.join(DIST_DIR, `web-monitor-${target}.${EXT_FOR[target]}`);
   fs.mkdirSync(DIST_DIR, {recursive: true});
-  fs.writeFileSync(outFile, zip);
-  console.log(`packed ${path.relative(ROOT, outFile)} (${entries.length} files, ${zip.length} bytes)`);
+  for (const [name, ext] of Object.entries(PACKAGES)) {
+    const zip = createZip(entries);
+    const outFile = path.join(DIST_DIR, `web-monitor-${name}.${ext}`);
+    fs.writeFileSync(outFile, zip);
+    console.log(`packed ${path.relative(ROOT, outFile)} (${entries.length} files, ${zip.length} bytes)`);
+  }
 }
 
-// node tools/build.js [firefox|chromium|all] [--pack]
-const {values, positionals} = parseArgs({
+// node tools/build.js [--pack]
+const {values} = parseArgs({
   args: process.argv.slice(2),
-  allowPositionals: true,
   options: {
     pack: {type: 'boolean', default: false},
     help: {type: 'boolean', short: 'h', default: false},
@@ -68,22 +68,17 @@ const {values, positionals} = parseArgs({
 });
 
 if (values.help) {
-  console.log(`Usage: node tools/build.js [firefox|chromium|all] [--pack] [-h|--help]
+  console.log(`Usage: node tools/build.js [--pack] [-h|--help]
 
-  firefox|chromium|all  pack target(s) with --pack (default: all)
-  --pack                bundle content scripts, then zip src/ into
-                        dist/web-monitor-<target>.{xpi,zip}
-  -h, --help            show this help`);
+  --pack     bundle content scripts, then zip src/ into both
+             dist/web-monitor-firefox.xpi and dist/web-monitor-chromium.zip
+  -h, --help show this help`);
   process.exit(0);
 }
-
-const targets = parseTargets(positionals[0]);
 
 await bundleContent();
 checkSyntax();
 if (values.pack) {
-  for (const target of targets) {
-    packTarget(target);
-  }
+  packAll();
 }
 console.log('done');

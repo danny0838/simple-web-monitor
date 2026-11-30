@@ -7,8 +7,6 @@
     "icons": "node tools/icons.js",
     "build": "node tools/build.js",
     "pack": "node tools/build.js --pack",
-    "pack:firefox": "node tools/build.js firefox --pack",
-    "pack:chromium": "node tools/build.js chromium --pack",
     "lint": "eslint .",
     "check": "npm run lint && npm run build && npm run pack"
   },
