@@ -170,8 +170,6 @@ function elementText(el) {
   return text;
 }
 
-const SELECTOR_PREFIX_RE = /^(xpath:|css:)/;
-
 /**
  * Selector encoding: `xpath:...` selects XPath, `css:...` (or no recognized
  * prefix) selects CSS. Returns {type, selector} with the prefix stripped.
@@ -185,18 +183,6 @@ function parseSelector(raw) {
     return {type: 'css', selector: s.slice(4).trim()};
   }
   return {type: 'css', selector: s};
-}
-
-/**
- * Resolve a monitor-like record's selector to its prefixed string form,
- * migrating legacy records that still carry a separate `selectorType` field.
- */
-function resolveSelector(record) {
-  const sel = String((record && record.selector) || '');
-  if (record && record.selectorType === 'xpath' && sel && !SELECTOR_PREFIX_RE.test(sel)) {
-    return 'xpath:' + sel;
-  }
-  return sel;
 }
 
 /**
@@ -325,15 +311,6 @@ function normalizeMonitorActions(actions) {
     .map((type) => ({type}));
 }
 
-/** Migrate legacy `selectorType` records into the prefixed selector form. */
-function migrateSelector(p) {
-  const sel = String(p.selector || '');
-  if (p.selectorType === 'xpath' && sel && !SELECTOR_PREFIX_RE.test(sel)) {
-    return 'xpath:' + sel;
-  }
-  return sel;
-}
-
 /**
  * Single source of truth for monitor records: builds a complete, normalized
  * monitor from a partial preset. Used for new monitors, form defaults, and
@@ -347,7 +324,7 @@ function newMonitor(preset) {
     url: String(p.url || ''),
     mode: p.mode === 'dynamic' ? 'dynamic' : 'static',
     selectorMode: p.selectorMode === 'all' ? 'all' : 'first',
-    selector: migrateSelector(p),
+    selector: String(p.selector || ''),
     interval: Math.max(30, parseInt(p.interval, 10) || 86400),
     intervalRandomDelay: Math.max(0, parseInt(p.intervalRandomDelay, 10) || 0),
     dynamicDelay: Math.max(0, parseInt(p.dynamicDelay, 10) || 0),
@@ -501,7 +478,6 @@ export {
   clearPendingPick,
   injectPicker,
   parseSelector,
-  resolveSelector,
   extractFromDocument,
   uid,
   newMonitor,

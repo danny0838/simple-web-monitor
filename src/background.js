@@ -159,13 +159,12 @@ async function staticRead(monitor) {
   const res = await fetch(monitor.url, {credentials: 'include', redirect: 'follow'});
   if (!res.ok) { throw new Error('HTTP ' + res.status); }
   const html = await res.text();
-  const selector = WM.resolveSelector(monitor);
   if (typeof DOMParser === 'undefined') {
     // Chromium service worker has no DOM — parse in an offscreen document.
-    return parseHtmlOffscreen(html, selector, monitor.selectorMode);
+    return parseHtmlOffscreen(html, monitor.selector, monitor.selectorMode);
   }
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  return WM.extractFromDocument(doc, selector, monitor.selectorMode);
+  return WM.extractFromDocument(doc, monitor.selector, monitor.selectorMode);
 }
 
 async function parseHtmlOffscreen(html, selector, selectorMode) {
@@ -218,7 +217,7 @@ async function dynamicRead(monitor) {
         const r = await WM.api.scripting.executeScript({
           target: {tabId: tab.id},
           func: extractElementInPage,
-          args: [WM.resolveSelector(monitor), monitor.selectorMode],
+          args: [monitor.selector, monitor.selectorMode],
         });
         lastResult = r && r[0] ? r[0].result : null;
         if (lastResult && lastResult.found) {
@@ -410,7 +409,7 @@ async function handleTest(monitor) {
   const pseudo = {
     url: monitor.url,
     mode: monitor.mode === 'dynamic' ? 'dynamic' : 'static',
-    selector: WM.resolveSelector(monitor),
+    selector: monitor.selector,
     selectorMode: monitor.selectorMode === 'all' ? 'all' : 'first',
     dynamicDelay: Math.max(0, monitor.dynamicDelay || 0),
   };

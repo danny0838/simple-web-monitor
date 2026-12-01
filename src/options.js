@@ -861,7 +861,6 @@ async function saveMonitor() {
   if (eid) {
     monitor = (await WM.getMonitor(eid)) || {};
     Object.assign(monitor, data);
-    delete monitor.selectorType; // legacy field, now encoded in selector
   } else {
     monitor = WM.newMonitor(data);
   }
