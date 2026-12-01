@@ -66,9 +66,7 @@ main {
 .tab:hover { color: #1f2937; }
 .tab.active { color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 600; }
 
-#logFilter { max-width: 220px; }
-
-#sortMonitors {
+#groupFilter, #sortMonitors, #logFilter {
   max-width: 200px;
   padding: 5px 8px;
   border: 1px solid #d1d5db;
@@ -119,7 +117,6 @@ main {
 .monitor.group .g-name:hover { text-decoration: underline; }
 .monitor.group.ungrouped { border-style: dashed; }
 .monitor.group.ungrouped .g-name { color: #6b7280; }
-#groupFilter { max-width: 180px; }
 .monitor.group.dragging { opacity: .5; }
 .monitor.group.drop-before { box-shadow: inset 0 3px 0 #4f46e5; }
 .monitor.group.drop-after { box-shadow: inset 0 -3px 0 #4f46e5; }
