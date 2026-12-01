@@ -291,7 +291,7 @@
     "message": "Invalid log file"
   },
   "confirmClearLogs": {
-    "message": "Clear all log entries?"
+    "message": "Clear the currently displayed log entries?"
   },
   "logsEmpty": {
     "message": "No log entries yet."

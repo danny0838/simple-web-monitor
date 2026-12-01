@@ -291,7 +291,7 @@
     "message": "紀錄檔格式不正確"
   },
   "confirmClearLogs": {
-    "message": "確定清除所有變更紀錄？"
+    "message": "確定清除目前顯示的變更紀錄？"
   },
   "logsEmpty": {
     "message": "尚無變更紀錄。"

@@ -1020,8 +1020,10 @@ function exportLogs() {
 
 async function clearLogs() {
   if (!window.confirm(t('confirmClearLogs'))) { return; }
-  await WM.setLogs([]);
-  await reload();
+  const filter = $('logFilter').value;
+  logs = logs.filter((l) => filter && l.monitorId !== filter);
+  await WM.setLogs(logs);
+  renderLogs();
 }
 
 function onImportLogsFile(e) {
