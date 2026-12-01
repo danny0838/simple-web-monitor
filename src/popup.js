@@ -10,7 +10,7 @@ async function init() {
   $('addMonitorBtn').addEventListener('click', pickElementOnPage);
   const cb = $('autoClearUpdated');
   const settings = await WM.getSettings();
-  autoClearUpdated = !!settings.popupAutoClearUpdated;
+  autoClearUpdated = settings.popupAutoClearUpdated !== false;
   cb.checked = autoClearUpdated;
   cb.addEventListener('change', async () => {
     autoClearUpdated = cb.checked;
@@ -22,7 +22,7 @@ async function init() {
   WM.api.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') { return; }
     if (changes[WM.SETTINGS_KEY]) {
-      autoClearUpdated = !!(changes[WM.SETTINGS_KEY].newValue || {}).popupAutoClearUpdated;
+      autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).popupAutoClearUpdated !== false;
       cb.checked = autoClearUpdated;
     }
     if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
