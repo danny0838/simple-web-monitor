@@ -382,11 +382,8 @@ if (menusApi) {
 
 WM.api.runtime.onInstalled.addListener(() => {
   setupContextMenu().catch(() => {});
+  updateBadge();
 });
-WM.api.runtime.onStartup.addListener(() => {
-  setupContextMenu().catch(() => {});
-});
-setupContextMenu().catch(() => {});
 // Top-level init runs on every worker/event-page load, so the heartbeat and a
 // catch-up scan are re-established even after an unexpected teardown.
 ensureTickAlarm()
