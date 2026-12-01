@@ -1172,6 +1172,12 @@ function sanitizeGroup(raw) {
     order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : null,
     createdAt: Number(raw.createdAt) || Date.now(),
   };
+  const rateWindowNum = Math.floor(Number(raw.rateWindow));
+  const rateLimitNum = Math.floor(Number(raw.rateLimit));
+  if (rateWindowNum > 0 && rateLimitNum > 0) {
+    g.rateWindow = rateWindowNum;
+    g.rateLimit = rateLimitNum;
+  }
   if (!g.name) { return null; }
   return g;
 }
