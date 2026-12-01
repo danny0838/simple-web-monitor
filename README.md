@@ -33,7 +33,7 @@ eslint.config.mjs       ESLint flat config
 tools/                  Build tooling (Node ESM)
   shared.js             Paths, copy/walk helpers, CRC32, node --check
   icons.js              Generates src/icons/*.png (pure Node, zero deps)
-  build.js              node tools/build.js [--pack]  (content bundles + zip via @zip.js/zip.js)
+  build.js              node tools/build.js [--pack]  (version sync + content bundles + zip via @zip.js/zip.js)
 src/                    Extension source (loadable directly after build)
   manifest.json         Shared MV3 manifest (Firefox + Chromium)
   background.js/.html   Background entry (module; SW on Chromium, page on Firefox)
@@ -51,9 +51,12 @@ dist/                   Packaged extensions only (gitignored)
 ```sh
 npm install
 npm run icons          # regenerate icons (optional, PNGs are committed)
-npm run build          # bundle src/content/<name>/index.js -> src/content/<name>.js
+npm run build          # sync manifest version + bundle src/content/<name>/index.js -> src/content/<name>.js
 npm run pack           # -> dist/web-monitor-firefox.xpi + dist/web-monitor-chromium.zip
 ```
+
+Every build first copies the `version` from `package.json` into
+`src/manifest.json`, so `package.json` is the single source of truth.
 
 There is no intermediate dist directory — `npm run pack` zips `src/`
 directly (after bundling content scripts) and produces both installers

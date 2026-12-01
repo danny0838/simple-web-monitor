@@ -13,6 +13,21 @@ import {ZipWriter, BlobWriter, BlobReader} from '@zip.js/zip.js';
 
 const PACKAGES = {firefox: 'xpi', chromium: 'zip'};
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
+const MANIFEST_PATH = path.join(SRC_DIR, 'manifest.json');
+
+/** Write package.json's version into src/manifest.json, keeping its formatting. */
+function syncManifestVersion() {
+  const {version} = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const text = fs.readFileSync(MANIFEST_PATH, 'utf8');
+  const re = /^([ \t]*"version"[ \t]*:[ \t]*")[^"]*(")/m;
+  if (!re.test(text)) {
+    throw new Error('manifest.json has no "version" string field to update');
+  }
+  const updated = text.replace(re, `$1${version}$2`);
+  if (updated === text) { return; }
+  fs.writeFileSync(MANIFEST_PATH, updated);
+  console.log(`manifest version -> ${version}`);
+}
 
 /** Bundle every content/<name>/index.js into src/content/<name>.js (iife). */
 async function bundleContent() {
@@ -73,10 +88,13 @@ if (values.help) {
 
   --pack     bundle content scripts, then zip src/ into both
              dist/web-monitor-firefox.xpi and dist/web-monitor-chromium.zip
-  -h, --help show this help`);
+  -h, --help show this help
+
+Always syncs the package.json version into src/manifest.json.`);
   process.exit(0);
 }
 
+syncManifestVersion();
 await bundleContent();
 checkSyntax();
 if (values.pack) {
