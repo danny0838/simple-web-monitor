@@ -62,6 +62,8 @@ There is no intermediate dist directory — `npm run pack` zips `src/`
 directly (after bundling content scripts) and produces both installers
 at once: `dist/web-monitor-firefox.xpi` and
 `dist/web-monitor-chromium.zip` (`node tools/build.js --help` for usage).
+The `content/<name>/` bundle sources are left out of the packages; only
+the generated `content/<name>.js` files ship.
 
 After `npm run build`, `src/` itself is loadable directly as an
 unpacked extension.

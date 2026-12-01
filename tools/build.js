@@ -14,6 +14,8 @@ import {ZipWriter, BlobWriter, BlobReader} from '@zip.js/zip.js';
 const PACKAGES = {firefox: 'xpi', chromium: 'zip'};
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
 const MANIFEST_PATH = path.join(SRC_DIR, 'manifest.json');
+// content/<name>/ holds rollup inputs; only the generated content/<name>.js ships.
+const PACK_EXCLUDE = /^content\/[^/]+\//;
 
 /** Write package.json's version into src/manifest.json, keeping its formatting. */
 function syncManifestVersion() {
@@ -64,6 +66,7 @@ async function packAll() {
   for (const [name, ext] of Object.entries(PACKAGES)) {
     const writer = new ZipWriter(new BlobWriter('application/zip'));
     for (const rel of walkFiles(SRC_DIR)) {
+      if (PACK_EXCLUDE.test(rel)) { continue; }
       const blob = new Blob([fs.readFileSync(path.join(SRC_DIR, rel))]);
       await writer.add(rel, new BlobReader(blob));
     }
@@ -88,6 +91,7 @@ if (values.help) {
 
   --pack     bundle content scripts, then zip src/ into both
              dist/web-monitor-firefox.xpi and dist/web-monitor-chromium.zip
+             (skips the content/<name>/ bundle sources)
   -h, --help show this help
 
 Always syncs the package.json version into src/manifest.json.`);
