@@ -303,7 +303,7 @@ function normalizeMonitorActions(actions) {
 function newMonitor(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
   return {
-    id: typeof p.id === 'string' && p.id ? p.id : newMonitorId(),
+    id: typeof p.id === 'string' && p.id ? p.id : uid(),
     name: String(p.name || ''),
     url: String(p.url || ''),
     mode: p.mode === 'dynamic' ? 'dynamic' : 'static',
@@ -368,10 +368,6 @@ function newLog(preset) {
     content: String(p.content || ''),
     prev: String(p.prev || ''),
   };
-}
-
-function newMonitorId() {
-  return uid();
 }
 
 // ---- i18n + formatting ---------------------------------------------------
@@ -468,7 +464,6 @@ export {
   injectPicker,
   extractFromDocument,
   uid,
-  newMonitorId,
   newMonitor,
   newGroup,
   newLog,
