@@ -721,7 +721,6 @@ function openEditor(monitor) {
   $('fName').value = m.name;
   $('fUrl').value = m.url;
   $('fMode').value = m.mode;
-  $('fSelType').value = m.selectorType;
   $('fSelectorMode').value = m.selectorMode;
   $('fSelector').value = m.selector;
   $('fInterval').value = m.interval;
@@ -772,7 +771,6 @@ function applySettingsFromMonitor() {
   if (!src) { return; }
   const s = WM.newMonitor(src);
   $('fMode').value = s.mode;
-  $('fSelType').value = s.selectorType;
   $('fSelectorMode').value = s.selectorMode;
   $('fSelector').value = s.selector;
   $('fInterval').value = s.interval;
@@ -814,7 +812,7 @@ function collectForm() {
   const url = $('fUrl').value.trim();
   const selector = $('fSelector').value.trim();
   if (!name) { throw new Error(t('fName')); }
-  if (!selector) { throw new Error(t('fSelector')); }
+  if (!WM.parseSelector(selector).selector) { throw new Error(t('fSelector')); }
   let parsed;
   try {
     parsed = new URL(url);
@@ -837,7 +835,6 @@ function collectForm() {
     name,
     url,
     mode: $('fMode').value === 'dynamic' ? 'dynamic' : 'static',
-    selectorType: $('fSelType').value === 'xpath' ? 'xpath' : 'css',
     selectorMode: $('fSelectorMode').value === 'all' ? 'all' : 'first',
     selector,
     interval,
@@ -864,6 +861,7 @@ async function saveMonitor() {
   if (eid) {
     monitor = (await WM.getMonitor(eid)) || {};
     Object.assign(monitor, data);
+    delete monitor.selectorType; // legacy field, now encoded in selector
   } else {
     monitor = WM.newMonitor(data);
   }
@@ -955,17 +953,16 @@ function setSelectorSuggestions(entries) {
 }
 
 function applyPendingPick(pick) {
-  const selector = pick.cssSelector || pick.xpath || '';
+  const selector = pick.cssSelector || (pick.xpath ? 'xpath:' + pick.xpath : '');
   if (!selector) { return; }
   activateTab('monitorSection'); // the editor lives in the monitors tab
   // Always open a fresh editor: if one is already open (e.g. editing
   // another monitor), openEditor pushes the current context onto the stack.
   openEditor(null);
-  $('fSelType').value = pick.cssSelector ? 'css' : 'xpath';
   $('fSelector').value = selector;
   setSelectorSuggestions([
     {value: pick.cssSelector, label: 'CSS'},
-    {value: pick.xpath, label: 'XPath'},
+    {value: pick.xpath ? 'xpath:' + pick.xpath : '', label: 'XPath'},
   ]);
   $('fUrl').value = pick.pageUrl || $('fUrl').value;
   if (pick.pageTitle && !$('fName').value) { $('fName').value = pick.pageTitle; }

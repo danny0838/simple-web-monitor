@@ -100,7 +100,16 @@ async function acquireGroupSlot(groupId) {
  * Self-contained function injected into pages via scripting.executeScript.
  * Must not reference anything outside its own scope.
  */
-function extractElementInPage(selectorType, selector, selectorMode) {
+function extractElementInPage(selector, selectorMode) {
+  // Selector encoding: 'xpath:' prefix → XPath, otherwise CSS.
+  let type = 'css';
+  let sel = String(selector || '');
+  if (sel.startsWith('xpath:')) {
+    type = 'xpath';
+    sel = sel.slice(6).trim();
+  } else if (sel.startsWith('css:')) {
+    sel = sel.slice(4).trim();
+  }
   function norm(s) {
     return (s || '').replace(/\s+/g, ' ').trim();
   }
@@ -115,9 +124,9 @@ function extractElementInPage(selectorType, selector, selectorMode) {
   const all = selectorMode === 'all';
   let els;
   try {
-    if (selectorType === 'xpath') {
+    if (type === 'xpath') {
       // 7 === ORDERED_NODE_SNAPSHOT, 9 === FIRST_ORDERED_NODE
-      const r = document.evaluate(selector, document, null, all ? 7 : 9, null);
+      const r = document.evaluate(sel, document, null, all ? 7 : 9, null);
       els = [];
       if (all) {
         for (let i = 0; ; i += 1) {
@@ -129,9 +138,9 @@ function extractElementInPage(selectorType, selector, selectorMode) {
         els.push(r.singleNodeValue);
       }
     } else {
-      els = all ? Array.from(document.querySelectorAll(selector)) : [];
+      els = all ? Array.from(document.querySelectorAll(sel)) : [];
       if (!all) {
-        const el = document.querySelector(selector);
+        const el = document.querySelector(sel);
         els = el ? [el] : [];
       }
     }
@@ -150,15 +159,16 @@ async function staticRead(monitor) {
   const res = await fetch(monitor.url, {credentials: 'include', redirect: 'follow'});
   if (!res.ok) { throw new Error('HTTP ' + res.status); }
   const html = await res.text();
+  const selector = WM.resolveSelector(monitor);
   if (typeof DOMParser === 'undefined') {
     // Chromium service worker has no DOM — parse in an offscreen document.
-    return parseHtmlOffscreen(html, monitor.selectorType, monitor.selector, monitor.selectorMode);
+    return parseHtmlOffscreen(html, selector, monitor.selectorMode);
   }
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  return WM.extractFromDocument(doc, monitor.selectorType, monitor.selector, monitor.selectorMode);
+  return WM.extractFromDocument(doc, selector, monitor.selectorMode);
 }
 
-async function parseHtmlOffscreen(html, selectorType, selector, selectorMode) {
+async function parseHtmlOffscreen(html, selector, selectorMode) {
   const offscreen = WM.api.offscreen;
   if (!offscreen) { throw new Error('offscreen API unavailable'); }
   if (!(await offscreen.hasDocument())) {
@@ -171,7 +181,6 @@ async function parseHtmlOffscreen(html, selectorType, selector, selectorMode) {
   const r = await WM.api.runtime.sendMessage({
     type: 'wm:parseHTML',
     html,
-    selectorType,
     selector,
     selectorMode,
   });
@@ -209,7 +218,7 @@ async function dynamicRead(monitor) {
         const r = await WM.api.scripting.executeScript({
           target: {tabId: tab.id},
           func: extractElementInPage,
-          args: [monitor.selectorType, monitor.selector, monitor.selectorMode],
+          args: [WM.resolveSelector(monitor), monitor.selectorMode],
         });
         lastResult = r && r[0] ? r[0].result : null;
         if (lastResult && lastResult.found) {
@@ -401,8 +410,7 @@ async function handleTest(monitor) {
   const pseudo = {
     url: monitor.url,
     mode: monitor.mode === 'dynamic' ? 'dynamic' : 'static',
-    selectorType: monitor.selectorType === 'xpath' ? 'xpath' : 'css',
-    selector: monitor.selector,
+    selector: WM.resolveSelector(monitor),
     selectorMode: monitor.selectorMode === 'all' ? 'all' : 'first',
     dynamicDelay: Math.max(0, monitor.dynamicDelay || 0),
   };

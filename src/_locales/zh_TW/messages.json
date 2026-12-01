@@ -92,15 +92,6 @@
   "modeDynamicHint": {
     "message": "開啟一個暫時的釘選分頁，等待頁面載入後讀取元素，再關閉分頁。"
   },
-  "fSelectorType": {
-    "message": "選擇器類型"
-  },
-  "selCss": {
-    "message": "CSS Selector"
-  },
-  "selXPath": {
-    "message": "XPath"
-  },
   "fSelectorMode": {
     "message": "選取模式"
   },
@@ -115,6 +106,9 @@
   },
   "fSelector": {
     "message": "選擇器內容"
+  },
+  "selectorHint": {
+    "message": "XPath 請加上 xpath: 前綴；其他一律視為 CSS 選擇器。"
   },
   "menuPickElement": {
     "message": "監控網頁元素"

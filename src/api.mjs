@@ -170,17 +170,47 @@ function elementText(el) {
   return text;
 }
 
+const SELECTOR_PREFIX_RE = /^(xpath:|css:)/;
+
+/**
+ * Selector encoding: `xpath:...` selects XPath, `css:...` (or no recognized
+ * prefix) selects CSS. Returns {type, selector} with the prefix stripped.
+ */
+function parseSelector(raw) {
+  const s = String(raw || '');
+  if (s.startsWith('xpath:')) {
+    return {type: 'xpath', selector: s.slice(6).trim()};
+  }
+  if (s.startsWith('css:')) {
+    return {type: 'css', selector: s.slice(4).trim()};
+  }
+  return {type: 'css', selector: s};
+}
+
+/**
+ * Resolve a monitor-like record's selector to its prefixed string form,
+ * migrating legacy records that still carry a separate `selectorType` field.
+ */
+function resolveSelector(record) {
+  const sel = String((record && record.selector) || '');
+  if (record && record.selectorType === 'xpath' && sel && !SELECTOR_PREFIX_RE.test(sel)) {
+    return 'xpath:' + sel;
+  }
+  return sel;
+}
+
 /**
  * Extract normalized text from a parsed HTML document. With
  * `selectorMode === 'all'` every match is collected and joined with ", ".
  */
-function extractFromDocument(doc, selectorType, selector, selectorMode) {
+function extractFromDocument(doc, selector, selectorMode) {
+  const {type, selector: sel} = parseSelector(selector);
   const all = selectorMode === 'all';
   let els;
   try {
-    if (selectorType === 'xpath') {
+    if (type === 'xpath') {
       const r = doc.evaluate(
-        selector,
+        sel,
         doc,
         null,
         all ? XPATH_ORDERED_NODE_SNAPSHOT : XPATH_FIRST_ORDERED_NODE,
@@ -197,9 +227,9 @@ function extractFromDocument(doc, selectorType, selector, selectorMode) {
         els.push(r.singleNodeValue);
       }
     } else {
-      els = all ? Array.from(doc.querySelectorAll(selector)) : [];
+      els = all ? Array.from(doc.querySelectorAll(sel)) : [];
       if (!all) {
-        const el = doc.querySelector(selector);
+        const el = doc.querySelector(sel);
         els = el ? [el] : [];
       }
     }
@@ -295,6 +325,15 @@ function normalizeMonitorActions(actions) {
     .map((type) => ({type}));
 }
 
+/** Migrate legacy `selectorType` records into the prefixed selector form. */
+function migrateSelector(p) {
+  const sel = String(p.selector || '');
+  if (p.selectorType === 'xpath' && sel && !SELECTOR_PREFIX_RE.test(sel)) {
+    return 'xpath:' + sel;
+  }
+  return sel;
+}
+
 /**
  * Single source of truth for monitor records: builds a complete, normalized
  * monitor from a partial preset. Used for new monitors, form defaults, and
@@ -307,9 +346,8 @@ function newMonitor(preset) {
     name: String(p.name || ''),
     url: String(p.url || ''),
     mode: p.mode === 'dynamic' ? 'dynamic' : 'static',
-    selectorType: p.selectorType === 'xpath' ? 'xpath' : 'css',
     selectorMode: p.selectorMode === 'all' ? 'all' : 'first',
-    selector: String(p.selector || ''),
+    selector: migrateSelector(p),
     interval: Math.max(30, parseInt(p.interval, 10) || 86400),
     intervalRandomDelay: Math.max(0, parseInt(p.intervalRandomDelay, 10) || 0),
     dynamicDelay: Math.max(0, parseInt(p.dynamicDelay, 10) || 0),
@@ -462,6 +500,8 @@ export {
   getPendingPick,
   clearPendingPick,
   injectPicker,
+  parseSelector,
+  resolveSelector,
   extractFromDocument,
   uid,
   newMonitor,

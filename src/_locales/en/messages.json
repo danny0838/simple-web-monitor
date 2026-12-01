@@ -92,15 +92,6 @@
   "modeDynamicHint": {
     "message": "Opens a temporary pinned tab, waits for the page, reads the element, then closes the tab."
   },
-  "fSelectorType": {
-    "message": "Selector type"
-  },
-  "selCss": {
-    "message": "CSS selector"
-  },
-  "selXPath": {
-    "message": "XPath"
-  },
   "fSelectorMode": {
     "message": "Selector mode"
   },
@@ -115,6 +106,9 @@
   },
   "fSelector": {
     "message": "Selector"
+  },
+  "selectorHint": {
+    "message": "Prefix with xpath: for XPath; anything else is treated as a CSS selector."
   },
   "menuPickElement": {
     "message": "Monitor web page element"
