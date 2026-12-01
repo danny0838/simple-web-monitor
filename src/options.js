@@ -283,10 +283,6 @@ function renderMonitor(m) {
 }
 
 function openMonitorPage(m) {
-  if (m.updated) {
-    m.updated = false;
-    WM.putMonitor(m);
-  }
   WM.api.tabs.create({url: m.url}).catch(() => {});
 }
 

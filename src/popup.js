@@ -2,13 +2,29 @@ import * as WM from './api.mjs';
 
 document.addEventListener('DOMContentLoaded', init);
 
+let autoClearUpdated = false;
+
 async function init() {
   WM.i18n.applyI18n();
   $('optionsBtn').addEventListener('click', () => WM.api.runtime.openOptionsPage());
   $('addMonitorBtn').addEventListener('click', pickElementOnPage);
+  const cb = $('autoClearUpdated');
+  const settings = await WM.getSettings();
+  autoClearUpdated = !!settings.popupAutoClearUpdated;
+  cb.checked = autoClearUpdated;
+  cb.addEventListener('change', async () => {
+    autoClearUpdated = cb.checked;
+    const s = await WM.getSettings();
+    await WM.saveSettings(Object.assign({}, s, {popupAutoClearUpdated: autoClearUpdated}));
+  });
   await render();
   WM.api.storage.onChanged.addListener((changes, area) => {
-    if (area === 'sync' && Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
+    if (area !== 'sync') { return; }
+    if (changes[WM.SETTINGS_KEY]) {
+      autoClearUpdated = !!(changes[WM.SETTINGS_KEY].newValue || {}).popupAutoClearUpdated;
+      cb.checked = autoClearUpdated;
+    }
+    if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
       render();
     }
   });
@@ -70,7 +86,7 @@ async function render() {
 
     row.title = m.url;
     row.addEventListener('click', () => {
-      if (m.updated) {
+      if (autoClearUpdated && m.updated) {
         m.updated = false;
         WM.putMonitor(m);
       }
