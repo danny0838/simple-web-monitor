@@ -288,7 +288,6 @@ async function runCheck(monitor) {
 
   if (isFirst) {
     monitor.lastUpdated = scannedAt;
-    monitor.updated = false;
   } else if (changed) {
     monitor.lastUpdated = scannedAt;
     const actions = WM.actionTypes(monitor);
