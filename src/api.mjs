@@ -287,7 +287,7 @@ function actionTypes(monitor) {
 
 function normalizeMonitorActions(actions) {
   if (!Array.isArray(actions)) {
-    return [{type: 'mark'}, {type: 'log'}];
+    return [{type: 'mark'}];
   }
   return actions
     .map((a) => (a && a.type) || a)
