@@ -5,8 +5,11 @@ document.addEventListener('DOMContentLoaded', init);
 let monitors = [];
 let groups = [];
 let logs = [];
-let editingId = null;
-let editingGroupId = null;
+const dialogStack = [];
+
+function getActiveDialog() {
+  return document.querySelector('dialog:modal');
+}
 let pendingImport = null;
 let pendingImportLogs = null;
 let sortValue = 'default';
@@ -52,30 +55,11 @@ function bindEvents() {
     renderMonitors();
   });
   $('addGroupBtn').addEventListener('click', () => openGroupEditor(null));
-  $('groupCancelBtn').addEventListener('click', closeGroupEditor);
-  $('groupEditor').addEventListener('submit', (e) => {
-    e.preventDefault();
-    saveGroup().catch((err) => showGroupError(err.message));
-  });
   const glist = $('groupList');
   glist.addEventListener('dragstart', onGroupDragStart);
   glist.addEventListener('dragover', onGroupDragOver);
   glist.addEventListener('drop', onGroupDrop);
   glist.addEventListener('dragend', onGroupDragEnd);
-  $('cancelBtn').addEventListener('click', closeEditor);
-  $('editor').addEventListener('submit', (e) => {
-    e.preventDefault();
-    saveMonitor().catch((err) => showFormError(err.message));
-  });
-  $('fMode').addEventListener('change', updateModeUI);
-  $('testBtn').addEventListener('click', runTest);
-  $('checkNowBtn').addEventListener('click', runCheckNow);
-  $('applySettingsBtn').addEventListener('click', toggleApplyRow);
-  $('applyFrom').addEventListener('change', () => {
-    applySettingsFromMonitor();
-    $('applyRow').hidden = true;
-    $('applyFrom').value = '';
-  });
 
   $('exportLogsBtn').addEventListener('click', exportLogs);
   $('importLogsBtn').addEventListener('click', () => $('importLogsFile').click());
@@ -597,7 +581,8 @@ function populateGroupParentSelect(currentParentId) {
     sel.appendChild(opt);
   };
   addOpt('', t('gParentNone'));
-  const excluded = editingGroupId ? descendantGroupIds(editingGroupId) : new Set();
+  const gid = $('editingGroupId').value;
+  const excluded = gid ? descendantGroupIds(gid) : new Set();
   for (const g of sortedGroups()) {
     if (excluded.has(g.id)) { continue; }
     addOpt(g.id, '　'.repeat(groupDepth(g)) + (g.name || '(unnamed)'));
@@ -605,21 +590,57 @@ function populateGroupParentSelect(currentParentId) {
   sel.value = currentParentId;
 }
 
+// Dialogs are kept as detached elements in dialogStack so all their state
+// (fields, datalist, scroll position) survives untouched. Only one dialog is
+// attached at a time, so document.getElementById keeps working as before.
+function mountDialog(tpl) {
+  const cur = getActiveDialog();
+  if (cur) {
+    cur.close();
+    cur.remove();
+    dialogStack.push(cur);
+  }
+  const dlg = tpl.content.firstElementChild.cloneNode(true);
+  document.body.appendChild(dlg);
+  WM.i18n.applyI18n(dlg);
+  return dlg;
+}
+
+function closeDialog() {
+  const prev = dialogStack.pop();
+  const cur = getActiveDialog();
+  if (cur) { cur.close(); cur.remove(); }
+  if (prev) {
+    document.body.appendChild(prev);
+    prev.showModal();
+  }
+}
+
+const groupTpl = $('groupDialogTpl');
+
+function wireGroupEditor(dlg) {
+  dlg.querySelector('#groupCancelBtn').addEventListener('click', closeDialog);
+  dlg.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeDialog();
+  });
+  dlg.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveGroup().catch((err) => showGroupError(err.message));
+  });
+}
+
 function openGroupEditor(group) {
-  editingGroupId = group ? group.id : null;
+  const dlg = mountDialog(groupTpl);
+  wireGroupEditor(dlg);
+  $('editingGroupId').value = group ? group.id : '';
   $('groupEditorTitle').textContent = t(group ? 'editGroup' : 'addGroup');
   $('groupFormError').hidden = true;
   $('gName').value = group ? group.name || '' : '';
   $('gRateWindow').value = group && group.rateWindow ? String(group.rateWindow) : '';
   $('gRateLimit').value = group && group.rateLimit ? String(group.rateLimit) : '';
   populateGroupParentSelect(group ? group.parentId || '' : '');
-  $('groupEditor').hidden = false;
-  $('gName').focus();
-}
-
-function closeGroupEditor() {
-  $('groupEditor').hidden = true;
-  editingGroupId = null;
+  dlg.showModal();
 }
 
 function showGroupError(msg) {
@@ -632,11 +653,12 @@ async function saveGroup() {
   const name = $('gName').value.trim();
   if (!name) { showGroupError(t('gName')); return; }
   const parentId = $('gParent').value || '';
-  if (editingGroupId && parentId && descendantGroupIds(editingGroupId).has(parentId)) {
+  const gid = $('editingGroupId').value;
+  if (gid && parentId && descendantGroupIds(gid).has(parentId)) {
     showGroupError(t('groupCycleError'));
     return;
   }
-  const existing = editingGroupId ? groups.find((g) => g.id === editingGroupId) : null;
+  const existing = gid ? groups.find((g) => g.id === gid) : null;
   const rateWindow = $('gRateWindow').value.trim();
   const rateLimit = $('gRateLimit').value.trim();
   if ((rateWindow === '') !== (rateLimit === '')) {
@@ -654,7 +676,7 @@ async function saveGroup() {
     ? Object.assign({}, existing, {name, parentId, ...rate})
     : {id: WM.uid(), name, parentId, ...rate, createdAt: Date.now()};
   await WM.putGroup(group);
-  closeGroupEditor();
+  closeDialog();
   await reload();
 }
 
@@ -662,10 +684,34 @@ async function saveGroup() {
 // Editor
 // ---------------------------------------------------------------------------
 
+const editorTpl = $('editorDialogTpl');
+
+function wireEditor(dlg) {
+  dlg.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveMonitor().catch((err) => showFormError(err.message));
+  });
+  dlg.querySelector('#cancelBtn').addEventListener('click', closeDialog);
+  dlg.querySelector('#fMode').addEventListener('change', updateModeUI);
+  dlg.querySelector('#testBtn').addEventListener('click', runTest);
+  dlg.querySelector('#checkNowBtn').addEventListener('click', runCheckNow);
+  dlg.querySelector('#applySettingsBtn').addEventListener('click', toggleApplyRow);
+  dlg.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeDialog();
+  });
+  dlg.querySelector('#applyFrom').addEventListener('change', () => {
+    applySettingsFromMonitor();
+    $('applyRow').hidden = true;
+    $('applyFrom').value = '';
+  });
+}
+
 function openEditor(monitor) {
-  editingId = monitor ? monitor.id : null;
+  const dlg = mountDialog(editorTpl);
+  wireEditor(dlg);
+  $('editingId').value = monitor ? monitor.id : '';
   $('editorTitle').textContent = t(monitor ? 'editMonitor' : 'addMonitor');
-  $('editor').hidden = false;
   $('formError').hidden = true;
   hideTestResult();
 
@@ -691,7 +737,7 @@ function openEditor(monitor) {
   populateApplyFrom();
 
   updateModeUI();
-  $('fName').focus();
+  dlg.showModal();
 }
 
 function populateApplyFrom() {
@@ -703,8 +749,9 @@ function populateApplyFrom() {
   ph.disabled = true;
   ph.selected = true;
   sel.appendChild(ph);
+  const eid = $('editingId').value;
   for (const m of monitors) {
-    if (editingId && m.id === editingId) { continue; }
+    if (eid && m.id === eid) { continue; }
     const opt = document.createElement('option');
     opt.value = m.id;
     opt.textContent = (m.name || '(unnamed)') + ' — ' + m.url;
@@ -752,11 +799,6 @@ function populateMonitorGroupSelect(currentId) {
   }
   addOpt('', t('noGroup'));
   sel.value = currentId || '';
-}
-
-function closeEditor() {
-  $('editor').hidden = true;
-  editingId = null;
 }
 
 function updateModeUI() {
@@ -815,9 +857,10 @@ async function saveMonitor() {
   $('formError').hidden = true;
   const data = collectForm();
 
+  const eid = $('editingId').value;
   let monitor;
-  if (editingId) {
-    monitor = (await WM.getMonitor(editingId)) || {};
+  if (eid) {
+    monitor = (await WM.getMonitor(eid)) || {};
     Object.assign(monitor, data);
   } else {
     monitor = WM.newMonitor(data);
@@ -827,7 +870,7 @@ async function saveMonitor() {
     ? monitors.map((m) => (m.id === monitor.id ? monitor : m))
     : monitors.concat([monitor]);
   await WM.saveMonitors(list);
-  closeEditor();
+  closeDialog();
   await reload();
 }
 
@@ -853,7 +896,7 @@ async function runTest() {
   try {
     resp = await WM.api.runtime.sendMessage({
       type: 'wm:test',
-      monitor: Object.assign({id: editingId}, data),
+      monitor: Object.assign({id: $('editingId').value || null}, data),
     });
   } catch (e) {
     resp = {ok: false, error: String((e && e.message) || e)};
@@ -872,11 +915,12 @@ async function runTest() {
 }
 
 async function runCheckNow() {
-  if (!editingId) { return; }
+  const eid = $('editingId').value;
+  if (!eid) { return; }
   const btn = $('checkNowBtn');
   btn.disabled = true;
   try {
-    await WM.api.runtime.sendMessage({type: 'wm:checkNow', id: editingId});
+    await WM.api.runtime.sendMessage({type: 'wm:checkNow', id: eid});
   } catch {
     // ignore
   } finally {
@@ -912,17 +956,17 @@ function applyPendingPick(pick) {
   const selector = pick.cssSelector || pick.xpath || '';
   if (!selector) { return; }
   activateTab('monitorSection'); // the editor lives in the monitors tab
-  if ($('editor').hidden) { openEditor(null); }
+  // Always open a fresh editor: if one is already open (e.g. editing
+  // another monitor), openEditor pushes the current context onto the stack.
+  openEditor(null);
   $('fSelType').value = pick.cssSelector ? 'css' : 'xpath';
   $('fSelector').value = selector;
   setSelectorSuggestions([
     {value: pick.cssSelector, label: 'CSS'},
     {value: pick.xpath, label: 'XPath'},
   ]);
-  if (!editingId) {
-    $('fUrl').value = pick.pageUrl || $('fUrl').value;
-    if (pick.pageTitle && !$('fName').value) { $('fName').value = pick.pageTitle; }
-  }
+  $('fUrl').value = pick.pageUrl || $('fUrl').value;
+  if (pick.pageTitle && !$('fName').value) { $('fName').value = pick.pageTitle; }
 }
 
 // ---------------------------------------------------------------------------

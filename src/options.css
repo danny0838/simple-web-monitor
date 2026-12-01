@@ -178,10 +178,33 @@ main {
 .muted { color: #6b7280; }
 
 .editor {
-  margin-top: 16px;
-  border-top: 1px solid #e5e7eb;
-  padding-top: 16px;
+  margin-top: 0;
+  border-top: none;
+  padding-top: 0;
 }
+
+#editorDialog,
+#groupDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 50;
+  width: min(760px, calc(100vw - 48px));
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+#editorDialog::backdrop,
+#groupDialog::backdrop {
+  background: rgba(17, 24, 39, 0.45);
+}
+
+#editorDialog:not([open]),
+#groupDialog:not([open]) { display: none; }
 
 .editor h3 { margin: 0 0 12px; font-size: 15px; }
 

@@ -31,12 +31,15 @@
       <div id="monitorList" class="monitor-list"></div>
       <p id="emptyHint" class="muted" hidden>__MSG_monitorsEmpty__</p>
 
-      <form id="editor" class="editor" hidden>
+      <template id="editorDialogTpl">
+      <dialog id="editorDialog">
+      <form id="editor" class="editor">
+        <input type="hidden" id="editingId">
         <h3 id="editorTitle">__MSG_addMonitor__</h3>
         <div class="grid">
           <label>
             <span>__MSG_fName__</span>
-            <input id="fName" type="text" required maxlength="100">
+            <input id="fName" type="text" required maxlength="100" autofocus>
           </label>
           <label>
             <span>__MSG_fUrl__</span>
@@ -137,6 +140,8 @@
           <select id="applyFrom"></select>
         </div>
       </form>
+      </dialog>
+      </template>
     </section>
 
     <section class="card tab-panel" id="logSection" hidden>
@@ -169,12 +174,15 @@
       <div id="groupList" class="monitor-list"></div>
       <p id="groupsEmpty" class="muted" hidden>__MSG_groupsEmpty__</p>
 
-      <form id="groupEditor" class="editor" hidden>
+      <template id="groupDialogTpl">
+      <dialog id="groupDialog">
+      <form id="groupEditor" class="editor">
+        <input type="hidden" id="editingGroupId">
         <h3 id="groupEditorTitle">__MSG_addGroup__</h3>
         <div class="grid">
           <label>
             <span>__MSG_gName__</span>
-            <input id="gName" type="text" required maxlength="100">
+            <input id="gName" type="text" required maxlength="100" autofocus>
           </label>
           <label>
             <span>__MSG_gParent__</span>
@@ -197,6 +205,8 @@
           <button id="groupSaveBtn" class="btn primary" type="submit">__MSG_save__</button>
         </div>
       </form>
+      </dialog>
+      </template>
     </section>
 
     <section class="card tab-panel" id="settingsSection" hidden>
