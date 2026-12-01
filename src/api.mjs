@@ -18,33 +18,16 @@ async function getIndex() {
   return Array.isArray(r[IDX_KEY]) ? r[IDX_KEY] : [];
 }
 
-/**
- * Records written before `null` was used for "no value" stored '' / 0 sentinels
- * plus a hasBaseline flag; normalise on read so callers only ever see null for
- * "not read yet". Mutates and returns the record.
- */
-function migrateMonitor(m) {
-  if (!m || typeof m !== 'object') { return m; }
-  const baseline = 'hasBaseline' in m ? !!m.hasBaseline : m.content != null;
-  delete m.hasBaseline;
-  m.content = baseline ? String(m.content ?? '') : null;
-  m.contentHash = baseline && m.contentHash ? String(m.contentHash) : null;
-  if (!m.lastScanned) { m.lastScanned = null; }
-  if (!m.lastUpdated) { m.lastUpdated = null; }
-  if (!m.lastError) { m.lastError = null; }
-  return m;
-}
-
 async function getAllMonitors() {
   const ids = await getIndex();
   if (!ids.length) { return []; }
   const data = await browser.storage.sync.get(ids.map((id) => MON_PREFIX + id));
-  return ids.map((id) => data[MON_PREFIX + id]).filter(Boolean).map(migrateMonitor);
+  return ids.map((id) => data[MON_PREFIX + id]).filter(Boolean);
 }
 
 async function getMonitor(id) {
   const data = await browser.storage.sync.get(MON_PREFIX + id);
-  return migrateMonitor(data[MON_PREFIX + id]) || null;
+  return data[MON_PREFIX + id] || null;
 }
 
 async function putMonitor(monitor) {
@@ -379,7 +362,6 @@ export {
   getIndex,
   getAllMonitors,
   getMonitor,
-  migrateMonitor,
   putMonitor,
   saveMonitors,
   deleteMonitor,
