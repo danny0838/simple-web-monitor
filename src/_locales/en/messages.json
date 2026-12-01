@@ -120,7 +120,7 @@
     "message": "Pick element on page"
   },
   "menuPickElement": {
-    "message": "Pick element"
+    "message": "Monitor web page element"
   },
   "pickHint": {
     "message": "Open the target page in a tab first, then click this button and select an element."
