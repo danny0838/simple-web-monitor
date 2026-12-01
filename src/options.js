@@ -482,6 +482,32 @@ function clearDropIndicators() {
   }
 }
 
+/**
+ * Resolve the drop target from the cursor's Y position. When the pointer is
+ * over a card, use its before/into/after zone; in the gap between cards (or
+ * outside them), pick the nearest card edge so drops never fall through to
+ * the list container.
+ */
+function dropTargetAt(clientY) {
+  const cards = [...$('groupList').querySelectorAll('.monitor.group[data-id]')]
+    .filter((c) => !c.classList.contains('dragging'));
+  if (!cards.length) { return null; }
+  for (const card of cards) {
+    const rect = card.getBoundingClientRect();
+    if (clientY >= rect.top && clientY <= rect.bottom) {
+      return {card, zone: dropZoneFor(card, clientY)};
+    }
+  }
+  let best = null;
+  for (const card of cards) {
+    const rect = card.getBoundingClientRect();
+    const dist = clientY < rect.top ? rect.top - clientY : clientY - rect.bottom;
+    const zone = clientY < rect.top ? 'before' : 'after';
+    if (!best || dist < best.dist) { best = {card, zone, dist}; }
+  }
+  return best && {card: best.card, zone: best.zone};
+}
+
 function onGroupDragStart(e) {
   const card = groupCardFrom(e);
   if (!card) { return; }
@@ -495,24 +521,22 @@ function onGroupDragOver(e) {
   if (!dragGroupId) { return; }
   e.preventDefault();
   e.dataTransfer.dropEffect = 'move';
-  const card = groupCardFrom(e);
   clearDropIndicators();
-  if (card && card.dataset.id && card.dataset.id !== dragGroupId) {
-    card.classList.add('drop-' + dropZoneFor(card, e.clientY));
+  const t = dropTargetAt(e.clientY);
+  if (t && t.card.dataset.id !== dragGroupId) {
+    t.card.classList.add('drop-' + t.zone);
   }
 }
 
 async function onGroupDrop(e) {
   e.preventDefault();
-  const card = groupCardFrom(e);
   const dragId = dragGroupId;
   dragGroupId = null;
   clearDropIndicators();
   if (!dragId) { return; }
-  if (card && card.dataset.id && card.dataset.id !== dragId) {
-    await moveGroup(dragId, card.dataset.id, dropZoneFor(card, e.clientY));
-  } else {
-    await moveGroupToTop(dragId);
+  const t = dropTargetAt(e.clientY);
+  if (t && t.card.dataset.id !== dragId) {
+    await moveGroup(dragId, t.card.dataset.id, t.zone);
   }
 }
 
@@ -563,13 +587,6 @@ async function moveGroup(dragId, targetId, zone) {
   await persistGroupLayout(layoutEntries(newParent, siblings.map((g) => g.id)));
 }
 
-async function moveGroupToTop(dragId) {
-  const drag = groups.find((g) => g.id === dragId);
-  if (!drag) { return; }
-  const siblings = childGroups('').filter((g) => g.id !== dragId).sort(groupComparator);
-  siblings.push(drag);
-  await persistGroupLayout(layoutEntries('', siblings.map((g) => g.id)));
-}
 
 // ---------------------------------------------------------------------------
 // Group editor
