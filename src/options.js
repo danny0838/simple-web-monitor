@@ -76,7 +76,6 @@ function bindEvents() {
     $('applyRow').hidden = true;
     $('applyFrom').value = '';
   });
-  $('pickedXPath').addEventListener('click', usePickedXPath);
 
   $('exportLogsBtn').addEventListener('click', exportLogs);
   $('importLogsBtn').addEventListener('click', () => $('importLogsFile').click());
@@ -687,9 +686,7 @@ function openEditor(monitor) {
   $('fEnabled').checked = m.enabled;
   populateMonitorGroupSelect(m.groupId);
   $('checkNowBtn').hidden = !monitor;
-  $('pickedXPath').hidden = true;
-  $('pickedXPath').textContent = '';
-  $('pickedXPath').dataset.xpath = '';
+  setSelectorSuggestions([]);
   $('applyRow').hidden = true;
   populateApplyFrom();
 
@@ -899,17 +896,15 @@ async function consumePendingPick() {
   applyPendingPick(pick);
 }
 
-function showXPathHint(xpath) {
-  const hint = $('pickedXPath');
-  if (xpath) {
-    hint.hidden = false;
-    hint.dataset.xpath = xpath;
-    hint.textContent = t('xpathHint') + ': ' + xpath;
-    hint.title = xpath;
-  } else {
-    hint.hidden = true;
-    hint.textContent = '';
-    hint.dataset.xpath = '';
+function setSelectorSuggestions(entries) {
+  const dl = $('selectorSuggestions');
+  dl.textContent = '';
+  for (const e of entries) {
+    if (!e.value) { continue; }
+    const opt = document.createElement('option');
+    opt.value = e.value;
+    if (e.label) { opt.label = e.label; }
+    dl.appendChild(opt);
   }
 }
 
@@ -920,18 +915,14 @@ function applyPendingPick(pick) {
   if ($('editor').hidden) { openEditor(null); }
   $('fSelType').value = pick.cssSelector ? 'css' : 'xpath';
   $('fSelector').value = selector;
-  showXPathHint(pick.xpath || '');
+  setSelectorSuggestions([
+    {value: pick.cssSelector, label: 'CSS'},
+    {value: pick.xpath, label: 'XPath'},
+  ]);
   if (!editingId) {
     $('fUrl').value = pick.pageUrl || $('fUrl').value;
     if (pick.pageTitle && !$('fName').value) { $('fName').value = pick.pageTitle; }
   }
-}
-
-function usePickedXPath() {
-  const xp = $('pickedXPath').dataset.xpath;
-  if (!xp) { return; }
-  $('fSelType').value = 'xpath';
-  $('fSelector').value = xp;
 }
 
 // ---------------------------------------------------------------------------

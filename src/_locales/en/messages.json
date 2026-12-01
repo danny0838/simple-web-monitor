@@ -116,9 +116,6 @@
   "fSelector": {
     "message": "Selector"
   },
-  "pickElement": {
-    "message": "Pick element on page"
-  },
   "menuPickElement": {
     "message": "Monitor web page element"
   },
@@ -242,9 +239,6 @@
   "never": {
     "message": "never"
   },
-  "contentLabel": {
-    "message": "Content"
-  },
   "errorLabel": {
     "message": "Error"
   },
@@ -256,9 +250,6 @@
   },
   "testFound": {
     "message": "Element found"
-  },
-  "testNotFound": {
-    "message": "Element not found"
   },
   "testError": {
     "message": "Error"
@@ -343,11 +334,5 @@
   },
   "pickerHint": {
     "message": "Click an element to select it · ESC to cancel"
-  },
-  "pickerCancel": {
-    "message": "Selection cancelled"
-  },
-  "xpathHint": {
-    "message": "XPath"
   }
 }

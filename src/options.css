@@ -211,7 +211,6 @@ main {
 }
 
 .hint { color: #6b7280; font-size: 11px; font-weight: normal; }
-#pickedXPath { cursor: pointer; color: #4f46e5; word-break: break-all; }
 
 .actions-field {
   border: 1px solid #e5e7eb;

@@ -116,9 +116,6 @@
   "fSelector": {
     "message": "選擇器內容"
   },
-  "pickElement": {
-    "message": "在分頁上選取元素"
-  },
   "menuPickElement": {
     "message": "監控網頁元素"
   },
@@ -242,9 +239,6 @@
   "never": {
     "message": "從未"
   },
-  "contentLabel": {
-    "message": "內容"
-  },
   "errorLabel": {
     "message": "錯誤"
   },
@@ -256,9 +250,6 @@
   },
   "testFound": {
     "message": "找到元素"
-  },
-  "testNotFound": {
-    "message": "找不到元素"
   },
   "testError": {
     "message": "錯誤"
@@ -343,11 +334,5 @@
   },
   "pickerHint": {
     "message": "點擊元素以選取 · 按 ESC 取消"
-  },
-  "pickerCancel": {
-    "message": "已取消選取"
-  },
-  "xpathHint": {
-    "message": "XPath"
   }
 }
