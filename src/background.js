@@ -368,12 +368,14 @@ async function setupContextMenu() {
     id: MENU_PICK_ID,
     title: WM.i18n.t('menuPickElement'),
     contexts: ['all'],
+    documentUrlPatterns: ['http://*/*', 'https://*/*'],
   });
 }
 
 if (menusApi) {
   menusApi.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== MENU_PICK_ID || !tab || tab.id == null) { return; }
+    if (!/^https?:\/\//i.test(String(info.pageUrl || ''))) { return; }
     WM.injectPicker(tab.id).catch((e) => {
       console.error('[web-monitor] picker injection failed:', e);
     });

@@ -17,6 +17,7 @@ async function init() {
     const s = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, s, {popupAutoClearUpdated: autoClearUpdated}));
   });
+  await refreshAddButton();
   await render();
   WM.api.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') { return; }
@@ -34,11 +35,26 @@ function $(id) {
   return document.getElementById(id);
 }
 
+async function refreshAddButton() {
+  const btn = $('addMonitorBtn');
+  try {
+    const tabs = await WM.api.tabs.query({active: true, currentWindow: true});
+    const tab = tabs && tabs[0];
+    // tab.url is only exposed for pages the extension may access; internal
+    // pages (chrome://, about:, ...) come back empty and cannot host the picker.
+    const ok = !!(tab && /^https?:\/\//i.test(tab.url || ''));
+    btn.disabled = !ok;
+    btn.title = ok ? '' : WM.i18n.t('pickHint');
+  } catch {
+    btn.disabled = false;
+  }
+}
+
 async function pickElementOnPage() {
   try {
     const tabs = await WM.api.tabs.query({active: true, currentWindow: true});
     const tab = tabs && tabs[0];
-    if (tab && tab.id != null) {
+    if (tab && tab.id != null && /^https?:\/\//i.test(tab.url || '')) {
       await WM.injectPicker(tab.id);
     }
   } catch (e) {
