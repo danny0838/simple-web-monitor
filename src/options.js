@@ -682,8 +682,8 @@ function openEditor(monitor) {
   $('fSelector').value = monitor ? monitor.selector || '' : '';
   $('fInterval').value = monitor ? monitor.interval || 86400 : 86400;
   $('fIntervalRandom').value = monitor ? monitor.intervalRandomDelay || 0 : 0;
-  $('fDynamicDelay').value = monitor ? monitor.dynamicDelay || 5 : 5;
-  const acts = WM.actionTypes(monitor || {});
+  $('fDynamicDelay').value = monitor ? (monitor.dynamicDelay ?? 0) : 0;
+  const acts = monitor ? WM.actionTypes(monitor) : ['mark', 'log'];
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
   $('fUpdated').checked = monitor ? !!monitor.updated : false;
@@ -733,7 +733,7 @@ function applySettingsFromMonitor() {
   $('fSelector').value = src.selector || '';
   $('fInterval').value = src.interval || 86400;
   $('fIntervalRandom').value = src.intervalRandomDelay || 0;
-  $('fDynamicDelay').value = src.dynamicDelay || 5;
+  $('fDynamicDelay').value = src.dynamicDelay ?? 0;
   const acts = WM.actionTypes(src);
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
