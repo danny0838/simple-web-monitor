@@ -376,7 +376,8 @@ function renderGroup(g, depth) {
   card.dataset.id = g.id;
   const head = el('div', 'm-head');
   const left = el('div', 'm-title-row');
-  const nameBtn = el('button', 'g-name', '　'.repeat(depth) + (g.name || '(unnamed)'));
+  const nameBtn = el('button', 'g-name', g.name || '(unnamed)');
+  nameBtn.style.setProperty('--depth', depth);
   nameBtn.type = 'button';
   nameBtn.title = t('gShowMonitors');
   nameBtn.addEventListener('click', () => showGroupMonitors(g.id));
