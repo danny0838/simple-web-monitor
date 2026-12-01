@@ -80,10 +80,15 @@ async function render() {
   $('empty').textContent = WM.i18n.t(all.length ? 'noUpdates' : 'monitorsEmpty');
 
   for (const m of monitors) {
-    const row = el('div', 'item' + (m.updated ? ' updated' : ''));
-
+    const row = el('a', 'item' + (m.updated ? ' updated' : ''));
+    if (/^https?:\/\//i.test(m.url)) {
+      row.href = m.url;
+      row.target = '_blank';
+      row.rel = 'noopener';
+    }
     const head = el('div', 'item-head');
     const name = el('span', 'name', m.name || '(unnamed)');
+    name.title = m.name || '(unnamed)';
     head.appendChild(name);
     if (m.updated) { head.appendChild(el('span', 'dot', '●')); }
     row.appendChild(head);
@@ -100,13 +105,11 @@ async function render() {
       row.appendChild(el('div', 'error', WM.i18n.t('errorLabel') + ': ' + m.lastError));
     }
 
-    row.title = m.url;
     row.addEventListener('click', () => {
       if (autoClearUpdated && m.updated) {
         m.updated = false;
         WM.putMonitor(m);
       }
-      WM.api.tabs.create({url: m.url}).catch(() => {});
     });
     list.appendChild(row);
   }

@@ -219,7 +219,14 @@ function renderMonitor(m) {
     WM.putMonitor(m);
   });
 
-  const name = el('span', 'm-name' + (m.updated ? ' updated' : ''), m.name || '(unnamed)');
+  const name = document.createElement('a');
+  name.className = 'm-name' + (m.updated ? ' updated' : '');
+  if (/^https?:\/\//i.test(m.url)) {
+    name.href = m.url;
+    name.target = '_blank';
+    name.rel = 'noopener';
+  }
+  name.textContent = m.name || '(unnamed)';
   if (m.updated) { name.title = t('updatedTitle'); }
 
   const modeBadge = el('span', 'badge mode-' + m.mode, m.mode);
@@ -259,7 +266,6 @@ function renderMonitor(m) {
   head.append(left, actions);
   card.appendChild(head);
 
-  card.appendChild(el('div', 'm-url muted', m.url));
   card.appendChild(el('div', 'm-content', m.content || '—'));
 
   const meta = el('div', 'm-meta muted');
@@ -277,13 +283,7 @@ function renderMonitor(m) {
     card.appendChild(el('div', 'm-error', t('errorLabel') + ': ' + m.lastError));
   }
 
-  name.addEventListener('click', () => openMonitorPage(m));
-
   return card;
-}
-
-function openMonitorPage(m) {
-  WM.api.tabs.create({url: m.url}).catch(() => {});
 }
 
 // ---------------------------------------------------------------------------
@@ -967,13 +967,17 @@ function renderLogs() {
     const timeEl = el('span', 'log-time muted', WM.i18n.fmtTime(entry.time));
     if (entry.time) { timeEl.title = new Date(entry.time).toLocaleString(); }
     head.appendChild(timeEl);
-    const nameEl = el('span', 'log-name' + (entry.url ? ' link' : ''), entry.name || entry.monitorId || '');
-    if (entry.url) {
-      nameEl.title = entry.url;
-      nameEl.addEventListener('click', () => {
-        WM.api.tabs.create({url: entry.url}).catch(() => {});
-      });
+    let nameEl;
+    if (entry.url && /^https?:\/\//i.test(entry.url)) {
+      nameEl = document.createElement('a');
+      nameEl.className = 'log-name link';
+      nameEl.href = entry.url;
+      nameEl.target = '_blank';
+      nameEl.rel = 'noopener';
+    } else {
+      nameEl = el('span', 'log-name', '');
     }
+    nameEl.textContent = entry.name || entry.monitorId || '';
     head.appendChild(nameEl);
     if (entry.mode) { head.appendChild(el('span', 'badge mode-' + entry.mode, entry.mode)); }
     const delBtn = el('button', 'btn small danger', t('delete'));
