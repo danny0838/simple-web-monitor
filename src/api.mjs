@@ -9,7 +9,7 @@ const MON_PREFIX = 'wm.m.';
 const IDX_KEY = 'wm.index';
 const SETTINGS_KEY = 'wm.settings';
 const LOGS_KEY = 'wm.logs';
-const LOG_CAP = 500;
+const LOG_CAP = 2000;
 const CONTENT_SNIPPET = 500;
 
 // ---- monitor store ------------------------------------------------------

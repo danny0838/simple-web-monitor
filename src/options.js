@@ -961,7 +961,7 @@ function renderLogs() {
   const list = $('logList');
   list.textContent = '';
   $('logsEmpty').hidden = items.length > 0;
-  for (const entry of items.slice(0, 200)) {
+  for (const entry of items) {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
     const timeEl = el('span', 'log-time muted', WM.i18n.fmtTime(entry.time));
