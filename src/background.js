@@ -274,15 +274,17 @@ async function runCheck(monitor) {
 
   const text = WM.normalizeText(result.text);
   const hash = WM.cyrb53(text);
-  const isFirst = !monitor.hasBaseline;
+  // A stored `content` is the baseline; if its hash is missing (imported or
+  // older records) recompute it from the stored content so the comparison works.
+  const isFirst = monitor.content == null;
+  if (!isFirst && monitor.contentHash == null) { monitor.contentHash = WM.cyrb53(monitor.content); }
   const changed = !isFirst && hash !== monitor.contentHash;
   const prevContent = monitor.content || '';
 
   monitor.lastScanned = scannedAt;
-  monitor.lastError = '';
+  monitor.lastError = null;
   monitor.content = WM.snip(text);
   monitor.contentHash = hash;
-  monitor.hasBaseline = true;
 
   if (isFirst) {
     monitor.lastUpdated = scannedAt;
@@ -420,8 +422,9 @@ async function handleTest(monitor) {
     let changed = null;
     if (monitor.id) {
       const stored = await WM.getMonitor(monitor.id);
-      if (stored && stored.hasBaseline) {
-        changed = hash !== stored.contentHash;
+      if (stored && stored.content != null) {
+        const baselineHash = stored.contentHash ?? WM.cyrb53(stored.content);
+        changed = hash !== baselineHash;
       }
     }
     return {

@@ -811,12 +811,11 @@ async function saveMonitor() {
     monitor = Object.assign(
       {
         id: WM.newMonitorId(),
-        content: '',
-        contentHash: '',
-        hasBaseline: false,
-        lastScanned: 0,
-        lastUpdated: 0,
-        lastError: '',
+        content: null,
+        contentHash: null,
+        lastScanned: null,
+        lastUpdated: null,
+        lastError: null,
         updated: false,
         createdAt: Date.now(),
       },
@@ -1132,6 +1131,12 @@ function onImportFile(e) {
 
 function sanitizeMonitor(raw) {
   if (!raw || typeof raw !== 'object') { return null; }
+  // null means "not read yet". Older exports used '' / 0 sentinels plus a
+  // hasBaseline flag to tell those apart from real values; api.mjs does the
+  // same normalisation for records already in storage.
+  const baseline = 'hasBaseline' in raw ? !!raw.hasBaseline : raw.content != null;
+  const strOrNull = (v) => (v == null || v === '' ? null : String(v));
+  const timeOrNull = (v) => (Number(v) > 0 ? Number(v) : null);
   const m = {
     id: typeof raw.id === 'string' && raw.id ? raw.id : WM.newMonitorId(),
     name: String(raw.name || ''),
@@ -1151,12 +1156,11 @@ function sanitizeMonitor(raw) {
       : [],
     enabled: raw.enabled !== false,
     groupId: String(raw.groupId || ''),
-    content: String(raw.content || ''),
-    contentHash: String(raw.contentHash || ''),
-    hasBaseline: !!raw.hasBaseline,
-    lastScanned: Number(raw.lastScanned) || 0,
-    lastUpdated: Number(raw.lastUpdated) || 0,
-    lastError: String(raw.lastError || ''),
+    content: baseline ? String(raw.content ?? '') : null,
+    contentHash: baseline ? strOrNull(raw.contentHash) : null,
+    lastScanned: timeOrNull(raw.lastScanned),
+    lastUpdated: timeOrNull(raw.lastUpdated),
+    lastError: strOrNull(raw.lastError),
     updated: !!raw.updated,
     createdAt: Number(raw.createdAt) || Date.now(),
   };
