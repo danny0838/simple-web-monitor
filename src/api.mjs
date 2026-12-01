@@ -285,6 +285,47 @@ function actionTypes(monitor) {
     : [];
 }
 
+function normalizeMonitorActions(actions) {
+  if (!Array.isArray(actions)) {
+    return [{type: 'mark'}, {type: 'log'}];
+  }
+  return actions
+    .map((a) => (a && a.type) || a)
+    .filter((x) => x === 'mark' || x === 'log')
+    .map((type) => ({type}));
+}
+
+/**
+ * Single source of truth for monitor records: builds a complete, normalized
+ * monitor from a partial preset. Used for new monitors, form defaults, and
+ * import sanitizing so every path produces the same shape.
+ */
+function newMonitor(preset) {
+  const p = preset && typeof preset === 'object' ? preset : {};
+  return {
+    id: typeof p.id === 'string' && p.id ? p.id : newMonitorId(),
+    name: String(p.name || ''),
+    url: String(p.url || ''),
+    mode: p.mode === 'dynamic' ? 'dynamic' : 'static',
+    selectorType: p.selectorType === 'xpath' ? 'xpath' : 'css',
+    selectorMode: p.selectorMode === 'all' ? 'all' : 'first',
+    selector: String(p.selector || ''),
+    interval: Math.max(30, parseInt(p.interval, 10) || 86400),
+    intervalRandomDelay: Math.max(0, parseInt(p.intervalRandomDelay, 10) || 0),
+    dynamicDelay: Math.max(0, parseInt(p.dynamicDelay, 10) || 0),
+    actions: normalizeMonitorActions(p.actions),
+    enabled: p.enabled !== false,
+    groupId: String(p.groupId || ''),
+    content: p.content ?? null,
+    contentHash: p.contentHash ?? null,
+    lastScanned: p.lastScanned ?? null,
+    lastUpdated: p.lastUpdated ?? null,
+    lastError: p.lastError ?? null,
+    updated: !!p.updated,
+    createdAt: Number(p.createdAt) || Date.now(),
+  };
+}
+
 function isMonitorStorageKey(key) {
   return key === IDX_KEY || key === SETTINGS_KEY || key.startsWith(MON_PREFIX);
 }
@@ -388,6 +429,7 @@ export {
   extractFromDocument,
   uid,
   newMonitorId,
+  newMonitor,
   cyrb53,
   normalizeText,
   snip,

@@ -674,21 +674,22 @@ function openEditor(monitor) {
   $('formError').hidden = true;
   hideTestResult();
 
-  $('fName').value = monitor ? monitor.name || '' : '';
-  $('fUrl').value = monitor ? monitor.url || '' : '';
-  $('fMode').value = monitor && monitor.mode === 'dynamic' ? 'dynamic' : 'static';
-  $('fSelType').value = monitor && monitor.selectorType === 'xpath' ? 'xpath' : 'css';
-  $('fSelectorMode').value = monitor && monitor.selectorMode === 'all' ? 'all' : 'first';
-  $('fSelector').value = monitor ? monitor.selector || '' : '';
-  $('fInterval').value = monitor ? monitor.interval || 86400 : 86400;
-  $('fIntervalRandom').value = monitor ? monitor.intervalRandomDelay || 0 : 0;
-  $('fDynamicDelay').value = monitor ? (monitor.dynamicDelay ?? 0) : 0;
-  const acts = monitor ? WM.actionTypes(monitor) : ['mark', 'log'];
+  const m = WM.newMonitor(monitor);
+  $('fName').value = m.name;
+  $('fUrl').value = m.url;
+  $('fMode').value = m.mode;
+  $('fSelType').value = m.selectorType;
+  $('fSelectorMode').value = m.selectorMode;
+  $('fSelector').value = m.selector;
+  $('fInterval').value = m.interval;
+  $('fIntervalRandom').value = m.intervalRandomDelay;
+  $('fDynamicDelay').value = m.dynamicDelay;
+  const acts = WM.actionTypes(m);
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
-  $('fUpdated').checked = monitor ? !!monitor.updated : false;
-  $('fEnabled').checked = monitor ? !!monitor.enabled : true;
-  populateMonitorGroupSelect(monitor ? monitor.groupId || '' : '');
+  $('fUpdated').checked = m.updated;
+  $('fEnabled').checked = m.enabled;
+  populateMonitorGroupSelect(m.groupId);
   $('checkNowBtn').hidden = !monitor;
   $('pickedXPath').hidden = true;
   $('pickedXPath').textContent = '';
@@ -727,18 +728,19 @@ function toggleApplyRow() {
 function applySettingsFromMonitor() {
   const src = monitors.find((m) => m.id === $('applyFrom').value);
   if (!src) { return; }
-  $('fMode').value = src.mode === 'dynamic' ? 'dynamic' : 'static';
-  $('fSelType').value = src.selectorType === 'xpath' ? 'xpath' : 'css';
-  $('fSelectorMode').value = src.selectorMode === 'all' ? 'all' : 'first';
-  $('fSelector').value = src.selector || '';
-  $('fInterval').value = src.interval || 86400;
-  $('fIntervalRandom').value = src.intervalRandomDelay || 0;
-  $('fDynamicDelay').value = src.dynamicDelay ?? 0;
-  const acts = WM.actionTypes(src);
+  const s = WM.newMonitor(src);
+  $('fMode').value = s.mode;
+  $('fSelType').value = s.selectorType;
+  $('fSelectorMode').value = s.selectorMode;
+  $('fSelector').value = s.selector;
+  $('fInterval').value = s.interval;
+  $('fIntervalRandom').value = s.intervalRandomDelay;
+  $('fDynamicDelay').value = s.dynamicDelay;
+  const acts = WM.actionTypes(s);
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
-  $('fEnabled').checked = !!src.enabled;
-  $('fGroup').value = src.groupId || '';
+  $('fEnabled').checked = s.enabled;
+  $('fGroup').value = s.groupId;
   hideTestResult();
   updateModeUI();
 }
@@ -825,19 +827,7 @@ async function saveMonitor() {
     monitor = (await WM.getMonitor(editingId)) || {};
     Object.assign(monitor, data);
   } else {
-    monitor = Object.assign(
-      {
-        id: WM.newMonitorId(),
-        content: null,
-        contentHash: null,
-        lastScanned: null,
-        lastUpdated: null,
-        lastError: null,
-        updated: false,
-        createdAt: Date.now(),
-      },
-      data,
-    );
+    monitor = WM.newMonitor(data);
   }
 
   const list = monitors.some((m) => m.id === monitor.id)
@@ -1150,33 +1140,7 @@ function onImportFile(e) {
 
 function sanitizeMonitor(raw) {
   if (!raw || typeof raw !== 'object') { return null; }
-  const m = {
-    id: typeof raw.id === 'string' && raw.id ? raw.id : WM.newMonitorId(),
-    name: String(raw.name || ''),
-    url: String(raw.url || ''),
-    mode: raw.mode === 'dynamic' ? 'dynamic' : 'static',
-    selectorMode: raw.selectorMode === 'all' ? 'all' : 'first',
-    selectorType: raw.selectorType === 'xpath' ? 'xpath' : 'css',
-    selector: String(raw.selector || ''),
-    interval: Math.max(30, parseInt(raw.interval, 10) || 86400),
-    intervalRandomDelay: Math.max(0, parseInt(raw.intervalRandomDelay, 10) || 0),
-    dynamicDelay: Math.max(0, parseInt(raw.dynamicDelay, 10) || 0),
-    actions: Array.isArray(raw.actions)
-      ? raw.actions
-          .map((a) => (a && a.type) || a)
-          .filter((x) => x === 'mark' || x === 'log')
-          .map((type) => ({type}))
-      : [],
-    enabled: raw.enabled !== false,
-    groupId: String(raw.groupId || ''),
-    content: raw.content,
-    contentHash: raw.contentHash,
-    lastScanned: raw.lastScanned,
-    lastUpdated: raw.lastUpdated,
-    lastError: raw.lastError,
-    updated: !!raw.updated,
-    createdAt: Number(raw.createdAt) || Date.now(),
-  };
+  const m = WM.newMonitor(raw);
   if (!m.name || !m.url || !m.selector) { return null; }
   if (!/^https?:\/\//i.test(m.url)) { return null; }
   return m;
