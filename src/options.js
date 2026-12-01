@@ -166,8 +166,8 @@ function populateGroupFilter() {
     sel.appendChild(opt);
   };
   addOpt('', t('filterAllGroups'));
-  for (const {group: g, depth} of flattenGroups()) {
-    addOpt(g.id, '　'.repeat(depth) + (g.name || '(unnamed)'));
+  for (const {group: g} of flattenGroups()) {
+    addOpt(g.id, groupPath(g));
   }
   addOpt(UNGROUPED_FILTER, t('noGroup'));
   sel.value = sel.querySelector(`option[value="${CSS.escape(prev)}"]`) ? prev : '';
@@ -288,18 +288,16 @@ function descendantGroupIds(rootId) {
   return ids;
 }
 
-function groupDepth(g) {
-  let d = 0;
-  const seen = new Set([g.id]);
+function groupPath(g) {
+  const names = [];
+  const seen = new Set();
   let cur = g;
-  while (cur.parentId) {
-    const p = groups.find((x) => x.id === cur.parentId);
-    if (!p || seen.has(p.id)) { break; }
-    seen.add(p.id);
-    d++;
-    cur = p;
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    names.unshift(cur.name || '(unnamed)');
+    cur = groups.find((x) => x.id === cur.parentId);
   }
-  return d;
+  return names.join(' / ');
 }
 
 function sortedGroups() {
@@ -585,7 +583,7 @@ function populateGroupParentSelect(currentParentId) {
   const excluded = gid ? descendantGroupIds(gid) : new Set();
   for (const g of sortedGroups()) {
     if (excluded.has(g.id)) { continue; }
-    addOpt(g.id, '　'.repeat(groupDepth(g)) + (g.name || '(unnamed)'));
+    addOpt(g.id, groupPath(g));
   }
   sel.value = currentParentId;
 }
@@ -794,8 +792,8 @@ function populateMonitorGroupSelect(currentId) {
     opt.textContent = text;
     sel.appendChild(opt);
   };
-  for (const {group: g, depth} of flattenGroups()) {
-    addOpt(g.id, '　'.repeat(depth) + (g.name || '(unnamed)'));
+  for (const {group: g} of flattenGroups()) {
+    addOpt(g.id, groupPath(g));
   }
   addOpt('', t('noGroup'));
   sel.value = currentId || '';
