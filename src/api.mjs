@@ -152,7 +152,7 @@ async function setLogs(logs) {
 
 async function addLog(entry) {
   const logs = await getLogs();
-  logs.unshift(entry);
+  logs.unshift(newLog(entry));
   await setLogs(logs);
 }
 
@@ -330,6 +330,46 @@ function isMonitorStorageKey(key) {
   return key === IDX_KEY || key === SETTINGS_KEY || key.startsWith(MON_PREFIX);
 }
 
+/**
+ * Single source of truth for group records: builds a complete, normalized
+ * group from a partial preset. `rateWindow`/`rateLimit` are kept only when
+ * both are positive integers.
+ */
+function newGroup(preset) {
+  const p = preset && typeof preset === 'object' ? preset : {};
+  const g = {
+    id: typeof p.id === 'string' && p.id ? p.id : uid(),
+    name: String(p.name || ''),
+    parentId: String(p.parentId || ''),
+    order: Number.isFinite(Number(p.order)) ? Number(p.order) : null,
+    createdAt: Number(p.createdAt) || Date.now(),
+  };
+  const rateWindow = Math.floor(Number(p.rateWindow));
+  const rateLimit = Math.floor(Number(p.rateLimit));
+  if (rateWindow > 0 && rateLimit > 0) {
+    g.rateWindow = rateWindow;
+    g.rateLimit = rateLimit;
+  }
+  return g;
+}
+
+/**
+ * Single source of truth for log entries: builds a complete, normalized log
+ * record from a partial preset.
+ */
+function newLog(preset) {
+  const p = preset && typeof preset === 'object' ? preset : {};
+  return {
+    time: Number(p.time) || Date.now(),
+    monitorId: String(p.monitorId || ''),
+    name: String(p.name || ''),
+    url: String(p.url || ''),
+    mode: p.mode === 'dynamic' || p.mode === 'static' ? p.mode : '',
+    content: String(p.content || ''),
+    prev: String(p.prev || ''),
+  };
+}
+
 function newMonitorId() {
   return uid();
 }
@@ -430,6 +470,8 @@ export {
   uid,
   newMonitorId,
   newMonitor,
+  newGroup,
+  newLog,
   cyrb53,
   normalizeText,
   snip,

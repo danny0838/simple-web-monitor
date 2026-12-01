@@ -671,10 +671,12 @@ async function saveGroup() {
     showGroupError(t('gRatePairError'));
     return;
   }
-  const rate = {rateWindow: rateWindowNum || undefined, rateLimit: rateLimitNum || undefined};
-  const group = existing
-    ? Object.assign({}, existing, {name, parentId, ...rate})
-    : {id: WM.uid(), name, parentId, ...rate, createdAt: Date.now()};
+  const group = WM.newGroup(Object.assign({}, existing, {
+    name,
+    parentId,
+    rateWindow: rateWindowNum,
+    rateLimit: rateLimitNum,
+  }));
   await WM.putGroup(group);
   closeDialog();
   await reload();
@@ -1090,18 +1092,8 @@ function onImportLogsFile(e) {
 }
 
 function sanitizeLog(raw) {
-  if (!raw || typeof raw !== 'object') { return null; }
-  const e = {
-    time: Number(raw.time) || 0,
-    monitorId: String(raw.monitorId || ''),
-    name: String(raw.name || ''),
-    url: String(raw.url || ''),
-    mode: raw.mode === 'dynamic' || raw.mode === 'static' ? raw.mode : '',
-    content: String(raw.content || ''),
-    prev: String(raw.prev || ''),
-  };
-  if (!e.time) { return null; }
-  return e;
+  if (!raw || typeof raw !== 'object' || !Number(raw.time)) { return null; }
+  return WM.newLog(raw);
 }
 
 function logKey(e) {
@@ -1183,19 +1175,7 @@ function sanitizeMonitor(raw) {
 
 function sanitizeGroup(raw) {
   if (!raw || typeof raw !== 'object') { return null; }
-  const g = {
-    id: typeof raw.id === 'string' && raw.id ? raw.id : WM.uid(),
-    name: String(raw.name || ''),
-    parentId: String(raw.parentId || ''),
-    order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : null,
-    createdAt: Number(raw.createdAt) || Date.now(),
-  };
-  const rateWindowNum = Math.floor(Number(raw.rateWindow));
-  const rateLimitNum = Math.floor(Number(raw.rateLimit));
-  if (rateWindowNum > 0 && rateLimitNum > 0) {
-    g.rateWindow = rateWindowNum;
-    g.rateLimit = rateLimitNum;
-  }
+  const g = WM.newGroup(raw);
   if (!g.name) { return null; }
   return g;
 }
