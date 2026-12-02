@@ -245,20 +245,38 @@ async function ensureLoaderWindow() {
   return win.id;
 }
 
-async function waitForReady(tabId, deadline) {
-  while (Date.now() < deadline) {
-    try {
-      const r = await WM.api.scripting.executeScript({
-        target: {tabId},
-        func: () => document.readyState,
-      });
-      if (r && r[0] && r[0].result === 'complete') { return true; }
-    } catch {
-      // page may still be navigating; keep polling
-    }
-    await WM.sleep(500);
-  }
-  return false;
+/**
+ * Wait until the tab finishes loading (tabs.onUpdated status 'complete').
+ * Rejects when the tab is closed (tabs.onRemoved) or the timeout elapses.
+ */
+function waitForReady(tabId, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (fn, arg) => {
+      if (settled) { return; }
+      settled = true;
+      clearTimeout(timer);
+      WM.api.tabs.onUpdated.removeListener(onUpdated);
+      WM.api.tabs.onRemoved.removeListener(onRemoved);
+      fn(arg);
+    };
+    const onUpdated = (id, changeInfo) => {
+      if (id === tabId && changeInfo.status === 'complete') { finish(resolve); }
+    };
+    const onRemoved = (id) => {
+      if (id === tabId) { finish(reject, new Error('tab closed during load')); }
+    };
+    WM.api.tabs.onUpdated.addListener(onUpdated);
+    WM.api.tabs.onRemoved.addListener(onRemoved);
+    const timer = setTimeout(
+      () => finish(reject, new Error('page load timed out')),
+      timeoutMs,
+    );
+    // The page may have finished loading before the listeners attached.
+    WM.api.tabs.get(tabId).then((tab) => {
+      if (tab && tab.status === 'complete') { finish(resolve); }
+    }).catch(() => finish(reject, new Error('tab closed during load')));
+  });
 }
 
 /** dynamicDelay + element read polling on an already-loaded tab. */
@@ -298,7 +316,7 @@ async function dynamicRead(monitor) {
     : {url: monitor.url, active: false, pinned: true};
   const tab = await WM.api.tabs.create(createArgs);
   try {
-    await waitForReady(tab.id, Date.now() + LOAD_TIMEOUT_MS);
+    await waitForReady(tab.id, LOAD_TIMEOUT_MS);
     return await readTab(tab.id, monitor);
   } finally {
     try {
