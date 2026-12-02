@@ -32,6 +32,7 @@
   },
   "permissions": ["alarms", "storage", "scripting", "contextMenus", "offscreen"],
   "host_permissions": ["<all_urls>"],
+  "incognito": "not_allowed",
   "browser_specific_settings": {
     "gecko": {
       "id": "{dc7e796f-84df-4e7b-8d72-4113e447826c}",
