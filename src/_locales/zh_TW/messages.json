@@ -84,13 +84,13 @@
     "message": "靜態（抓取 HTML）"
   },
   "modeDynamic": {
-    "message": "動態（暫時分頁）"
+    "message": "動態"
   },
   "modeStaticHint": {
     "message": "在背景抓取頁面 HTML。不需開分頁、速度快，但無法執行 JavaScript（SPA 或需登入的頁面可能無法取得內容）。"
   },
   "modeDynamicHint": {
-    "message": "開啟一個暫時的釘選分頁，等待頁面載入後讀取元素，再關閉分頁。"
+    "message": "在設定中指定的載入器載入頁面（可執行 JavaScript），再讀取元素。"
   },
   "fSelectorMode": {
     "message": "選取模式"
@@ -283,6 +283,15 @@
   },
   "logsEmpty": {
     "message": "尚無變更紀錄。"
+  },
+  "dynamicLoader": {
+    "message": "動態頁面載入方式"
+  },
+  "loaderPinnedTab": {
+    "message": "釘選分頁"
+  },
+  "loaderSeparateWindow": {
+    "message": "獨立載入視窗"
   },
   "exportSettings": {
     "message": "匯出設定"

@@ -84,13 +84,13 @@
     "message": "Static (fetch HTML)"
   },
   "modeDynamic": {
-    "message": "Dynamic (temporary tab)"
+    "message": "Dynamic"
   },
   "modeStaticHint": {
     "message": "Fetches the page HTML in the background. Fast, but cannot run JavaScript (SPAs or login-required pages may not work)."
   },
   "modeDynamicHint": {
-    "message": "Opens a temporary pinned tab, waits for the page, reads the element, then closes the tab."
+    "message": "Loads the page in the configured loader (see Settings) so JavaScript runs, then reads the element."
   },
   "fSelectorMode": {
     "message": "Selector mode"
@@ -283,6 +283,15 @@
   },
   "logsEmpty": {
     "message": "No log entries yet."
+  },
+  "dynamicLoader": {
+    "message": "Dynamic page loading"
+  },
+  "loaderPinnedTab": {
+    "message": "Pinned tab"
+  },
+  "loaderSeparateWindow": {
+    "message": "Separate loader window"
   },
   "exportSettings": {
     "message": "Export settings"

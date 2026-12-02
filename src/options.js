@@ -36,6 +36,8 @@ async function init() {
   WM.i18n.applyI18n();
   bindEvents();
   populateSortSelect();
+  const settings = await WM.getSettings();
+  $('dynamicLoader').value = settings.dynamicLoader === 'window' ? 'window' : 'tab';
   await reload();
   WM.api.storage.onChanged.addListener(onStorageChanged);
   await consumePendingPick();
@@ -68,6 +70,10 @@ function bindEvents() {
   $('clearLogsBtn').addEventListener('click', clearLogs);
   $('logFilter').addEventListener('change', renderLogs);
 
+  $('dynamicLoader').addEventListener('change', async (e) => {
+    const s = await WM.getSettings();
+    await WM.saveSettings(Object.assign({}, s, {dynamicLoader: e.target.value}));
+  });
   $('exportBtn').addEventListener('click', exportSettings);
   $('importBtn').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', onImportFile);

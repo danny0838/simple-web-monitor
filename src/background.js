@@ -187,6 +187,72 @@ async function parseHtmlOffscreen(html, selector, selectorMode) {
   return r;
 }
 
+// ---------------------------------------------------------------------------
+// Dynamic loader
+// ---------------------------------------------------------------------------
+
+const LOADER_WINDOW_KEY = 'wm.loaderWindow';
+let loaderWindowId = null;
+let loaderWindowLoaded = false;
+
+async function getLoaderWindowId() {
+  if (!loaderWindowLoaded) {
+    loaderWindowLoaded = true;
+    try {
+      const r = await WM.api.storage.session.get(LOADER_WINDOW_KEY);
+      loaderWindowId = typeof r[LOADER_WINDOW_KEY] === 'number' ? r[LOADER_WINDOW_KEY] : null;
+    } catch {
+      loaderWindowId = null;
+    }
+  }
+  return loaderWindowId;
+}
+
+async function setLoaderWindowId(id) {
+  loaderWindowId = id;
+  loaderWindowLoaded = true;
+  try {
+    if (id == null) {
+      await WM.api.storage.session.remove(LOADER_WINDOW_KEY);
+    } else {
+      await WM.api.storage.session.set({[LOADER_WINDOW_KEY]: id});
+    }
+  } catch {
+    // session storage unavailable; in-memory id still works this run
+  }
+}
+
+/**
+ * The dedicated loader window persists across checks: it hosts a placeholder
+ * page and each check opens a temporary tab inside it. Created minimized and
+ * kept that way; if the user closed it, a fresh one is created.
+ */
+async function ensureLoaderWindow() {
+  const id = await getLoaderWindowId();
+  if (id != null) {
+    try {
+      await WM.api.windows.get(id);
+      return id;
+    } catch {
+      await setLoaderWindowId(null);
+    }
+  }
+  const win = await WM.api.windows.create({
+    url: WM.api.runtime.getURL('loader.html'),
+    type: 'popup',
+    width: 900,
+    height: 700,
+    focused: false,
+  });
+  try {
+    await WM.api.windows.update(win.id, {state: 'minimized'});
+  } catch {
+    // minimizing is best-effort
+  }
+  await setLoaderWindowId(win.id);
+  return win.id;
+}
+
 async function waitForReady(tabId, deadline) {
   while (Date.now() < deadline) {
     try {
@@ -203,36 +269,45 @@ async function waitForReady(tabId, deadline) {
   return false;
 }
 
+/** dynamicDelay + element read polling on an already-loaded tab. */
+async function readTab(tabId, monitor) {
+  const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
+  if (delay > 0) { await WM.sleep(delay); }
+
+  const readDeadline = Date.now() + READ_RETRY_MS;
+  let lastResult;
+  for (;;) {
+    try {
+      const r = await WM.api.scripting.executeScript({
+        target: {tabId},
+        func: extractElementInPage,
+        args: [monitor.selector, monitor.selectorMode],
+      });
+      lastResult = r && r[0] ? r[0].result : null;
+      if (lastResult && lastResult.found) {
+        return {found: true, text: lastResult.text};
+      }
+    } catch (e) {
+      lastResult = {found: false, error: String((e && e.message) || e)};
+    }
+    if (Date.now() >= readDeadline) { break; }
+    await WM.sleep(READ_POLL_MS);
+  }
+  return {
+    found: false,
+    error: (lastResult && lastResult.error) || 'element not found',
+  };
+}
+
 async function dynamicRead(monitor) {
-  const tab = await WM.api.tabs.create({url: monitor.url, active: false, pinned: true});
+  const settings = await WM.getSettings();
+  const createArgs = settings.dynamicLoader === 'window'
+    ? {windowId: await ensureLoaderWindow(), url: monitor.url}
+    : {url: monitor.url, active: false, pinned: true};
+  const tab = await WM.api.tabs.create(createArgs);
   try {
     await waitForReady(tab.id, Date.now() + LOAD_TIMEOUT_MS);
-    const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
-    if (delay > 0) { await WM.sleep(delay); }
-
-    const readDeadline = Date.now() + READ_RETRY_MS;
-    let lastResult = null;
-    for (;;) {
-      try {
-        const r = await WM.api.scripting.executeScript({
-          target: {tabId: tab.id},
-          func: extractElementInPage,
-          args: [monitor.selector, monitor.selectorMode],
-        });
-        lastResult = r && r[0] ? r[0].result : null;
-        if (lastResult && lastResult.found) {
-          return {found: true, text: lastResult.text};
-        }
-      } catch (e) {
-        lastResult = {found: false, error: String((e && e.message) || e)};
-      }
-      if (Date.now() >= readDeadline) { break; }
-      await WM.sleep(READ_POLL_MS);
-    }
-    return {
-      found: false,
-      error: (lastResult && lastResult.error) || 'element not found',
-    };
+    return await readTab(tab.id, monitor);
   } finally {
     try {
       await WM.api.tabs.remove(tab.id);
