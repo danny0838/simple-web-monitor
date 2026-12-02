@@ -51,7 +51,7 @@
     "message": "Add monitor"
   },
   "editMonitor": {
-    "message": "Edit monitor"
+    "message": "Edit"
   },
   "applySettings": {
     "message": "Apply settings"
@@ -180,7 +180,7 @@
     "message": "Add group"
   },
   "editGroup": {
-    "message": "Edit group"
+    "message": "Edit"
   },
   "groupsEmpty": {
     "message": "No groups yet."

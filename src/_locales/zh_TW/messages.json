@@ -51,7 +51,7 @@
     "message": "新增監控"
   },
   "editMonitor": {
-    "message": "編輯監控"
+    "message": "編輯"
   },
   "applySettings": {
     "message": "套用設定"
@@ -180,7 +180,7 @@
     "message": "新增群組"
   },
   "editGroup": {
-    "message": "編輯群組"
+    "message": "編輯"
   },
   "groupsEmpty": {
     "message": "尚無群組。"
