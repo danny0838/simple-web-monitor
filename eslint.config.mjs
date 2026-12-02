@@ -23,6 +23,7 @@ export default [
   {
     ignores: [
       "src/lib/**",
+      "src/tests/lib/**",
     ],
   },
   {
@@ -73,6 +74,40 @@ export default [
     ],
     languageOptions: {
       globals: globals.node,
+    },
+  },
+  {
+    files: [
+      "test/**",
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+  },
+  {
+    files: [
+      "test/**/*.test.mjs",
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.mocha,
+      },
+    },
+  },
+  {
+    files: [
+      "src/tests/**",
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.mocha,
+        $: 'readonly',
+      },
     },
   },
 ];

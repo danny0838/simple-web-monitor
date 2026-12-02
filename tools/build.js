@@ -15,7 +15,7 @@ const PACKAGES = {firefox: 'xpi', chromium: 'zip'};
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
 const MANIFEST_PATH = path.join(SRC_DIR, 'manifest.json');
 // content/<name>/ holds rollup inputs; only the generated content/<name>.js ships.
-const PACK_EXCLUDE = /^content\/[^/]+\//;
+const PACK_EXCLUDE = /^(?:content\/[^/]+\/|tests\/)/;
 
 /** Write package.json's version into src/manifest.json, keeping its formatting. */
 function syncManifestVersion() {
