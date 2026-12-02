@@ -239,16 +239,8 @@ async function ensureLoaderWindow() {
   }
   const win = await WM.api.windows.create({
     url: WM.api.runtime.getURL('loader.html'),
-    type: 'popup',
-    width: 900,
-    height: 700,
-    focused: false,
+    state: 'minimized',
   });
-  try {
-    await WM.api.windows.update(win.id, {state: 'minimized'});
-  } catch {
-    // minimizing is best-effort
-  }
   await setLoaderWindowId(win.id);
   return win.id;
 }
@@ -302,7 +294,7 @@ async function readTab(tabId, monitor) {
 async function dynamicRead(monitor) {
   const settings = await WM.getSettings();
   const createArgs = settings.dynamicLoader === 'window'
-    ? {windowId: await ensureLoaderWindow(), url: monitor.url}
+    ? {windowId: await ensureLoaderWindow(), url: monitor.url, active: false}
     : {url: monitor.url, active: false, pinned: true};
   const tab = await WM.api.tabs.create(createArgs);
   try {
