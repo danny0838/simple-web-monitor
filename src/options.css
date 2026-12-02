@@ -154,8 +154,6 @@ main {
   letter-spacing: 0.03em;
 }
 
-.badge.mode-dynamic { background: #fef3c7; color: #92400e; }
-
 .m-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .m-content {

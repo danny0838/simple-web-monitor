@@ -218,8 +218,7 @@ function renderMonitor(m) {
   name.textContent = m.name || '(unnamed)';
   if (m.updated) { name.title = t('updatedTitle'); }
 
-  const modeBadge = el('span', 'badge mode-' + m.mode, m.mode);
-  left.append(cb, name, modeBadge);
+  left.append(cb, name);
   if (m.groupId) {
     const g = groups.find((x) => x.id === m.groupId);
     if (g) { left.appendChild(el('span', 'badge', g.name)); }
@@ -1017,7 +1016,6 @@ function renderLogs() {
     }
     nameEl.textContent = entry.name || entry.monitorId || '';
     head.appendChild(nameEl);
-    if (entry.mode) { head.appendChild(el('span', 'badge mode-' + entry.mode, entry.mode)); }
     const delBtn = el('button', 'btn small danger', t('delete'));
     delBtn.type = 'button';
     delBtn.addEventListener('click', async () => {
