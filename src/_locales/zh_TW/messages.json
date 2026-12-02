@@ -293,6 +293,12 @@
   "loaderSeparateWindow": {
     "message": "獨立載入視窗"
   },
+  "contentLength": {
+    "message": "儲存內容長度（UTF-16 字元）"
+  },
+  "prevLength": {
+    "message": "前次內容長度（UTF-16 字元）"
+  },
   "exportSettings": {
     "message": "匯出設定"
   },

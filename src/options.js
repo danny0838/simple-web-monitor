@@ -38,6 +38,8 @@ async function init() {
   populateSortSelect();
   const settings = await WM.getSettings();
   $('dynamicLoader').value = settings.dynamicLoader === 'window' ? 'window' : 'tab';
+  $('contentLength').value = WM.snipLength(settings);
+  $('prevLength').value = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
   await reload();
   WM.api.storage.onChanged.addListener(onStorageChanged);
   await consumePendingPick();
@@ -74,6 +76,14 @@ function bindEvents() {
     const s = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, s, {dynamicLoader: e.target.value}));
   });
+  for (const key of ['contentLength', 'prevLength']) {
+    $(key).addEventListener('change', async (e) => {
+      const n = parseInt(e.target.value, 10);
+      if (!(n > 0)) { return; }
+      const s = await WM.getSettings();
+      await WM.saveSettings(Object.assign({}, s, {[key]: n}));
+    });
+  }
   $('exportBtn').addEventListener('click', exportSettings);
   $('importBtn').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', onImportFile);

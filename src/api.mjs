@@ -11,6 +11,7 @@ const SETTINGS_KEY = 'wm.settings';
 const LOGS_KEY = 'wm.logs';
 const LOG_CAP = 2000;
 const CONTENT_SNIPPET = 500;
+const PREV_SNIPPET = 200;
 
 // ---- monitor store ------------------------------------------------------
 async function getIndex() {
@@ -282,6 +283,12 @@ function snip(s, max = CONTENT_SNIPPET) {
   return t.length > max ? t.slice(0, max) + '…' : t;
 }
 
+/** Stored-content snippet length from settings, falling back to the default. */
+function snipLength(settings, key = 'contentLength', fallback = CONTENT_SNIPPET) {
+  const n = Math.floor(Number(settings && settings[key]));
+  return n > 0 ? n : fallback;
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -451,6 +458,7 @@ export {
   LOGS_KEY,
   LOG_CAP,
   CONTENT_SNIPPET,
+  PREV_SNIPPET,
   getIndex,
   getAllMonitors,
   getMonitor,
@@ -486,6 +494,7 @@ export {
   cyrb53,
   normalizeText,
   snip,
+  snipLength,
   sleep,
   escapeHtml,
   actionTypes,

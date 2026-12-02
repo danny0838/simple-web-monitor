@@ -66,6 +66,14 @@ main {
 .tab:hover { color: #1f2937; }
 .tab.active { color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 600; }
 
+#contentLength, #prevLength {
+  width: 90px;
+  padding: 5px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+}
+
 #groupFilter, #sortMonitors, #logFilter, #dynamicLoader {
   max-width: 200px;
   padding: 5px 8px;
@@ -332,6 +340,9 @@ main {
 }
 
 .settings-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid #e5e7eb;

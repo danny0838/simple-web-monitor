@@ -293,6 +293,12 @@
   "loaderSeparateWindow": {
     "message": "Separate loader window"
   },
+  "contentLength": {
+    "message": "Stored content length (UTF-16 chars)"
+  },
+  "prevLength": {
+    "message": "Previous content length (UTF-16 chars)"
+  },
   "exportSettings": {
     "message": "Export settings"
   },

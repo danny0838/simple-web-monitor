@@ -215,12 +215,22 @@
         </span>
         <button id="resetBtn" class="btn danger" type="button">__MSG_resetAll__</button>
       </div>
-      <div class="settings-row settings-options">
-        <label for="dynamicLoader">__MSG_dynamicLoader__</label>
-        <select id="dynamicLoader">
-          <option value="tab">__MSG_loaderPinnedTab__</option>
-          <option value="window">__MSG_loaderSeparateWindow__</option>
-        </select>
+      <div class="settings-options">
+        <div class="settings-row">
+          <label for="dynamicLoader">__MSG_dynamicLoader__</label>
+          <select id="dynamicLoader">
+            <option value="tab">__MSG_loaderPinnedTab__</option>
+            <option value="window">__MSG_loaderSeparateWindow__</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <label for="contentLength">__MSG_contentLength__</label>
+          <input type="number" id="contentLength" min="10" max="100000" step="10">
+        </div>
+        <div class="settings-row">
+          <label for="prevLength">__MSG_prevLength__</label>
+          <input type="number" id="prevLength" min="10" max="100000" step="10">
+        </div>
       </div>
       <p id="ioMsg" class="muted"></p>
     </section>

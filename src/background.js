@@ -374,9 +374,12 @@ async function runCheck(monitor) {
   const changed = !isFirst && hash !== monitor.contentHash;
   const prevContent = monitor.content || '';
 
+  const settings = await WM.getSettings();
+  const max = WM.snipLength(settings);
+  const prevMax = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
   monitor.lastScanned = scannedAt;
   monitor.lastError = null;
-  monitor.content = WM.snip(text);
+  monitor.content = WM.snip(text, max);
   monitor.contentHash = hash;
 
   if (isFirst) {
@@ -392,8 +395,8 @@ async function runCheck(monitor) {
         name: monitor.name,
         url: monitor.url,
         mode: monitor.mode,
-        content: WM.snip(text),
-        prev: WM.snip(prevContent, 200),
+        content: WM.snip(text, max),
+        prev: WM.snip(prevContent, prevMax),
       });
     }
   }
@@ -520,7 +523,7 @@ async function handleTest(monitor) {
     return {
       ok: true,
       found: true,
-      preview: WM.snip(text, 500),
+      preview: WM.snip(text, WM.snipLength(await WM.getSettings())),
       hash,
       changed,
     };
