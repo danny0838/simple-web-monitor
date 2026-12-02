@@ -43,7 +43,6 @@ export default [
       ...stylisticCustomized.rules,
       "@stylistic/arrow-parens": "off",
       "@stylistic/brace-style": "off",
-      "@stylistic/indent": "off",
       "@stylistic/indent-binary-ops": "off",
       "@stylistic/list-style": ["error", {overrides: {"{}": {singleLine: {spacing: "never"}}}}],
       "@stylistic/max-statements-per-line": "off",
