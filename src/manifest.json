@@ -34,7 +34,7 @@
   "host_permissions": ["<all_urls>"],
   "browser_specific_settings": {
     "gecko": {
-      "id": "{f47ac10b-58cc-4372-a567-0e02b2c3d479}",
+      "id": "{dc7e796f-84df-4e7b-8d72-4113e447826c}",
       "strict_min_version": "121.0"
     }
   }
