@@ -2,7 +2,7 @@
 - Simple Web Monitor is an open-source browser extension that monitors updates for configured web pages.
 
 ## Structure
-- Node package (`"type": "module"`); extension source in `src/` (loadable directly once content bundles exist), 3rd libraries in `src/lib/`, build tools in `tools/*.js`; `dist/` (gitignored) holds only packaged `.xpi`/`.zip`.
+- Node package (`"type": "module"`); extension source in `src/` (loadable directly once content bundles exist), 3rd libraries in `src/lib/`, unit tests in `src/tests/` (mocha/chai/sinon bundles in `src/tests/lib/`, excluded from packages) + `test/` (selenium runner at repo root), build tools in `tools/*.js`; `dist/` (gitignored) holds only packaged `.xpi`/`.zip`.
 - Cross-browser Manifest V3: single shared `src/manifest.json` — `background` declares both `page` (Firefox event page via `background.html`) and `service_worker` + `type: module` (Chromium); each browser ignores the other's keys. `minimum_chrome_version: 148`, gecko `strict_min_version: 121.0`.
 - Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.api = browser`, `WM.i18n = {t, applyI18n, fmtTime}`, `WM.extractFromDocument`). Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
 - i18n via `_locales/{en,zh_TW}`; UI strings use `__MSG_*__` placeholders in HTML text/attributes, applied by `WM.i18n.applyI18n`.
@@ -11,10 +11,10 @@
 - `npm run build` — `tools/build.js` writes the `package.json` version into `src/manifest.json`, bundles every `src/content/<name>/index.js` via rollup into `src/content/<name>.js` (iife, gitignored) and `node --check`s every JS/MJS file in `src/`.
 - `npm run pack` — `node tools/build.js --pack`; after bundling, `src/` is zipped into both `dist/web-monitor-firefox.xpi` and `dist/web-monitor-chromium.zip` via `@zip.js/zip.js`, skipping the `content/<name>/` bundle sources. `node tools/build.js --help` shows usage.
 - `npm run icons` — `tools/icons.js` regenerates `src/icons/*.png`.
-- `npm run lint` — ESLint flat config (`eslint.config.mjs`); `npm run check` = lint + build + pack.
+- `npm run lint` — ESLint flat config (`eslint.config.mjs`); `npm test` — `test/browser-runner.js` drives a real browser via selenium-webdriver: loads `src/` unpacked, runs the mocha suite in `src/tests/test.html` (tests in `src/tests/*.test.mjs`) and mirrors results into a node-side mocha run (`-b firefox|chromium`, `-e exe-path`, `--headed`, `--incognito`, `--keep`, `-g grep`, `-v`); headless is the default; `npm run check` = lint + test + build + pack.
 
 ## Data model
-- `storage.sync`: `wm.index` (id array) + `wm.m.<id>` (monitor record) + `wm.gindex` (group id array) + `wm.g.<id>` (group record) + `wm.settings`. Per-monitor/group keys stay under the 8 KB sync per-item quota.
+- `storage.sync`: `wm.index` (id array) + `wm.m.<id>` (monitor record) + `wm.gindex` (group id array) + `wm.g.<id>` (group record) + `wm.settings` (known keys: `dynamicLoader`, `popupAutoClearUpdated`, `contentLength`, `prevLength`). Per-monitor/group keys stay under the 8 KB sync per-item quota.
 - `storage.local`: `wm.logs` (change log, cap 2000).
 - `storage.session`: `wm.pendingPick` — element picked via the picker, consumed by the options page (60 s TTL); `wm.loaderWindow` — id of the dedicated dynamic-loader window.
 - Monitor record: `{id,name,url,mode:'static'|'dynamic',selectorMode:'first'|'all',selector,interval(sec,min30),intervalRandomDelay,dynamicDelay,actions:[{type:'mark'|'log'}],enabled,groupId,content,contentHash,lastScanned,lastUpdated,lastError,updated,createdAt}` — `content`/`contentHash`/`lastScanned`/`lastUpdated`/`lastError` are `null` until a check provides them (`content: ''` is a real baseline: the element existed but had no text). `selector` encodes its type by prefix: `xpath:` → XPath, `css:` or no recognized prefix → CSS (`WM.parseSelector` resolves this).
@@ -35,7 +35,7 @@
 ## Conventions
 - ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`, `offscreen.js`); imported modules use `.mjs` (`api.mjs`, `content/<name>/*.mjs`). Each `src/content/<name>/` folder with an `index.js` is a bundle unit — rollup emits the gitignored `src/content/<name>.js`, which is what gets injected and shipped.
 - Injected functions passed to `scripting.executeScript({func})` must be fully self-contained.
-- ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` is ignored; `src/**` gets browser globals (incl. `browser`), `tools/**` gets node globals. Rare cross-file globals can be declared via `/* globals ... */` file-header comments.
+- ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` and `src/tests/lib/**` are ignored; `src/**` gets browser globals (incl. `browser`), `tools/**` gets node globals. Rare cross-file globals can be declared via `/* globals ... */` file-header comments.
 
 ## Coding rules
 - 禁止存取本專案根目錄以外的檔案。
