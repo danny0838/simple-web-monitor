@@ -407,11 +407,6 @@ function renderGroup(g, depth) {
 function groupActions(g) {
   const actions = el('div', 'm-actions');
 
-  const editBtn = el('button', 'btn small', t('editGroup'));
-  editBtn.type = 'button';
-  editBtn.addEventListener('click', () => openGroupEditor(g));
-  actions.appendChild(editBtn);
-
   const checkBtn = el('button', 'btn small', t('checkNow'));
   checkBtn.type = 'button';
   checkBtn.addEventListener('click', () => {
@@ -423,6 +418,11 @@ function groupActions(g) {
     }
   });
   actions.appendChild(checkBtn);
+
+  const editBtn = el('button', 'btn small', t('editGroup'));
+  editBtn.type = 'button';
+  editBtn.addEventListener('click', () => openGroupEditor(g));
+  actions.appendChild(editBtn);
 
   const delBtn = el('button', 'btn small danger', t('delete'));
   delBtn.type = 'button';
