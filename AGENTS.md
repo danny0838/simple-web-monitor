@@ -1,5 +1,5 @@
 ## Project Overview
-- WebMonitor is an open-source browser extension that monitors updates for configured web pages.
+- Simple Web Monitor is an open-source browser extension that monitors updates for configured web pages.
 
 ## Structure
 - Node package (`"type": "module"`); extension source in `src/` (loadable directly once content bundles exist), 3rd libraries in `src/lib/`, build tools in `tools/*.js`; `dist/` (gitignored) holds only packaged `.xpi`/`.zip`.

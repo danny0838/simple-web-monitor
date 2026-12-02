@@ -1,7 +1,8 @@
 {
-  "name": "web-monitor",
+  "name": "simple-web-monitor",
   "version": "0.1.0",
   "description": "Cross-browser extension that monitors web page elements for changes",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "icons": "node tools/icons.js",
