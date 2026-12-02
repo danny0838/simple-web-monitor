@@ -390,14 +390,12 @@ function renderGroup(g, depth) {
   head.append(left, groupActions(g));
   card.appendChild(head);
 
-  const parent = groups.find((x) => x.id === g.parentId);
   const ids = descendantGroupIds(g.id);
   const count = monitors.filter((m) => m.groupId && ids.has(m.groupId)).length;
   const meta = el('div', 'm-meta muted');
   const rate = WM.groupRateConfig(g);
   meta.textContent =
-    t('gParent') + ': ' + (parent ? parent.name : '—') +
-    ' · ' + t('groupContains', [String(count)]) +
+    t('groupContains', [String(count)]) +
     (rate ? ' · ' + t('groupRateInfo', [String(g.rateWindow), String(g.rateLimit)]) : '');
   card.appendChild(meta);
   return card;
