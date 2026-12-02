@@ -60,7 +60,7 @@ body {
 }
 
 .item:hover { border-color: #c7d2fe; }
-.item.updated { border-left: 3px solid #e11d48; }
+.item.updated { border-inline-start: 3px solid #e11d48; }
 
 .item-head {
   display: flex;
