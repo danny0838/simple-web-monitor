@@ -9,8 +9,9 @@ interval, and get notified via badge count, change log, or an "updated" marker.
 - **Two check modes**
   - *Static*: fetches the page HTML in the background and parses it — fast, no tab
     needed, but cannot run JavaScript (SPAs / login-required pages may not work).
-  - *Dynamic*: opens a temporary pinned tab, waits for the page plus a configurable
-    delay, reads the element, then closes the tab.
+  - *Dynamic*: loads the page in a real browser context so JavaScript runs —
+    either a temporary pinned tab per check, or a dedicated minimized window
+    (configurable in Settings) that hosts a temporary tab per check.
 - **Element picker**: click "Add monitor" in the popup or right-click a page and
   choose "WebMonitor: pick element", then click the element — the options editor
   opens prefilled with a unique CSS selector and XPath.
@@ -89,8 +90,9 @@ npm run check          # lint + build + pack
 
 - `storage.sync`: monitor records (`wm.m.<id>` + `wm.index`), group records
   (`wm.g.<id>` + `wm.gindex`), and `wm.settings`
-- `storage.local`: change logs (`wm.logs`, capped at 500 entries)
-- `storage.session`: pending element pick (`wm.pendingPick`, 60 s TTL)
+- `storage.local`: change logs (`wm.logs`, capped at 2000 entries)
+- `storage.session`: pending element pick (`wm.pendingPick`, 60 s TTL) and the
+  dynamic loader window id (`wm.loaderWindow`)
 
 ## Caveats
 
@@ -98,4 +100,5 @@ npm run check          # lint + build + pack
   further under load.
 - Static mode cannot execute JavaScript; pages requiring login/session may not
   return usable HTML — use Dynamic mode for those.
-- Dynamic mode briefly opens a pinned tab for each check.
+- Dynamic mode opens a temporary tab per check — a pinned tab, or a tab inside
+  the dedicated minimized loader window (Settings → Dynamic page loading).
