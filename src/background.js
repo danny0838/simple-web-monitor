@@ -1,8 +1,7 @@
 import * as WM from './api.mjs';
 
-const MIN_INTERVAL_SEC = 30;
-const TICK_ALARM = 'wm-tick';
-const TICK_PERIOD_MINUTES = 1; // 60 s (Firefox rounds alarm periods up to whole minutes)
+const TIMER_ALARM = 'wm-timer';
+const ALARM_MIN_DELAY_MS = 30000;
 const LOAD_TIMEOUT_MS = 90000;
 const READ_RETRY_MS = 15000;
 const READ_POLL_MS = 1000;
@@ -409,43 +408,112 @@ async function runCheck(monitor) {
 // Scheduling
 // ---------------------------------------------------------------------------
 
-/**
- * A single heartbeat alarm drives all scheduling: per-monitor timing is derived
- * from `lastScanned` in storage instead of individual alarms, so checks are
- * never lost when the event page / service worker is torn down.
- */
-async function ensureTickAlarm() {
-  // Only create when missing: calling create() again would reset the clock,
-  // and a frequently revived worker could postpone the tick forever.
-  const alarm = await WM.api.alarms.get(TICK_ALARM);
-  if (!alarm) {
-    await WM.api.alarms.create(TICK_ALARM, {periodInMinutes: TICK_PERIOD_MINUTES});
+let accessoryTimer = null;
+
+function clearAccessoryTimer() {
+  if (!accessoryTimer) { return; }
+  clearTimeout(accessoryTimer);
+  accessoryTimer = null;
+}
+
+function getNextScanTime(monitor) {
+  // treat a monitor with an invalid interval as not enabled
+  if (!monitor.enabled || !(monitor.interval > 0)) { return null; }
+  if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
+  return monitor.lastScanned + monitor.interval * 1000;
+}
+
+async function scheduleTimer(monitors, now = Date.now()) {
+  try {
+    let earliest = null;
+
+    if (!monitors) {
+      monitors = await WM.getAllMonitors();
+    } else {
+      // Take current valid scheduled time when not checking all monitors.
+      const prevSchedule = (await WM.api.alarms.get(TIMER_ALARM))?.scheduledTime;
+      if (prevSchedule > now) { earliest = prevSchedule; }
+    }
+
+    for (const m of monitors) {
+      const at = getNextScanTime(m);
+      // Already-due monitors (queued or running) carry a stale lastScanned;
+      // handleDueMonitors handles them and their completion re-arms via onChanged.
+      if (at == null || at <= now) { continue; }
+      if (earliest == null || at < earliest) { earliest = at; }
+    }
+
+    clearAccessoryTimer();
+    await WM.api.alarms.clear(TIMER_ALARM);
+    fireTimer.elapsed = false;
+
+    if (earliest == null) {
+      // All enabled monitors are due (scanning or queued), so there is no future
+      // due time to arm. Set up a watchdog alarm in case the worker gets killed
+      // during handling the due monitors.
+      if (monitors.some((m) => getNextScanTime(m) != null)) {
+        await WM.api.alarms.create(TIMER_ALARM, {when: Date.now() + ALARM_MIN_DELAY_MS});
+      }
+      return;
+    }
+
+    await WM.api.alarms.create(TIMER_ALARM, {when: earliest});
+    const delay = earliest - now;
+    // Below this delay browsers may clamp alarm firing. Set up accessoryTimer to
+    // cover the gap while the worker is alive. The alarm remains as a backstop.
+    if (delay < ALARM_MIN_DELAY_MS) {
+      accessoryTimer = setTimeout(fireTimer, Math.max(0, delay));
+    }
+  } catch (ex) {
+    console.error('[web-monitor] timer reschedule failed:', ex);
   }
 }
 
 /** Queue every enabled monitor whose next check time has passed, soonest first. */
-async function runDueScan() {
-  const monitors = await WM.getAllMonitors();
-  const now = Date.now();
-  const due = monitors.filter((m) => {
-    if (!m.enabled) { return false; }
-    const intervalMs = Math.max(MIN_INTERVAL_SEC, m.interval || 86400) * 1000;
-    return !m.lastScanned || m.lastScanned + intervalMs <= now;
-  });
-  due.sort((a, b) => (a.lastScanned || 0) - (b.lastScanned || 0));
-  for (const m of due) { enqueueCheck(m.id); }
+async function handleDueMonitors(monitors, now = Date.now()) {
+  try {
+    if (!monitors) { monitors = await WM.getAllMonitors(); }
+    const due = monitors.filter((m) => {
+      const at = getNextScanTime(m);
+      return at != null && at <= now;
+    });
+    due.sort((a, b) => (a.lastScanned || 0) - (b.lastScanned || 0));
+    for (const m of due) { enqueueCheck(m.id); }
+  } catch (ex) {
+    console.error('[web-monitor] due scan failed:', ex);
+  }
+}
+
+async function fireTimer() {
+  if (fireTimer.elapsed) { return; }
+  fireTimer.elapsed = true;
+  const now = new Date();
+  handleDueMonitors(null, now);
+  scheduleTimer(null, now);
 }
 
 WM.api.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== TICK_ALARM) { return; }
-  runDueScan().catch((e) => console.error('[web-monitor] due scan failed:', e));
+  if (alarm.name !== TIMER_ALARM) { return; }
+  fireTimer();
 });
 
 WM.api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') { return; }
   if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
-    // Reflect added / removed / reconfigured monitors without waiting a tick.
-    runDueScan().catch((e) => console.error('[web-monitor] due scan failed:', e));
+    // Re-schedule the timer for the new earliest due time for the added or
+    // reconfigured monitors.
+    // Ignore a removed monitor even if it's the source of the current schedule
+    // to prevent a large rechecking. The alarm will fire without due monitors
+    // and get properly rescheduled at last.
+    const monitors = Object.entries(changes).reduce((list, [key, {newValue}]) => {
+      if (key.startsWith(WM.MON_PREFIX) && newValue) {
+        list.push(newValue);
+      }
+      return list;
+    }, []);
+    const now = new Date();
+    handleDueMonitors(monitors, now);
+    scheduleTimer(monitors, now);
     updateBadge();
   }
 });
@@ -482,11 +550,9 @@ WM.api.runtime.onInstalled.addListener(() => {
   setupContextMenu().catch(() => {});
   updateBadge();
 });
-// Top-level init runs on every worker/event-page load, so the heartbeat and a
+// Top-level init runs on every worker/event-page load, so the timer and a
 // catch-up scan are re-established even after an unexpected teardown.
-ensureTickAlarm()
-  .then(runDueScan)
-  .catch((e) => console.error('[web-monitor] initial scheduling failed:', e));
+fireTimer();
 
 // ---------------------------------------------------------------------------
 // Messages
