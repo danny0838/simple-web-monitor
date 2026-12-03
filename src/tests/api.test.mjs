@@ -149,9 +149,7 @@ describe('api.mjs', function () {
       expect(api.newMonitor({selectorMode: 'bogus'}).selectorMode).to.equal('first');
     });
 
-    it('should clamp interval to minimum 30 and default 86400', function () {
-      expect(api.newMonitor({interval: 10}).interval).to.equal(30);
-      expect(api.newMonitor({interval: 60}).interval).to.equal(60);
+    it('should default interval to 86400', function () {
       expect(api.newMonitor({interval: 'abc'}).interval).to.equal(86400);
       expect(api.newMonitor({}).interval).to.equal(86400);
     });

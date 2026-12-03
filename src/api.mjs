@@ -332,7 +332,7 @@ function newMonitor(preset) {
     mode: p.mode === 'dynamic' ? 'dynamic' : 'static',
     selectorMode: p.selectorMode === 'all' ? 'all' : 'first',
     selector: String(p.selector || ''),
-    interval: Math.max(30, parseInt(p.interval, 10) || 86400),
+    interval: parseInt(p.interval, 10) || 86400,
     intervalRandomDelay: Math.max(0, parseInt(p.intervalRandomDelay, 10) || 0),
     dynamicDelay: Math.max(0, parseInt(p.dynamicDelay, 10) || 0),
     actions: normalizeMonitorActions(p.actions),

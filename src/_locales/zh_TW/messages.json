@@ -132,7 +132,7 @@
     "message": "動態監控延遲（秒）"
   },
   "intervalHint": {
-    "message": "最小 30 秒；瀏覽器忙碌時可能再延遲。"
+    "message": "瀏覽器忙碌時可能會延遲。"
   },
   "preset1d": {
     "message": "1 天"

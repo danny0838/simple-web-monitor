@@ -835,7 +835,7 @@ function collectForm() {
     throw new Error(t('fUrl'));
   }
   const interval = parseInt($('fInterval').value, 10);
-  if (!Number.isFinite(interval) || interval < 30) { throw new Error(t('fInterval')); }
+  if (!(interval > 0)) { throw new Error(t('fInterval')); }
   const randomDelay = Math.max(0, parseInt($('fIntervalRandom').value, 10) || 0);
   const dynamicDelay = Math.max(0, parseInt($('fDynamicDelay').value, 10) || 0);
 

@@ -132,7 +132,7 @@
     "message": "Dynamic delay (seconds)"
   },
   "intervalHint": {
-    "message": "Minimum 30 seconds. Browsers may delay alarms further when busy."
+    "message": "The firing may be delayed when busy."
   },
   "preset1d": {
     "message": "1 day"
