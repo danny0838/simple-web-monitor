@@ -106,18 +106,18 @@ describe('api.mjs', function () {
             selectorMode: 'first',
             selector: '',
             interval: 86400,
-            intervalRandomDelay: 0,
-            dynamicDelay: 0,
-            dynamicReadTimeout: 0,
+            intervalRandomDelay: undefined,
+            dynamicDelay: undefined,
+            dynamicReadTimeout: undefined,
             actions: [{type: 'mark'}],
             enabled: true,
-            groupId: '',
-            content: null,
-            contentHash: null,
-            lastScanned: null,
-            lastUpdated: null,
-            lastError: null,
-            updated: false,
+            groupId: undefined,
+            content: undefined,
+            contentHash: undefined,
+            lastScanned: undefined,
+            lastUpdated: undefined,
+            lastError: undefined,
+            updated: undefined,
           });
       }
     });
@@ -171,7 +171,7 @@ describe('api.mjs', function () {
     context('.groupId', function () {
       it('should keep the provided value and default to empty', function () {
         expect(api.newMonitor({groupId: 1}).groupId).to.equal(1);
-        expect(api.newMonitor({groupId: null}).groupId).to.equal('');
+        expect(api.newMonitor({groupId: null}).groupId).to.equal(undefined);
       });
     });
 
@@ -201,26 +201,26 @@ describe('api.mjs', function () {
     });
 
     context('.intervalRandomDelay', function () {
-      it('should keep the provided value and default to 0', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({intervalRandomDelay: -5}).intervalRandomDelay).to.equal(-5);
         expect(api.newMonitor({intervalRandomDelay: 'x'}).intervalRandomDelay).to.equal('x');
-        expect(api.newMonitor({}).intervalRandomDelay).to.equal(0);
+        expect(api.newMonitor({}).intervalRandomDelay).to.equal(undefined);
       });
     });
 
     context('.dynamicDelay', function () {
-      it('should keep the provided value and default to 0', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({dynamicDelay: -5}).dynamicDelay).to.equal(-5);
         expect(api.newMonitor({dynamicDelay: 'x'}).dynamicDelay).to.equal('x');
-        expect(api.newMonitor({}).dynamicDelay).to.equal(0);
+        expect(api.newMonitor({}).dynamicDelay).to.equal(undefined);
       });
     });
 
     context('.dynamicReadTimeout', function () {
-      it('should keep the provided value and default to 0', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({dynamicReadTimeout: -3}).dynamicReadTimeout).to.equal(-3);
         expect(api.newMonitor({dynamicReadTimeout: 'x'}).dynamicReadTimeout).to.equal('x');
-        expect(api.newMonitor({}).dynamicReadTimeout).to.equal(0);
+        expect(api.newMonitor({}).dynamicReadTimeout).to.equal(undefined);
       });
     });
 
@@ -241,46 +241,46 @@ describe('api.mjs', function () {
     });
 
     context('.content', function () {
-      it('should keep the provided value and default null', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({content: 'abc'}).content).to.equal('abc');
         expect(api.newMonitor({content: ''}).content).to.equal('');
-        expect(api.newMonitor({content: undefined}).content).to.equal(null);
+        expect(api.newMonitor({content: undefined}).content).to.equal(undefined);
       });
     });
 
     context('.contentHash', function () {
-      it('should keep the provided value and default null', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({contentHash: 'h1'}).contentHash).to.equal('h1');
-        expect(api.newMonitor({}).contentHash).to.equal(null);
+        expect(api.newMonitor({}).contentHash).to.equal(undefined);
       });
     });
 
     context('.lastScanned', function () {
-      it('should keep the provided value and default null', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({lastScanned: 111}).lastScanned).to.equal(111);
-        expect(api.newMonitor({}).lastScanned).to.equal(null);
+        expect(api.newMonitor({}).lastScanned).to.equal(undefined);
       });
     });
 
     context('.lastUpdated', function () {
-      it('should keep the provided value and default null', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({lastUpdated: 222}).lastUpdated).to.equal(222);
-        expect(api.newMonitor({}).lastUpdated).to.equal(null);
+        expect(api.newMonitor({}).lastUpdated).to.equal(undefined);
       });
     });
 
     context('.lastError', function () {
-      it('should keep the provided value and default null', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({lastError: 'err'}).lastError).to.equal('err');
-        expect(api.newMonitor({}).lastError).to.equal(null);
+        expect(api.newMonitor({}).lastError).to.equal(undefined);
       });
     });
 
     context('.updated', function () {
-      it('should keep the provided value and default false', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newMonitor({updated: 1}).updated).to.equal(1);
         expect(api.newMonitor({updated: 'x'}).updated).to.equal('x');
-        expect(api.newMonitor({}).updated).to.equal(false);
+        expect(api.newMonitor({}).updated).to.equal(undefined);
       });
     });
   });
@@ -291,10 +291,10 @@ describe('api.mjs', function () {
       const g = api.newGroup();
       expect(g.name).to.equal('');
       expect(g.parentId).to.equal('');
-      expect(g.order).to.equal(null);
+      expect(g.order).to.equal(undefined);
       expect(g.createdAt).to.be.closeTo(now, 500);
-      expect(g.rateWindow).to.equal(0);
-      expect(g.rateLimit).to.equal(0);
+      expect(g.rateWindow).to.equal(undefined);
+      expect(g.rateLimit).to.equal(undefined);
     });
 
     context('.id', function () {
@@ -326,29 +326,29 @@ describe('api.mjs', function () {
     });
 
     context('.order', function () {
-      it('should keep the provided value and default null', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newGroup({order: 2.5}).order).to.equal(2.5);
         expect(api.newGroup({order: '3'}).order).to.equal('3');
         expect(api.newGroup({order: 'abc'}).order).to.equal('abc');
-        expect(api.newGroup({order: null}).order).to.equal(null);
+        expect(api.newGroup({order: null}).order).to.equal(undefined);
       });
     });
 
     context('.rateWindow', function () {
-      it('should keep the provided value and default to 0', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newGroup({rateWindow: 60.7, rateLimit: 5}).rateWindow).to.equal(60.7);
         expect(api.newGroup({rateWindow: -1, rateLimit: 5}).rateWindow).to.equal(-1);
         expect(api.newGroup({rateWindow: 'x'}).rateWindow).to.equal('x');
-        expect(api.newGroup({}).rateWindow).to.equal(0);
+        expect(api.newGroup({}).rateWindow).to.equal(undefined);
       });
     });
 
     context('.rateLimit', function () {
-      it('should keep the provided value and default to 0', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newGroup({rateWindow: 60, rateLimit: 5.9}).rateLimit).to.equal(5.9);
         expect(api.newGroup({rateWindow: 60, rateLimit: -2}).rateLimit).to.equal(-2);
         expect(api.newGroup({rateWindow: 60, rateLimit: 'x'}).rateLimit).to.equal('x');
-        expect(api.newGroup({}).rateLimit).to.equal(0);
+        expect(api.newGroup({}).rateLimit).to.equal(undefined);
       });
     });
 
@@ -372,8 +372,8 @@ describe('api.mjs', function () {
         name: '',
         url: '',
         content: '',
-        prev: '',
       });
+      expect(e.prev).to.equal(undefined);
     });
 
     context('.time', function () {
@@ -420,9 +420,9 @@ describe('api.mjs', function () {
     });
 
     context('.prev', function () {
-      it('should keep the provided value and default to empty', function () {
+      it('should keep the provided value and default undefined', function () {
         expect(api.newLog({prev: 'old'}).prev).to.equal('old');
-        expect(api.newLog({prev: null}).prev).to.equal('');
+        expect(api.newLog({prev: null}).prev).to.equal(undefined);
       });
     });
   });

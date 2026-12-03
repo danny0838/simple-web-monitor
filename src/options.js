@@ -447,7 +447,7 @@ async function deleteGroupCascade(g) {
     .filter((x) => x.id !== g.id)
     .map((x) => (x.parentId === g.id ? Object.assign({}, x, {parentId}) : x));
   const nextMonitors = monitors.map((m) =>
-    (m.groupId === g.id ? Object.assign({}, m, {groupId: ''}) : m));
+    (m.groupId === g.id ? Object.assign({}, m, {groupId: undefined}) : m));
   await WM.saveGroups(nextGroups);
   await WM.saveMonitors(nextMonitors);
   await reload();
@@ -682,8 +682,8 @@ async function saveGroup() {
   const group = WM.newGroup(Object.assign({}, existing, {
     name,
     parentId,
-    rateWindow: $('gRateWindow').valueAsNumber || 0,
-    rateLimit: $('gRateLimit').valueAsNumber || 0,
+    rateWindow: $('gRateWindow').valueAsNumber || undefined,
+    rateLimit: $('gRateLimit').valueAsNumber || undefined,
   }));
   await WM.putGroup(group);
   closeDialog();
@@ -789,7 +789,7 @@ function applySettingsFromMonitor() {
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
   $('fEnabled').checked = s.enabled;
-  $('fGroup').value = s.groupId;
+  $('fGroup').value = s.groupId || '';
   hideTestResult();
   updateModeUI();
 }
@@ -820,8 +820,8 @@ function collectForm() {
   const url = $('fUrl').value.trim();
   const selector = $('fSelector').value.trim();
   // Format checks (required, url/selector patterns, numeric min/step) are
-  // enforced by native constraint validation; `|| 0` only maps blank
-  // optional fields to 0.
+  // enforced by native constraint validation; `|| undefined` maps blank
+  // optional fields to absent.
   const actions = [];
   if ($('actMark').checked) { actions.push({type: 'mark'}); }
   if ($('actLog').checked) { actions.push({type: 'log'}); }
@@ -832,14 +832,14 @@ function collectForm() {
     mode: $('fMode').value,
     selectorMode: $('fSelectorMode').value,
     selector,
-    interval: $('fInterval').valueAsNumber || 0,
-    intervalRandomDelay: $('fIntervalRandom').valueAsNumber || 0,
-    dynamicDelay: $('fDynamicDelay').valueAsNumber || 0,
-    dynamicReadTimeout: $('fDynamicReadTimeout').valueAsNumber || 0,
+    interval: $('fInterval').valueAsNumber,
+    intervalRandomDelay: $('fIntervalRandom').valueAsNumber || undefined,
+    dynamicDelay: $('fDynamicDelay').valueAsNumber || undefined,
+    dynamicReadTimeout: $('fDynamicReadTimeout').valueAsNumber || undefined,
     actions,
     updated: $('fUpdated').checked,
     enabled: $('fEnabled').checked,
-    groupId: $('fGroup').value || '',
+    groupId: $('fGroup').value || undefined,
   };
 }
 
@@ -1212,7 +1212,7 @@ async function doImport() {
       : g));
   list = list.map((m) =>
     (m.groupId && !validGroupIds.has(m.groupId)
-      ? Object.assign({}, m, {groupId: ''})
+      ? Object.assign({}, m, {groupId: undefined})
       : m));
 
   await WM.saveGroups(groupList);

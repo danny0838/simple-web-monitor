@@ -383,13 +383,15 @@ async function runCheck(monitor) {
   const isFirst = monitor.content == null;
   if (!isFirst && monitor.contentHash == null) { monitor.contentHash = WM.cyrb53(monitor.content); }
   const changed = !isFirst && hash !== monitor.contentHash;
-  const prevContent = monitor.content || '';
+  const prevContent = monitor.content;
 
   const settings = await WM.getSettings();
   const max = WM.snipLength(settings);
   const prevMax = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
+  const content = WM.snip(text, max);
+  const prev = prevContent != null ? WM.snip(prevContent, prevMax) : undefined;
   monitor.lastScanned = scannedAt;
-  monitor.lastError = null;
+  monitor.lastError = undefined;
   monitor.content = WM.snip(text, max);
   monitor.contentHash = hash;
 
@@ -405,8 +407,8 @@ async function runCheck(monitor) {
         monitorId: monitor.id,
         name: monitor.name,
         url: monitor.url,
-        content: WM.snip(text, max),
-        prev: WM.snip(prevContent, prevMax),
+        content,
+        prev,
       });
     }
   }

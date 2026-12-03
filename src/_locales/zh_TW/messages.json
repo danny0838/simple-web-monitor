@@ -201,7 +201,7 @@
     "message": "限流請求次數"
   },
   "gRateHint": {
-    "message": "限制此群組（不含下層群組）的監控器在每個視窗秒數內的檢查次數。兩欄皆留空表示不限制。"
+    "message": "限制此群組（不含下層群組）的監控器在每個視窗秒數內的檢查次數。兩欄皆留空或為 0 表示不限制。"
   },
   "gRatePairError": {
     "message": "限流秒數與限流請求次數需同時填寫（正整數）或同時留空。"
@@ -300,7 +300,7 @@
     "message": "動態監控擷取逾時（秒）"
   },
   "dynamicReadTimeoutHint": {
-    "message": "0 僅嘗試一次。"
+    "message": "留空或 0 僅嘗試一次。"
   },
   "exportSettings": {
     "message": "匯出設定"

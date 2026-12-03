@@ -201,7 +201,7 @@
     "message": "Rate limit (checks)"
   },
   "gRateHint": {
-    "message": "Limit this group's direct monitors to the given number of checks per window. Leave both empty for no limit."
+    "message": "Limit this group's direct monitors to the given number of checks per window. Leave both empty or 0 for no limit."
   },
   "gRatePairError": {
     "message": "Rate window and rate limit must both be set (positive integers) or both empty."
@@ -300,7 +300,7 @@
     "message": "Dynamic read timeout (seconds)"
   },
   "dynamicReadTimeoutHint": {
-    "message": "0 tries once."
+    "message": "Blank or 0 tries once."
   },
   "exportSettings": {
     "message": "Export settings"

@@ -312,8 +312,10 @@ function actionTypes(monitor) {
  * Single source of truth for monitor records: builds a complete record from
  * a partial preset by filling defaults (`value ?? default`) — provided values
  * pass through untouched (form validation guarantees sane input; unusual
- * imported values are kept as-is). `id` is the exception: it is the storage
- * key, so it is stringified with a uid fallback.
+ * imported values are kept as-is). Secondary fields default to `undefined`
+ * so they are omitted from exported JSON; all consumers treat them as
+ * absent/zero via `||`/`??`/truthiness. `id` is the exception: it is the
+ * storage key, so it is stringified with a uid fallback.
  */
 function newMonitor(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
@@ -325,18 +327,18 @@ function newMonitor(preset) {
     selectorMode: p.selectorMode ?? 'first',
     selector: p.selector ?? '',
     interval: p.interval ?? 86400,
-    intervalRandomDelay: p.intervalRandomDelay ?? 0,
-    dynamicDelay: p.dynamicDelay ?? 0,
-    dynamicReadTimeout: p.dynamicReadTimeout ?? 0,
+    intervalRandomDelay: p.intervalRandomDelay ?? undefined,
+    dynamicDelay: p.dynamicDelay ?? undefined,
+    dynamicReadTimeout: p.dynamicReadTimeout ?? undefined,
     actions: p.actions ?? [{type: 'mark'}],
     enabled: p.enabled ?? true,
-    groupId: p.groupId ?? '',
-    content: p.content ?? null,
-    contentHash: p.contentHash ?? null,
-    lastScanned: p.lastScanned ?? null,
-    lastUpdated: p.lastUpdated ?? null,
-    lastError: p.lastError ?? null,
-    updated: p.updated ?? false,
+    groupId: p.groupId ?? undefined,
+    content: p.content ?? undefined,
+    contentHash: p.contentHash ?? undefined,
+    lastScanned: p.lastScanned ?? undefined,
+    lastUpdated: p.lastUpdated ?? undefined,
+    lastError: p.lastError ?? undefined,
+    updated: p.updated ?? undefined,
     createdAt: p.createdAt ?? Date.now(),
   };
 }
@@ -348,7 +350,8 @@ function isMonitorStorageKey(key) {
 /**
  * Single source of truth for group records: same `value ?? default` policy
  * as `newMonitor` — provided values pass through, missing ones get defaults
- * (`rateWindow`/`rateLimit` default 0 = unset; `order` defaults null).
+ * (`order`/`rateWindow`/`rateLimit` default undefined = absent; consumers
+ * treat them via `== null`/`Number() || 0`).
  */
 function newGroup(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
@@ -356,9 +359,9 @@ function newGroup(preset) {
     id: String(p.id || '') || uid(),
     name: p.name ?? '',
     parentId: p.parentId ?? '',
-    order: p.order ?? null,
-    rateWindow: p.rateWindow ?? 0,
-    rateLimit: p.rateLimit ?? 0,
+    order: p.order ?? undefined,
+    rateWindow: p.rateWindow ?? undefined,
+    rateLimit: p.rateLimit ?? undefined,
     createdAt: p.createdAt ?? Date.now(),
   };
 }
@@ -375,7 +378,7 @@ function newLog(preset) {
     name: p.name ?? '',
     url: p.url ?? '',
     content: p.content ?? '',
-    prev: p.prev ?? '',
+    prev: p.prev ?? undefined,
   };
 }
 
