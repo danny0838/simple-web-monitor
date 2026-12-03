@@ -74,7 +74,7 @@ MochaQuery.handler = {
         const callbackNew = async function (...args) {
           try {
             await callback.apply(this, args);
-          } catch (ex) {
+          } catch {
             return;
           }
           throw new Error('unexpected success');

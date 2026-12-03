@@ -3,10 +3,9 @@ import path from "path";
 import {tmpdir} from "os";
 import {fileURLToPath} from "url";
 import {parseArgs} from "util";
-import {execFileSync} from "child_process";
 
 import Mocha from "mocha";
-import {Builder, By, until} from "selenium-webdriver";
+import {Builder} from "selenium-webdriver";
 import chrome from "selenium-webdriver/chrome.js";
 import firefox from "selenium-webdriver/firefox.js";
 
@@ -148,7 +147,7 @@ async function runTestSuite({browserName, exePath, headless, grep, reporter, kee
     const {driver: newDriver, options} = await launchDriver({profileDirectory, browserName, exePath, headless});
     driver = newDriver;
 
-    const {driver: updatedDriver, extensionId, extensionUrl} = await loadExtensions({driver, browserName, options});
+    const {driver: updatedDriver, extensionUrl} = await loadExtensions({driver, browserName, options});
     driver = updatedDriver;
 
     // run tests

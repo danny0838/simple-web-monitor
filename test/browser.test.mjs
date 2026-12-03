@@ -6,7 +6,7 @@ if (!testContext) {
 
 await buildAndRunTests(testContext);
 
-async function buildAndRunTests({driver, extensionUrl, grep, reporter}) {
+async function buildAndRunTests({driver, extensionUrl, grep}) {
   const testPromises = new Map();
 
   const testPath = `tests/test.html?grep=${encodeURIComponent(grep)}`;

@@ -34,11 +34,10 @@ export default [
       // ref: https://eslint.org/docs/latest/rules/
       ...js.configs.recommended.rules,
       "curly": "error",
-      "no-empty": "off",
-      "no-prototype-builtins": "off",
-      "no-redeclare": "off",
+      "no-prototype-builtins": "warn",
+      "no-redeclare": "warn",
       "no-unused-labels": "off",
-      "no-unused-vars": "off",
+      "no-unused-vars": "warn",
 
       // ref: https://eslint.style/rules
       ...stylisticCustomized.rules,
