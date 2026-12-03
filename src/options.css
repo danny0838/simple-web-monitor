@@ -219,6 +219,7 @@ main {
 }
 
 .grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.grid label[hidden] { display: none; }
 .grid label.span2 { grid-column: span 2; }
 
 .grid input[type="text"],
