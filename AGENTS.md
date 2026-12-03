@@ -39,29 +39,29 @@
 - CI: `.github/workflows/test.yml` runs lint + the selenium suite on a version matrix; `.github/workflows/publish.yml` (manual `workflow_dispatch`) lints, packs, tags on `production`, and uploads to the Chrome Web Store / Edge Add-ons / Firefox Add-ons when the corresponding `vars.*`/`secrets.*` are configured.
 
 ## Coding rules
-- 禁止存取本專案根目錄以外的檔案。
-- 禁止修改 `.git` 目錄中的內容。
-- 禁止修改本 `AGENTS.md` 檔案。如認為有需要，請每次請求明確授權（附上預計改寫的 patch）。
-- 禁止修改 `eslint.config.mjs` 檔案或更動程式碼風格規範。如認為有需要，請每次請求明確授權（附上預計改寫的 patch）。
-- 只做最小必要變更，不要重構無關的程式碼，不要更動既有依賴套件的版本需求。
-- 不要更動超出任務範圍的檔案。
-- 建立 commit 時，最後要加上 `Co-Authored-By: ...` 簽名。
-- 1 個 commit 只處理 1 件事。
+- Do not access files outside this project's root directory.
+- Do not modify anything inside the `.git` directory.
+- Do not modify this `AGENTS.md` file. If you believe a change is needed, request explicit authorization each time (include the proposed patch).
+- Do not modify `eslint.config.mjs` or change code style rules. If you believe a change is needed, request explicit authorization each time (include the proposed patch).
+- Make only minimal necessary changes; do not refactor unrelated code; do not change existing dependency version requirements.
+- Do not touch files outside the scope of the task.
+- When creating a commit, end with a `Co-Authored-By: ...` trailer.
+- One commit handles one thing only.
 
 ## Safety rules
-- 如果不確定是否安全 → 停下來確認。
+- If unsure whether something is safe → stop and confirm.
 
 ## Definition of done
-- 測試通過
-- 差異能用一句話說明
-- 有最終報告（見下方）
+- Tests pass
+- The diff can be explained in one sentence
+- A final report is provided (see below)
 
 ## Final report format
 
-每次任務結束後，都必須提供以下內容：
+After each task, the following must be provided:
 
-- 變更概要
-- 變更的檔案
-- 執行的測試與結果
-- 風險或前提條件
-- 尚未完成的事項
+- Summary of changes
+- Files changed
+- Tests run and results
+- Risks or prerequisites
+- Outstanding items
