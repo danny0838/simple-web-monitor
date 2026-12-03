@@ -41,27 +41,26 @@
 ## Coding rules
 - Do not access files outside this project's root directory.
 - Do not modify anything inside the `.git` directory.
-- Do not modify this `AGENTS.md` file. If you believe a change is needed, request explicit authorization each time (include the proposed patch).
-- Do not modify `eslint.config.mjs` or change code style rules. If you believe a change is needed, request explicit authorization each time (include the proposed patch).
-- Make only minimal necessary changes; do not refactor unrelated code; do not change existing dependency version requirements.
+- Do not modify this `AGENTS.md` file. If a change is needed, request explicit authorization (with the proposed patch) each time.
+- Do not modify `eslint.config.mjs` or change existing code style rules. If a change is needed, request explicit authorization (with the proposed patch) each time.
+- Make only minimal necessary changes. Do not refactor unrelated code or change the version requirements of existing dependencies.
 - Do not touch files outside the scope of the task.
-- When creating a commit, end with a `Co-Authored-By: ...` trailer.
-- One commit handles one thing only.
+- When creating a commit, include a `Co-Authored-By: ...` signature at the end of the commit message.
 
 ## Safety rules
-- If unsure whether something is safe → stop and confirm.
+- When in doubt about security, stop and ask for confirmation.
 
 ## Definition of done
-- Tests pass
+- Tests pass (at least `npm run check` in general)
 - The diff can be explained in one sentence
 - A final report is provided (see below)
 
 ## Final report format
 
-After each task, the following must be provided:
+Provide the following information at the end of each task:
 
-- Summary of changes
-- Files changed
-- Tests run and results
-- Risks or prerequisites
-- Outstanding items
+- Change summary
+- Files modified
+- Test results
+- Risks and assumptions
+- Pending items
