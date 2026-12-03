@@ -374,7 +374,6 @@ function newLog(preset) {
     monitorId: p.monitorId ?? '',
     name: p.name ?? '',
     url: p.url ?? '',
-    mode: p.mode ?? '',
     content: p.content ?? '',
     prev: p.prev ?? '',
   };

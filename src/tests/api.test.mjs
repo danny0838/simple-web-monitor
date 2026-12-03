@@ -371,7 +371,6 @@ describe('api.mjs', function () {
         monitorId: '',
         name: '',
         url: '',
-        mode: '',
         content: '',
         prev: '',
       });
@@ -409,14 +408,6 @@ describe('api.mjs', function () {
       it('should keep the provided value and default to empty', function () {
         expect(api.newLog({url: 'https://x'}).url).to.equal('https://x');
         expect(api.newLog({url: null}).url).to.equal('');
-      });
-    });
-
-    context('.mode', function () {
-      it('should keep the provided value and default to empty', function () {
-        expect(api.newLog({mode: 'static'}).mode).to.equal('static');
-        expect(api.newLog({mode: 'bogus'}).mode).to.equal('bogus');
-        expect(api.newLog({mode: null}).mode).to.equal('');
       });
     });
 
@@ -809,10 +800,10 @@ describe('api.mjs', function () {
   describe('addLog()', function () {
     it('should prepend a normalized entry and respect the cap', async function () {
       local.data.set('wm.logs', [{time: 1, marker: true}]);
-      await api.addLog({monitorId: 'm1', mode: 'dynamic', content: 'new'});
+      await api.addLog({monitorId: 'm1', content: 'new'});
       const logs = local.data.get('wm.logs');
       expect(logs).to.have.lengthOf(2);
-      expect(logs[0]).to.include({monitorId: 'm1', mode: 'dynamic', content: 'new'});
+      expect(logs[0]).to.include({monitorId: 'm1', content: 'new'});
       expect(logs[1]).to.eql({time: 1, marker: true});
     });
   });

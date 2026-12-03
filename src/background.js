@@ -405,7 +405,6 @@ async function runCheck(monitor) {
         monitorId: monitor.id,
         name: monitor.name,
         url: monitor.url,
-        mode: monitor.mode,
         content: WM.snip(text, max),
         prev: WM.snip(prevContent, prevMax),
       });
