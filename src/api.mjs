@@ -256,7 +256,7 @@ async function injectPicker(tabId) {
 
 // ---- small utils --------------------------------------------------------
 function uid() {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) { return crypto.randomUUID(); }
+  if (globalThis.crypto?.randomUUID) { return crypto.randomUUID(); }
   return 'wm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
@@ -304,7 +304,7 @@ function escapeHtml(s) {
 
 function actionTypes(monitor) {
   return Array.isArray(monitor.actions)
-    ? monitor.actions.map((a) => (a && a.type) || a).filter(Boolean)
+    ? monitor.actions.map((a) => a?.type || a).filter(Boolean)
     : [];
 }
 

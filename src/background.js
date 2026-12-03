@@ -285,7 +285,7 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
     );
     // The page may have finished loading before the listeners attached.
     WM.api.tabs.get(tabId).then((tab) => {
-      if (tab && tab.status === 'complete') { onUpdated(tabId, {status: 'complete'}); }
+      if (tab?.status === 'complete') { onUpdated(tabId, {status: 'complete'}); }
     }).catch(() => finish(reject, new Error('tab closed during load')));
   });
 }
@@ -302,19 +302,19 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
         args: [monitor.selector, monitor.selectorMode],
         injectImmediately: true,
       });
-      lastResult = r && r[0] ? r[0].result : null;
-      if (lastResult && lastResult.found) {
+      lastResult = r?.[0]?.result ?? null;
+      if (lastResult?.found) {
         return {found: true, text: lastResult.text};
       }
     } catch (e) {
-      lastResult = {found: false, error: String((e && e.message) || e)};
+      lastResult = {found: false, error: String(e?.message || e)};
     }
     if (Date.now() >= readDeadline) { break; }
     await WM.sleep(READ_POLL_MS);
   }
   return {
     found: false,
-    error: (lastResult && lastResult.error) || 'element not found',
+    error: lastResult?.error || 'element not found',
   };
 }
 
@@ -366,10 +366,10 @@ async function runCheck(monitor) {
   try {
     result = await readMonitor(monitor);
     if (!result || !result.found) {
-      throw new Error((result && result.error) || 'element not found');
+      throw new Error(result?.error || 'element not found');
     }
   } catch (e) {
-    monitor.lastError = String((e && e.message) || e);
+    monitor.lastError = String(e?.message || e);
     monitor.lastScanned = scannedAt;
     await WM.putMonitor(monitor);
     await updateBadge();
@@ -587,7 +587,7 @@ async function handleTest(monitor) {
       return {
         ok: false,
         found: false,
-        error: (result && result.error) || 'element not found',
+        error: result?.error || 'element not found',
       };
     }
     const text = WM.normalizeText(result.text);
@@ -595,7 +595,7 @@ async function handleTest(monitor) {
     let changed = null;
     if (monitor.id) {
       const stored = await WM.getMonitor(monitor.id);
-      if (stored && stored.content != null) {
+      if (stored?.content != null) {
         const baselineHash = stored.contentHash ?? WM.cyrb53(stored.content);
         changed = hash !== baselineHash;
       }
@@ -608,7 +608,7 @@ async function handleTest(monitor) {
       changed,
     };
   } catch (e) {
-    return {ok: false, found: false, error: String((e && e.message) || e)};
+    return {ok: false, found: false, error: String(e?.message || e)};
   }
 }
 
@@ -641,7 +641,7 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case 'wm:elementPicked':
       handleElementPicked(msg)
         .then(() => sendResponse({ok: true}))
-        .catch((e) => sendResponse({ok: false, error: String((e && e.message) || e)}));
+        .catch((e) => sendResponse({ok: false, error: String(e?.message || e)}));
       return true;
     default:
       return false;

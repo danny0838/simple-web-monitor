@@ -4,7 +4,7 @@
  */
 
 export function cssEscape(s) {
-  if (window.CSS && CSS.escape) {
+  if (window?.CSS?.escape) {
     return CSS.escape(s);
   }
   return String(s).replace(/([^a-zA-Z0-9_-])/g, '\\$1');
@@ -39,7 +39,7 @@ function classPart(el) {
 function buildPath(el, useIds) {
   const parts = [];
   let cur = el;
-  while (cur && cur.nodeType === 1) {
+  while (cur?.nodeType === 1) {
     let part = cur.tagName.toLowerCase();
     if (useIds && cur.id) {
       part += '#' + cssEscape(cur.id);
@@ -87,7 +87,7 @@ export function getCssSelector(el) {
 export function getXPath(el) {
   const parts = [];
   let cur = el;
-  while (cur && cur.nodeType === 1) {
+  while (cur?.nodeType === 1) {
     const tag = cur.tagName.toLowerCase();
     const nth = nthOfType(cur);
     parts.unshift(nth.total > 1 ? tag + '[' + nth.index + ']' : tag);

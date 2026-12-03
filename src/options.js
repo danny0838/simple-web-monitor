@@ -28,7 +28,7 @@ function t(key, subs) {
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) { node.className = className; }
-  if (text !== undefined && text !== null) { node.textContent = text; }
+  if (text != null) { node.textContent = text; }
   return node;
 }
 
@@ -294,7 +294,7 @@ function descendantGroupIds(rootId) {
   while (changed) {
     changed = false;
     for (const g of groups) {
-      if (g.parentId && ids.has(g.parentId) && !ids.has(g.id)) {
+      if (ids.has(g.parentId) && !ids.has(g.id)) {
         ids.add(g.id);
         changed = true;
       }
@@ -401,7 +401,7 @@ function renderGroup(g, depth) {
   card.appendChild(head);
 
   const ids = descendantGroupIds(g.id);
-  const count = monitors.filter((m) => m.groupId && ids.has(m.groupId)).length;
+  const count = monitors.filter((m) => ids.has(m.groupId)).length;
   const meta = el('div', 'm-meta muted');
   const rate = WM.groupRateConfig(g);
   meta.textContent =
@@ -419,7 +419,7 @@ function groupActions(g) {
   checkBtn.addEventListener('click', () => {
     const ids = descendantGroupIds(g.id);
     for (const m of monitors) {
-      if (m.groupId && ids.has(m.groupId)) {
+      if (ids.has(m.groupId)) {
         WM.api.runtime.sendMessage({type: 'wm:checkNow', id: m.id}).catch(() => {});
       }
     }
@@ -892,12 +892,12 @@ async function runTest() {
       monitor: Object.assign({id: $('editingId').value || null}, data),
     });
   } catch (e) {
-    resp = {ok: false, error: String((e && e.message) || e)};
+    resp = {ok: false, error: String(e?.message || e)};
   }
   box.textContent = '';
   if (!resp || !resp.ok) {
     box.classList.add('error');
-    box.textContent = t('testError') + ': ' + ((resp && resp.error) || 'unknown');
+    box.textContent = t('testError') + ': ' + (resp?.error || 'unknown');
     return;
   }
   box.classList.add('ok');
@@ -1060,7 +1060,7 @@ async function clearLogs() {
 }
 
 function onImportLogsFile(e) {
-  const file = e.target.files && e.target.files[0];
+  const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) { return; }
   const reader = new FileReader();
@@ -1134,7 +1134,7 @@ async function exportSettings() {
 }
 
 function onImportFile(e) {
-  const file = e.target.files && e.target.files[0];
+  const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) { return; }
   const reader = new FileReader();
