@@ -245,44 +245,54 @@ async function ensureLoaderWindow() {
 }
 
 /**
- * Wait until the tab finishes loading (tabs.onUpdated status 'complete').
- * Rejects when the tab is closed (tabs.onRemoved) or the timeout elapses.
+ * Wait until the tab finishes loading (tabs.onUpdated status 'complete'),
+ * then keep watching for `delay` ms more. Rejects when the tab is closed
+ * (tabs.onRemoved) at any point or the load timeout elapses.
  */
-function waitForReady(tabId, timeoutMs) {
+function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
+    let loaded = false;
+    let delayTimer = null;
     const finish = (fn, arg) => {
       if (settled) { return; }
       settled = true;
       clearTimeout(timer);
+      if (delayTimer) { clearTimeout(delayTimer); }
       WM.api.tabs.onUpdated.removeListener(onUpdated);
       WM.api.tabs.onRemoved.removeListener(onRemoved);
       fn(arg);
     };
     const onUpdated = (id, changeInfo) => {
-      if (id === tabId && changeInfo.status === 'complete') { finish(resolve); }
+      if (id !== tabId || changeInfo.status !== 'complete' || loaded) { return; }
+      loaded = true;
+      clearTimeout(timer);
+      if (delay > 0) {
+        delayTimer = setTimeout(() => finish(resolve), delay);
+      } else {
+        finish(resolve);
+      }
     };
     const onRemoved = (id) => {
-      if (id === tabId) { finish(reject, new Error('tab closed during load')); }
+      if (id === tabId) {
+        finish(reject, new Error(loaded ? 'tab closed during delay' : 'tab closed during load'));
+      }
     };
     WM.api.tabs.onUpdated.addListener(onUpdated);
     WM.api.tabs.onRemoved.addListener(onRemoved);
     const timer = setTimeout(
       () => finish(reject, new Error('page load timed out')),
-      timeoutMs,
+      timeout,
     );
     // The page may have finished loading before the listeners attached.
     WM.api.tabs.get(tabId).then((tab) => {
-      if (tab && tab.status === 'complete') { finish(resolve); }
+      if (tab && tab.status === 'complete') { onUpdated(tabId, {status: 'complete'}); }
     }).catch(() => finish(reject, new Error('tab closed during load')));
   });
 }
 
-/** dynamicDelay + element read polling on an already-loaded tab. */
+/** Element read polling on an already-loaded tab. */
 async function readTab(tabId, monitor) {
-  const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
-  if (delay > 0) { await WM.sleep(delay); }
-
   const readDeadline = Date.now() + READ_RETRY_MS;
   let lastResult;
   for (;;) {
@@ -315,7 +325,8 @@ async function dynamicRead(monitor) {
     : {url: monitor.url, active: false, pinned: true};
   const tab = await WM.api.tabs.create(createArgs);
   try {
-    await waitForReady(tab.id, LOAD_TIMEOUT_MS);
+    const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
+    await waitForReady(tab.id, {delay});
     return await readTab(tab.id, monitor);
   } finally {
     try {
