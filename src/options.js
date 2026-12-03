@@ -679,10 +679,6 @@ async function saveGroup() {
   }
   const rateWindowNum = rateWindow === '' ? 0 : Number(rateWindow);
   const rateLimitNum = rateLimit === '' ? 0 : Number(rateLimit);
-  if (rateWindowNum < 0 || rateLimitNum < 0 || !Number.isInteger(rateWindowNum) || !Number.isInteger(rateLimitNum)) {
-    showGroupError(t('gRatePairError'));
-    return;
-  }
   const group = WM.newGroup(Object.assign({}, existing, {
     name,
     parentId,
@@ -824,19 +820,10 @@ function collectForm() {
   const name = $('fName').value.trim();
   const url = $('fUrl').value.trim();
   const selector = $('fSelector').value.trim();
-  if (!name) { throw new Error(t('fName')); }
+  // Format checks (required, url pattern, interval min) are enforced by
+  // native constraint validation; only the selector's semantic check stays.
   if (!WM.parseSelector(selector).selector) { throw new Error(t('fSelector')); }
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch (e) {
-    throw new Error(t('fUrl'), {cause: e});
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error(t('fUrl'));
-  }
   const interval = parseInt($('fInterval').value, 10);
-  if (!(interval > 0)) { throw new Error(t('fInterval')); }
   const randomDelay = Math.max(0, parseInt($('fIntervalRandom').value, 10) || 0);
   const dynamicDelay = Math.max(0, parseInt($('fDynamicDelay').value, 10) || 0);
   const dynamicReadTimeout = Math.max(0, parseInt($('fDynamicReadTimeout').value, 10) || 0);
@@ -895,6 +882,10 @@ function hideTestResult() {
 
 async function runTest() {
   hideTestResult();
+  // type="button" bypasses form validation; run it explicitly so Test gets
+  // the same checks as Save.
+  const form = $('testBtn').form;
+  if (form && !form.reportValidity()) { return; }
   let data;
   try {
     data = collectForm();
