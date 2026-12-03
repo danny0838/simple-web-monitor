@@ -300,6 +300,7 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
         target: {tabId},
         func: extractElementInPage,
         args: [monitor.selector, monitor.selectorMode],
+        injectImmediately: true,
       });
       lastResult = r && r[0] ? r[0].result : null;
       if (lastResult && lastResult.found) {
