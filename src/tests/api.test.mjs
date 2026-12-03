@@ -123,163 +123,163 @@ describe('api.mjs', function () {
     });
 
     context('.id', function () {
-      it('should keep a provided id', function () {
+      it('should keep a provided id as a string', function () {
         expect(api.newMonitor({id: 'fixed-id'}).id).to.equal('fixed-id');
+        expect(api.newMonitor({id: 42}).id).to.equal('42');
       });
 
-      it('should generate an id for missing or invalid id', function () {
-        for (const preset of [{}, {id: ''}, {id: 42}, null, 'x']) {
+      it('should generate an id for missing or empty id', function () {
+        for (const preset of [{}, {id: ''}, {id: 0}, null, 'x']) {
           expect(api.newMonitor(preset).id).to.match(REGEX_UUID);
         }
       });
     });
 
     context('.createdAt', function () {
-      it('should keep a provided createdAt', function () {
-        expect(api.newMonitor({createdAt: 1234567890}).createdAt).to.equal(1234567890);
+      it('should keep a provided createdAt as-is', function () {
+        expect(api.newMonitor({createdAt: 1234.9}).createdAt).to.equal(1234.9);
+        expect(api.newMonitor({createdAt: 0}).createdAt).to.equal(0);
       });
 
-      it('should default to now', function () {
+      it('should default to now when nullish', function () {
         expect(api.newMonitor({}).createdAt).to.be.closeTo(Date.now(), 500);
+        expect(api.newMonitor({createdAt: null}).createdAt).to.be.closeTo(Date.now(), 500);
       });
     });
 
     context('.name', function () {
-      it('should coerce to string', function () {
-        expect(api.newMonitor({name: 123}).name).to.equal('123');
+      it('should keep the provided value and default to empty', function () {
+        expect(api.newMonitor({name: 123}).name).to.equal(123);
+        expect(api.newMonitor({name: null}).name).to.equal('');
       });
     });
 
     context('.url', function () {
-      it('should coerce to string', function () {
-        expect(api.newMonitor({url: 456}).url).to.equal('456');
+      it('should keep the provided value and default to empty', function () {
+        expect(api.newMonitor({url: 456}).url).to.equal(456);
+        expect(api.newMonitor({url: null}).url).to.equal('');
       });
     });
 
     context('.selector', function () {
-      it('should coerce to string', function () {
-        expect(api.newMonitor({selector: 789}).selector).to.equal('789');
+      it('should keep the provided value and default to empty', function () {
+        expect(api.newMonitor({selector: 789}).selector).to.equal(789);
+        expect(api.newMonitor({selector: null}).selector).to.equal('');
       });
     });
 
     context('.groupId', function () {
-      it('should coerce to string', function () {
-        expect(api.newMonitor({groupId: 1}).groupId).to.equal('1');
+      it('should keep the provided value and default to empty', function () {
+        expect(api.newMonitor({groupId: 1}).groupId).to.equal(1);
+        expect(api.newMonitor({groupId: null}).groupId).to.equal('');
       });
     });
 
     context('.mode', function () {
-      it('should only accept dynamic', function () {
+      it('should keep the provided value and default to static', function () {
         expect(api.newMonitor({mode: 'dynamic'}).mode).to.equal('dynamic');
-        for (const mode of ['bogus', undefined, 'static']) {
-          expect(api.newMonitor({mode}).mode).to.equal('static');
-        }
+        expect(api.newMonitor({mode: 'bogus'}).mode).to.equal('bogus');
+        expect(api.newMonitor({}).mode).to.equal('static');
       });
     });
 
     context('.selectorMode', function () {
-      it('should only accept all', function () {
+      it('should keep the provided value and default to first', function () {
         expect(api.newMonitor({selectorMode: 'all'}).selectorMode).to.equal('all');
-        for (const selectorMode of ['bogus', undefined, 'first']) {
-          expect(api.newMonitor({selectorMode}).selectorMode).to.equal('first');
-        }
+        expect(api.newMonitor({selectorMode: 'bogus'}).selectorMode).to.equal('bogus');
+        expect(api.newMonitor({}).selectorMode).to.equal('first');
       });
     });
 
     context('.interval', function () {
-      it('should parse int and default to 86400', function () {
-        expect(api.newMonitor({interval: '60'}).interval).to.equal(60);
-        expect(api.newMonitor({interval: 'abc'}).interval).to.equal(86400);
-        expect(api.newMonitor({interval: 0}).interval).to.equal(86400);
+      it('should keep the provided value and default to 86400', function () {
+        expect(api.newMonitor({interval: '60'}).interval).to.equal('60');
+        expect(api.newMonitor({interval: -5}).interval).to.equal(-5);
+        expect(api.newMonitor({interval: 0}).interval).to.equal(0);
         expect(api.newMonitor({}).interval).to.equal(86400);
       });
     });
 
     context('.intervalRandomDelay', function () {
-      it('should clamp to a non-negative integer', function () {
-        expect(api.newMonitor({intervalRandomDelay: -5}).intervalRandomDelay).to.equal(0);
-        expect(api.newMonitor({intervalRandomDelay: 'x'}).intervalRandomDelay).to.equal(0);
-        expect(api.newMonitor({intervalRandomDelay: 12.9}).intervalRandomDelay).to.equal(12);
+      it('should keep the provided value and default to 0', function () {
+        expect(api.newMonitor({intervalRandomDelay: -5}).intervalRandomDelay).to.equal(-5);
+        expect(api.newMonitor({intervalRandomDelay: 'x'}).intervalRandomDelay).to.equal('x');
+        expect(api.newMonitor({}).intervalRandomDelay).to.equal(0);
       });
     });
 
     context('.dynamicDelay', function () {
-      it('should clamp to a non-negative integer', function () {
-        expect(api.newMonitor({dynamicDelay: -5}).dynamicDelay).to.equal(0);
-        expect(api.newMonitor({dynamicDelay: 'x'}).dynamicDelay).to.equal(0);
-        expect(api.newMonitor({dynamicDelay: 3}).dynamicDelay).to.equal(3);
+      it('should keep the provided value and default to 0', function () {
+        expect(api.newMonitor({dynamicDelay: -5}).dynamicDelay).to.equal(-5);
+        expect(api.newMonitor({dynamicDelay: 'x'}).dynamicDelay).to.equal('x');
+        expect(api.newMonitor({}).dynamicDelay).to.equal(0);
       });
     });
 
     context('.dynamicReadTimeout', function () {
-      it('should clamp to a non-negative integer', function () {
-        expect(api.newMonitor({dynamicReadTimeout: -3}).dynamicReadTimeout).to.equal(0);
-        expect(api.newMonitor({dynamicReadTimeout: 'x'}).dynamicReadTimeout).to.equal(0);
-        expect(api.newMonitor({dynamicReadTimeout: '7'}).dynamicReadTimeout).to.equal(7);
+      it('should keep the provided value and default to 0', function () {
+        expect(api.newMonitor({dynamicReadTimeout: -3}).dynamicReadTimeout).to.equal(-3);
+        expect(api.newMonitor({dynamicReadTimeout: 'x'}).dynamicReadTimeout).to.equal('x');
+        expect(api.newMonitor({}).dynamicReadTimeout).to.equal(0);
       });
     });
 
     context('.actions', function () {
-      it('should default to mark', function () {
+      it('should keep the provided value and default to mark', function () {
         expect(api.newMonitor({}).actions).to.eql([{type: 'mark'}]);
-        expect(api.newMonitor({actions: 'bogus'}).actions).to.eql([{type: 'mark'}]);
-      });
-
-      it('should normalize to mark/log objects', function () {
+        expect(api.newMonitor({actions: 'bogus'}).actions).to.equal('bogus');
         expect(api.newMonitor({actions: []}).actions).to.eql([]);
-        expect(api.newMonitor({
-          actions: ['mark', 'log', 'bogus', {type: 'log'}, null, {type: 'mark'}],
-        }).actions).to.eql([{type: 'mark'}, {type: 'log'}, {type: 'log'}, {type: 'mark'}]);
       });
     });
 
     context('.enabled', function () {
-      it('should keep false and default true', function () {
+      it('should keep the provided value and default true', function () {
         expect(api.newMonitor({enabled: false}).enabled).to.equal(false);
+        expect(api.newMonitor({enabled: 0}).enabled).to.equal(0);
         expect(api.newMonitor({}).enabled).to.equal(true);
-        expect(api.newMonitor({enabled: 0}).enabled).to.equal(true);
       });
     });
 
     context('.content', function () {
-      it('should preserve value and default null', function () {
+      it('should keep the provided value and default null', function () {
         expect(api.newMonitor({content: 'abc'}).content).to.equal('abc');
+        expect(api.newMonitor({content: ''}).content).to.equal('');
         expect(api.newMonitor({content: undefined}).content).to.equal(null);
       });
     });
 
     context('.contentHash', function () {
-      it('should preserve value and default null', function () {
+      it('should keep the provided value and default null', function () {
         expect(api.newMonitor({contentHash: 'h1'}).contentHash).to.equal('h1');
         expect(api.newMonitor({}).contentHash).to.equal(null);
       });
     });
 
     context('.lastScanned', function () {
-      it('should preserve value and default null', function () {
+      it('should keep the provided value and default null', function () {
         expect(api.newMonitor({lastScanned: 111}).lastScanned).to.equal(111);
         expect(api.newMonitor({}).lastScanned).to.equal(null);
       });
     });
 
     context('.lastUpdated', function () {
-      it('should preserve value and default null', function () {
+      it('should keep the provided value and default null', function () {
         expect(api.newMonitor({lastUpdated: 222}).lastUpdated).to.equal(222);
         expect(api.newMonitor({}).lastUpdated).to.equal(null);
       });
     });
 
     context('.lastError', function () {
-      it('should preserve value and default null', function () {
+      it('should keep the provided value and default null', function () {
         expect(api.newMonitor({lastError: 'err'}).lastError).to.equal('err');
         expect(api.newMonitor({}).lastError).to.equal(null);
       });
     });
 
     context('.updated', function () {
-      it('should coerce to boolean', function () {
-        expect(api.newMonitor({updated: 1}).updated).to.equal(true);
-        expect(api.newMonitor({updated: 'x'}).updated).to.equal(true);
+      it('should keep the provided value and default false', function () {
+        expect(api.newMonitor({updated: 1}).updated).to.equal(1);
+        expect(api.newMonitor({updated: 'x'}).updated).to.equal('x');
         expect(api.newMonitor({}).updated).to.equal(false);
       });
     });
@@ -293,81 +293,73 @@ describe('api.mjs', function () {
       expect(g.parentId).to.equal('');
       expect(g.order).to.equal(null);
       expect(g.createdAt).to.be.closeTo(now, 500);
-      expect(g).to.not.have.property('rateWindow');
-      expect(g).to.not.have.property('rateLimit');
+      expect(g.rateWindow).to.equal(0);
+      expect(g.rateLimit).to.equal(0);
     });
 
     context('.id', function () {
-      it('should keep a provided id', function () {
+      it('should keep a provided id as a string', function () {
         expect(api.newGroup({id: 'g1'}).id).to.equal('g1');
+        expect(api.newGroup({id: 7}).id).to.equal('7');
       });
 
-      it('should generate an id for missing or invalid id', function () {
+      it('should generate an id for missing or empty id', function () {
         expect(api.newGroup({}).id).to.match(REGEX_UUID);
         expect(api.newGroup({id: ''}).id).to.match(REGEX_UUID);
       });
     });
 
     context('.name', function () {
-      it('should coerce to string', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newGroup({name: 'Group'}).name).to.equal('Group');
-        expect(api.newGroup({name: 123}).name).to.equal('123');
+        expect(api.newGroup({name: 123}).name).to.equal(123);
+        expect(api.newGroup({name: null}).name).to.equal('');
       });
     });
 
     context('.parentId', function () {
-      it('should coerce to string', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newGroup({parentId: 'p1'}).parentId).to.equal('p1');
-        expect(api.newGroup({parentId: 7}).parentId).to.equal('7');
+        expect(api.newGroup({parentId: 7}).parentId).to.equal(7);
+        expect(api.newGroup({parentId: null}).parentId).to.equal('');
       });
     });
 
     context('.order', function () {
-      it('should keep a numeric order', function () {
+      it('should keep the provided value and default null', function () {
         expect(api.newGroup({order: 2.5}).order).to.equal(2.5);
-      });
-
-      it('should null out non-numeric order', function () {
-        expect(api.newGroup({order: 'abc'}).order).to.equal(null);
-        expect(api.newGroup({order: undefined}).order).to.equal(null);
+        expect(api.newGroup({order: '3'}).order).to.equal('3');
+        expect(api.newGroup({order: 'abc'}).order).to.equal('abc');
+        expect(api.newGroup({order: null}).order).to.equal(null);
       });
     });
 
     context('.rateWindow', function () {
-      it('should keep a positive int when rateLimit is also positive', function () {
-        expect(api.newGroup({rateWindow: 60.7, rateLimit: 5}).rateWindow).to.equal(60);
-      });
-
-      it('should be omitted unless both rate fields are positive', function () {
-        for (const preset of [
-          {rateWindow: 60},
-          {rateWindow: 0, rateLimit: 5},
-          {rateWindow: -1, rateLimit: -2},
-        ]) {
-          expect(api.newGroup(preset)).to.not.have.any.keys('rateWindow', 'rateLimit');
-        }
+      it('should keep the provided value and default to 0', function () {
+        expect(api.newGroup({rateWindow: 60.7, rateLimit: 5}).rateWindow).to.equal(60.7);
+        expect(api.newGroup({rateWindow: -1, rateLimit: 5}).rateWindow).to.equal(-1);
+        expect(api.newGroup({rateWindow: 'x'}).rateWindow).to.equal('x');
+        expect(api.newGroup({}).rateWindow).to.equal(0);
       });
     });
 
     context('.rateLimit', function () {
-      it('should keep a positive int when rateWindow is also positive', function () {
-        expect(api.newGroup({rateWindow: 60, rateLimit: 5}).rateLimit).to.equal(5);
-      });
-
-      it('should be omitted without a positive rateWindow', function () {
-        for (const preset of [{rateLimit: 5}, {rateWindow: 0, rateLimit: 5}]) {
-          expect(api.newGroup(preset)).to.not.have.any.keys('rateWindow', 'rateLimit');
-        }
+      it('should keep the provided value and default to 0', function () {
+        expect(api.newGroup({rateWindow: 60, rateLimit: 5.9}).rateLimit).to.equal(5.9);
+        expect(api.newGroup({rateWindow: 60, rateLimit: -2}).rateLimit).to.equal(-2);
+        expect(api.newGroup({rateWindow: 60, rateLimit: 'x'}).rateLimit).to.equal('x');
+        expect(api.newGroup({}).rateLimit).to.equal(0);
       });
     });
 
     context('.createdAt', function () {
-      it('should keep a provided createdAt', function () {
+      it('should keep a provided createdAt as-is', function () {
         expect(api.newGroup({createdAt: 42}).createdAt).to.equal(42);
       });
 
-      it('should default to now', function () {
+      it('should default to now when nullish', function () {
         expect(api.newGroup({}).createdAt).to.be.closeTo(Date.now(), 500);
+        expect(api.newGroup({createdAt: null}).createdAt).to.be.closeTo(Date.now(), 500);
       });
     });
   });
@@ -386,55 +378,60 @@ describe('api.mjs', function () {
     });
 
     context('.time', function () {
-      it('should keep a provided time', function () {
+      it('should keep a provided time as-is', function () {
         expect(api.newLog({time: 1234}).time).to.equal(1234);
+        expect(api.newLog({time: 'abc'}).time).to.equal('abc');
       });
 
-      it('should default to now', function () {
+      it('should default to now when nullish', function () {
         expect(api.newLog({}).time).to.be.closeTo(Date.now(), 500);
-        expect(api.newLog({time: 'abc'}).time).to.be.closeTo(Date.now(), 500);
+        expect(api.newLog({time: null}).time).to.be.closeTo(Date.now(), 500);
       });
     });
 
     context('.monitorId', function () {
-      it('should coerce to string', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newLog({monitorId: 'm1'}).monitorId).to.equal('m1');
-        expect(api.newLog({monitorId: 7}).monitorId).to.equal('7');
+        expect(api.newLog({monitorId: 7}).monitorId).to.equal(7);
+        expect(api.newLog({monitorId: null}).monitorId).to.equal('');
       });
     });
 
     context('.name', function () {
-      it('should coerce to string', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newLog({name: 'Mon'}).name).to.equal('Mon');
+        expect(api.newLog({name: 42}).name).to.equal(42);
         expect(api.newLog({name: null}).name).to.equal('');
       });
     });
 
     context('.url', function () {
-      it('should coerce to string', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newLog({url: 'https://x'}).url).to.equal('https://x');
+        expect(api.newLog({url: null}).url).to.equal('');
       });
     });
 
     context('.mode', function () {
-      it('should whitelist mode', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newLog({mode: 'static'}).mode).to.equal('static');
-        expect(api.newLog({mode: 'dynamic'}).mode).to.equal('dynamic');
-        expect(api.newLog({mode: 'bogus'}).mode).to.equal('');
-        expect(api.newLog({mode: undefined}).mode).to.equal('');
+        expect(api.newLog({mode: 'bogus'}).mode).to.equal('bogus');
+        expect(api.newLog({mode: null}).mode).to.equal('');
       });
     });
 
     context('.content', function () {
-      it('should coerce to string', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newLog({content: 'new'}).content).to.equal('new');
-        expect(api.newLog({content: 42}).content).to.equal('42');
+        expect(api.newLog({content: 42}).content).to.equal(42);
+        expect(api.newLog({content: null}).content).to.equal('');
       });
     });
 
     context('.prev', function () {
-      it('should coerce to string', function () {
+      it('should keep the provided value and default to empty', function () {
         expect(api.newLog({prev: 'old'}).prev).to.equal('old');
+        expect(api.newLog({prev: null}).prev).to.equal('');
       });
     });
   });

@@ -78,7 +78,7 @@ function bindEvents() {
   });
   for (const key of ['contentLength', 'prevLength']) {
     $(key).addEventListener('change', async (e) => {
-      const n = parseInt(e.target.value, 10);
+      const n = e.target.valueAsNumber;
       if (!(n > 0)) { return; }
       const s = await WM.getSettings();
       await WM.saveSettings(Object.assign({}, s, {[key]: n}));
@@ -630,60 +630,60 @@ function closeDialog() {
 
 const groupTpl = $('groupDialogTpl');
 
+function validateGroupForm(dlg) {
+  const q = (sel) => dlg.querySelector(sel);
+
+  const gid = q('#editingGroupId').value;
+  const parentId = q('#gParent').value;
+  const cycleError = gid && parentId && descendantGroupIds(gid).has(parentId)
+    ? t('groupCycleError')
+    : '';
+  q('#gParent').setCustomValidity(cycleError);
+
+  const rateWindow = q('#gRateWindow').valueAsNumber || 0;
+  const rateLimit = q('#gRateLimit').valueAsNumber || 0;
+  const pairError = (rateWindow > 0) !== (rateLimit > 0) ? t('gRatePairError') : '';
+  q('#gRateWindow').setCustomValidity(pairError);
+  q('#gRateLimit').setCustomValidity(pairError);
+}
+
 function wireGroupEditor(dlg) {
   dlg.querySelector('#groupCancelBtn').addEventListener('click', closeDialog);
   dlg.addEventListener('cancel', (e) => {
     e.preventDefault();
     closeDialog();
   });
+  dlg.querySelector('form').addEventListener('change', () => validateGroupForm(dlg));
   dlg.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
-    saveGroup().catch((err) => showGroupError(err.message));
+    saveGroup().catch((err) => window.alert(err.message));
   });
+  validateGroupForm(dlg);
 }
 
 function openGroupEditor(group) {
   const dlg = mountDialog(groupTpl);
-  wireGroupEditor(dlg);
-  $('editingGroupId').value = group ? group.id : '';
+  const g = WM.newGroup(group);
+  $('editingGroupId').value = group ? g.id : '';
   $('groupEditorTitle').textContent = t(group ? 'editGroup' : 'addGroup');
-  $('groupFormError').hidden = true;
-  $('gName').value = group ? group.name || '' : '';
-  $('gRateWindow').value = group && group.rateWindow ? String(group.rateWindow) : '';
-  $('gRateLimit').value = group && group.rateLimit ? String(group.rateLimit) : '';
-  populateGroupParentSelect(group ? group.parentId || '' : '');
+  $('gName').value = g.name;
+  $('gRateWindow').value = g.rateWindow || '';
+  $('gRateLimit').value = g.rateLimit || '';
+  populateGroupParentSelect(g.parentId);
+  wireGroupEditor(dlg);
   dlg.showModal();
 }
 
-function showGroupError(msg) {
-  $('groupFormError').textContent = msg;
-  $('groupFormError').hidden = false;
-}
-
 async function saveGroup() {
-  $('groupFormError').hidden = true;
   const name = $('gName').value.trim();
-  if (!name) { showGroupError(t('gName')); return; }
-  const parentId = $('gParent').value || '';
+  const parentId = $('gParent').value;
   const gid = $('editingGroupId').value;
-  if (gid && parentId && descendantGroupIds(gid).has(parentId)) {
-    showGroupError(t('groupCycleError'));
-    return;
-  }
   const existing = gid ? groups.find((g) => g.id === gid) : null;
-  const rateWindow = $('gRateWindow').value.trim();
-  const rateLimit = $('gRateLimit').value.trim();
-  if ((rateWindow === '') !== (rateLimit === '')) {
-    showGroupError(t('gRatePairError'));
-    return;
-  }
-  const rateWindowNum = rateWindow === '' ? 0 : Number(rateWindow);
-  const rateLimitNum = rateLimit === '' ? 0 : Number(rateLimit);
   const group = WM.newGroup(Object.assign({}, existing, {
     name,
     parentId,
-    rateWindow: rateWindowNum,
-    rateLimit: rateLimitNum,
+    rateWindow: $('gRateWindow').valueAsNumber || 0,
+    rateLimit: $('gRateLimit').valueAsNumber || 0,
   }));
   await WM.putGroup(group);
   closeDialog();
@@ -699,7 +699,7 @@ const editorTpl = $('editorDialogTpl');
 function wireEditor(dlg) {
   dlg.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
-    saveMonitor().catch((err) => showFormError(err.message));
+    saveMonitor().catch((err) => window.alert(err.message));
   });
   dlg.querySelector('#cancelBtn').addEventListener('click', closeDialog);
   dlg.querySelector('#fMode').addEventListener('change', updateModeUI);
@@ -719,10 +719,8 @@ function wireEditor(dlg) {
 
 function openEditor(monitor) {
   const dlg = mountDialog(editorTpl);
-  wireEditor(dlg);
   $('editingId').value = monitor ? monitor.id : '';
   $('editorTitle').textContent = t(monitor ? 'editMonitor' : 'addMonitor');
-  $('formError').hidden = true;
   hideTestResult();
 
   const m = WM.newMonitor(monitor);
@@ -746,6 +744,7 @@ function openEditor(monitor) {
   $('applyRow').hidden = true;
   populateApplyFrom();
 
+  wireEditor(dlg);
   updateModeUI();
   dlg.showModal();
 }
@@ -820,14 +819,9 @@ function collectForm() {
   const name = $('fName').value.trim();
   const url = $('fUrl').value.trim();
   const selector = $('fSelector').value.trim();
-  // Format checks (required, url pattern, interval min) are enforced by
-  // native constraint validation; only the selector's semantic check stays.
-  if (!WM.parseSelector(selector).selector) { throw new Error(t('fSelector')); }
-  const interval = parseInt($('fInterval').value, 10);
-  const randomDelay = Math.max(0, parseInt($('fIntervalRandom').value, 10) || 0);
-  const dynamicDelay = Math.max(0, parseInt($('fDynamicDelay').value, 10) || 0);
-  const dynamicReadTimeout = Math.max(0, parseInt($('fDynamicReadTimeout').value, 10) || 0);
-
+  // Format checks (required, url/selector patterns, numeric min/step) are
+  // enforced by native constraint validation; `|| 0` only maps blank
+  // optional fields to 0.
   const actions = [];
   if ($('actMark').checked) { actions.push({type: 'mark'}); }
   if ($('actLog').checked) { actions.push({type: 'log'}); }
@@ -835,13 +829,13 @@ function collectForm() {
   return {
     name,
     url,
-    mode: $('fMode').value === 'dynamic' ? 'dynamic' : 'static',
-    selectorMode: $('fSelectorMode').value === 'all' ? 'all' : 'first',
+    mode: $('fMode').value,
+    selectorMode: $('fSelectorMode').value,
     selector,
-    interval,
-    intervalRandomDelay: randomDelay,
-    dynamicDelay,
-    dynamicReadTimeout,
+    interval: $('fInterval').valueAsNumber || 0,
+    intervalRandomDelay: $('fIntervalRandom').valueAsNumber || 0,
+    dynamicDelay: $('fDynamicDelay').valueAsNumber || 0,
+    dynamicReadTimeout: $('fDynamicReadTimeout').valueAsNumber || 0,
     actions,
     updated: $('fUpdated').checked,
     enabled: $('fEnabled').checked,
@@ -849,13 +843,7 @@ function collectForm() {
   };
 }
 
-function showFormError(msg) {
-  $('formError').textContent = msg;
-  $('formError').hidden = false;
-}
-
 async function saveMonitor() {
-  $('formError').hidden = true;
   const data = collectForm();
 
   const eid = $('editingId').value;
@@ -890,7 +878,7 @@ async function runTest() {
   try {
     data = collectForm();
   } catch (e) {
-    showFormError(e.message);
+    window.alert(e.message);
     return;
   }
   const box = $('testResult');

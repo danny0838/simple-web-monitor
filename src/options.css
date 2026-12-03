@@ -264,16 +264,6 @@ main {
 
 .grid label.check { flex-direction: row; gap: 8px; }
 
-.form-error {
-  margin: 12px 0 0;
-  padding: 8px 10px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  border-radius: 6px;
-  font-size: 13px;
-}
-
 .test-result {
   margin-top: 12px;
   padding: 8px 10px;

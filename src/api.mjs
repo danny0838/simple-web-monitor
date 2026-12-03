@@ -308,44 +308,36 @@ function actionTypes(monitor) {
     : [];
 }
 
-function normalizeMonitorActions(actions) {
-  if (!Array.isArray(actions)) {
-    return [{type: 'mark'}];
-  }
-  return actions
-    .map((a) => (a && a.type) || a)
-    .filter((x) => x === 'mark' || x === 'log')
-    .map((type) => ({type}));
-}
-
 /**
- * Single source of truth for monitor records: builds a complete, normalized
- * monitor from a partial preset. Used for new monitors, form defaults, and
- * import sanitizing so every path produces the same shape.
+ * Single source of truth for monitor records: builds a complete record from
+ * a partial preset by filling defaults (`value ?? default`) — provided values
+ * pass through untouched (form validation guarantees sane input; unusual
+ * imported values are kept as-is). `id` is the exception: it is the storage
+ * key, so it is stringified with a uid fallback.
  */
 function newMonitor(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
   return {
-    id: typeof p.id === 'string' && p.id ? p.id : uid(),
-    name: String(p.name || ''),
-    url: String(p.url || ''),
-    mode: p.mode === 'dynamic' ? 'dynamic' : 'static',
-    selectorMode: p.selectorMode === 'all' ? 'all' : 'first',
-    selector: String(p.selector || ''),
-    interval: parseInt(p.interval, 10) || 86400,
-    intervalRandomDelay: Math.max(0, parseInt(p.intervalRandomDelay, 10) || 0),
-    dynamicDelay: Math.max(0, parseInt(p.dynamicDelay, 10) || 0),
-    dynamicReadTimeout: Math.max(0, parseInt(p.dynamicReadTimeout, 10) || 0),
-    actions: normalizeMonitorActions(p.actions),
-    enabled: p.enabled !== false,
-    groupId: String(p.groupId || ''),
+    id: String(p.id || '') || uid(),
+    name: p.name ?? '',
+    url: p.url ?? '',
+    mode: p.mode ?? 'static',
+    selectorMode: p.selectorMode ?? 'first',
+    selector: p.selector ?? '',
+    interval: p.interval ?? 86400,
+    intervalRandomDelay: p.intervalRandomDelay ?? 0,
+    dynamicDelay: p.dynamicDelay ?? 0,
+    dynamicReadTimeout: p.dynamicReadTimeout ?? 0,
+    actions: p.actions ?? [{type: 'mark'}],
+    enabled: p.enabled ?? true,
+    groupId: p.groupId ?? '',
     content: p.content ?? null,
     contentHash: p.contentHash ?? null,
     lastScanned: p.lastScanned ?? null,
     lastUpdated: p.lastUpdated ?? null,
     lastError: p.lastError ?? null,
-    updated: !!p.updated,
-    createdAt: Number(p.createdAt) || Date.now(),
+    updated: p.updated ?? false,
+    createdAt: p.createdAt ?? Date.now(),
   };
 }
 
@@ -354,42 +346,37 @@ function isMonitorStorageKey(key) {
 }
 
 /**
- * Single source of truth for group records: builds a complete, normalized
- * group from a partial preset. `rateWindow`/`rateLimit` are kept only when
- * both are positive integers.
+ * Single source of truth for group records: same `value ?? default` policy
+ * as `newMonitor` — provided values pass through, missing ones get defaults
+ * (`rateWindow`/`rateLimit` default 0 = unset; `order` defaults null).
  */
 function newGroup(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
-  const g = {
-    id: typeof p.id === 'string' && p.id ? p.id : uid(),
-    name: String(p.name || ''),
-    parentId: String(p.parentId || ''),
-    order: Number.isFinite(Number(p.order)) ? Number(p.order) : null,
-    createdAt: Number(p.createdAt) || Date.now(),
+  return {
+    id: String(p.id || '') || uid(),
+    name: p.name ?? '',
+    parentId: p.parentId ?? '',
+    order: p.order ?? null,
+    rateWindow: p.rateWindow ?? 0,
+    rateLimit: p.rateLimit ?? 0,
+    createdAt: p.createdAt ?? Date.now(),
   };
-  const rateWindow = Math.floor(Number(p.rateWindow));
-  const rateLimit = Math.floor(Number(p.rateLimit));
-  if (rateWindow > 0 && rateLimit > 0) {
-    g.rateWindow = rateWindow;
-    g.rateLimit = rateLimit;
-  }
-  return g;
 }
 
 /**
- * Single source of truth for log entries: builds a complete, normalized log
- * record from a partial preset.
+ * Single source of truth for log entries: same `value ?? default` policy as
+ * `newMonitor`/`newGroup` — provided values pass through untouched.
  */
 function newLog(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
   return {
-    time: Number(p.time) || Date.now(),
-    monitorId: String(p.monitorId || ''),
-    name: String(p.name || ''),
-    url: String(p.url || ''),
-    mode: p.mode === 'dynamic' || p.mode === 'static' ? p.mode : '',
-    content: String(p.content || ''),
-    prev: String(p.prev || ''),
+    time: p.time ?? Date.now(),
+    monitorId: p.monitorId ?? '',
+    name: p.name ?? '',
+    url: p.url ?? '',
+    mode: p.mode ?? '',
+    content: p.content ?? '',
+    prev: p.prev ?? '',
   };
 }
 

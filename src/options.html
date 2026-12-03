@@ -63,7 +63,7 @@
           </label>
           <label class="span2">
             <span>__MSG_fSelector__</span>
-            <input id="fSelector" type="text" required list="selectorSuggestions">
+            <input id="fSelector" type="text" required pattern="(?!\s*(?:(?:xpath:|css:)\s*)?$).+" list="selectorSuggestions">
             <datalist id="selectorSuggestions"></datalist>
             <small class="hint">__MSG_selectorHint__</small>
           </label>
@@ -158,7 +158,6 @@
           </label>
         </div>
 
-        <p id="formError" class="form-error" hidden></p>
         <div id="testResult" class="test-result" hidden></div>
 
         <div class="editor-actions">
@@ -223,15 +222,14 @@
           </label>
           <label>
             <span>__MSG_gRateWindow__</span>
-            <input id="gRateWindow" type="number" min="1" step="1" placeholder="0">
+            <input id="gRateWindow" type="number" min="0" step="1" placeholder="0">
           </label>
           <label>
             <span>__MSG_gRateLimit__</span>
-            <input id="gRateLimit" type="number" min="1" step="1" placeholder="0">
+            <input id="gRateLimit" type="number" min="0" step="1" placeholder="0">
           </label>
         </div>
         <small class="hint">__MSG_gRateHint__</small>
-        <p id="groupFormError" class="form-error" hidden></p>
         <div class="editor-actions">
           <span class="spacer"></span>
           <button id="groupCancelBtn" class="btn" type="button">__MSG_cancel__</button>
