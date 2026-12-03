@@ -817,8 +817,6 @@ function populateMonitorGroupSelect(currentId) {
 
 function updateModeUI() {
   const isDynamic = $('fMode').value === 'dynamic';
-  $('dynamicDelayRow').hidden = !isDynamic;
-  $('dynamicReadTimeoutRow').hidden = !isDynamic;
   $('modeHint').textContent = t(isDynamic ? 'modeDynamicHint' : 'modeStaticHint');
 }
 
