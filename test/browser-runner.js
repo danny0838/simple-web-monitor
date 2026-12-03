@@ -9,7 +9,6 @@ import Mocha from "mocha";
 import {Builder, By, until} from "selenium-webdriver";
 import chrome from "selenium-webdriver/chrome.js";
 import firefox from "selenium-webdriver/firefox.js";
-import {getBinaryPaths} from "selenium-webdriver/common/driverFinder.js";
 
 const currentFile = fileURLToPath(import.meta.url);
 const rootDir = path.dirname(currentFile);
@@ -65,18 +64,8 @@ async function launchDriver({profileDirectory, browserName, exePath, headless}) 
     options.setPreference("browser.download.useDownloadDir", true);
     options.setPreference("browser.helperApps.neverAsk.saveToDisk", "text/plain, application/x-maff");
 
-    const version = (() => {
-      const {browserPath} = getBinaryPaths(options);
-      const output = execFileSync(browserPath, ["--version"], {encoding: "utf8"});
-      const match = output.match(/\b(\d+)\./);
-      if (!match) {
-        throw new Error(`Unable to detect Firefox version: ${output}`);
-      }
-      return Number(match[1]);
-    })();
-
     const service = new firefox.ServiceBuilder();
-    if (version >= 138) { service.addArguments("--allow-system-access"); }
+    service.addArguments("--allow-system-access");
 
     return {
       driver: await new Builder()
@@ -133,9 +122,6 @@ async function loadExtensions({driver, browserName, options}) {
   }
 
   if (browserName === "firefox") {
-    const capabilities = await driver.getCapabilities();
-    const version = Number(capabilities.get("browserVersion").match(/^\d+/)[0]);
-
     const extensionId = await driver.installAddon(srcDir, true);
 
     await driver.setContext("chrome");
@@ -144,31 +130,6 @@ async function loadExtensions({driver, browserName, options}) {
       return WebExtensionPolicy.getByID(extId).getURL("");
     }, extensionId);
     await driver.setContext("content");
-
-    // grant host permission in older Firefox
-    if (version < 127) {
-      await driver.get("about:addons");
-      const tab = await driver.wait(
-        until.elementLocated(By.css('button[role="tab"][name="extension"]')),
-        5000,
-      );
-      tab.click();
-      const cardAnchor = await driver.wait(
-        until.elementLocated(By.css(`[addon-id="${extensionId}"] h3 a`)),
-        5000,
-      );
-      await driver.executeScript(e => e.click(), cardAnchor);
-      const permBtn = await driver.wait(
-        until.elementLocated(By.css(`[addon-id="${extensionId}"] [name="permissions"]`)),
-        5000,
-      );
-      permBtn.click();
-      const permInput = await driver.wait(
-        until.elementLocated(By.css(`[addon-id="${extensionId}"] [permission-all-sites]`)),
-        5000,
-      );
-      await driver.executeScript(e => e.click(), permInput);
-    }
 
     return {driver, extensionId, extensionUrl};
   }
