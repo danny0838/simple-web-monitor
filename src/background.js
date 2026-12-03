@@ -3,7 +3,6 @@ import * as WM from './api.mjs';
 const TIMER_ALARM = 'wm-timer';
 const ALARM_MIN_DELAY_MS = 30000;
 const LOAD_TIMEOUT_MS = 90000;
-const READ_RETRY_MS = 15000;
 const READ_POLL_MS = 1000;
 const RATE_WAIT_MAX_MS = 30000; // cap for waiting out a rate-limit window
 
@@ -291,9 +290,9 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
   });
 }
 
-/** Element read polling on an already-loaded tab. */
-async function readTab(tabId, monitor) {
-  const readDeadline = Date.now() + READ_RETRY_MS;
+/** Element read polling on an already-loaded tab; timeout 0 = single attempt. */
+async function readTab(tabId, monitor, {timeout = 0} = {}) {
+  const readDeadline = Date.now() + timeout;
   let lastResult;
   for (;;) {
     try {
@@ -327,7 +326,8 @@ async function dynamicRead(monitor) {
   try {
     const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
     await waitForReady(tab.id, {delay});
-    return await readTab(tab.id, monitor);
+    const timeout = Math.max(0, Number(monitor.dynamicReadTimeout) || 0) * 1000;
+    return await readTab(tab.id, monitor, {timeout});
   } finally {
     try {
       await WM.api.tabs.remove(tab.id);
@@ -577,6 +577,7 @@ async function handleTest(monitor) {
     selector: monitor.selector,
     selectorMode: monitor.selectorMode === 'all' ? 'all' : 'first',
     dynamicDelay: Math.max(0, monitor.dynamicDelay || 0),
+    dynamicReadTimeout: Math.max(0, monitor.dynamicReadTimeout || 0),
   };
   try {
     const result = await readMonitor(pseudo);

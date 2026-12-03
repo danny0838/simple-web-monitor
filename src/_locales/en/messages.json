@@ -296,6 +296,12 @@
   "prevLength": {
     "message": "Previous content length (UTF-16 chars)"
   },
+  "fDynamicReadTimeout": {
+    "message": "Dynamic read timeout (seconds)"
+  },
+  "dynamicReadTimeoutHint": {
+    "message": "0 tries once."
+  },
   "exportSettings": {
     "message": "Export settings"
   },

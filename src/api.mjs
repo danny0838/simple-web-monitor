@@ -335,6 +335,7 @@ function newMonitor(preset) {
     interval: parseInt(p.interval, 10) || 86400,
     intervalRandomDelay: Math.max(0, parseInt(p.intervalRandomDelay, 10) || 0),
     dynamicDelay: Math.max(0, parseInt(p.dynamicDelay, 10) || 0),
+    dynamicReadTimeout: Math.max(0, parseInt(p.dynamicReadTimeout, 10) || 0),
     actions: normalizeMonitorActions(p.actions),
     enabled: p.enabled !== false,
     groupId: String(p.groupId || ''),

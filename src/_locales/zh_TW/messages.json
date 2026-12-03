@@ -296,6 +296,12 @@
   "prevLength": {
     "message": "前次內容長度（UTF-16 字元）"
   },
+  "fDynamicReadTimeout": {
+    "message": "動態監控擷取逾時（秒）"
+  },
+  "dynamicReadTimeoutHint": {
+    "message": "0 僅嘗試一次。"
+  },
   "exportSettings": {
     "message": "匯出設定"
   },

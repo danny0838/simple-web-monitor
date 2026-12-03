@@ -738,6 +738,7 @@ function openEditor(monitor) {
   $('fInterval').value = m.interval;
   $('fIntervalRandom').value = m.intervalRandomDelay;
   $('fDynamicDelay').value = m.dynamicDelay;
+  $('fDynamicReadTimeout').value = m.dynamicReadTimeout;
   const acts = WM.actionTypes(m);
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
@@ -788,6 +789,7 @@ function applySettingsFromMonitor() {
   $('fInterval').value = s.interval;
   $('fIntervalRandom').value = s.intervalRandomDelay;
   $('fDynamicDelay').value = s.dynamicDelay;
+  $('fDynamicReadTimeout').value = s.dynamicReadTimeout;
   const acts = WM.actionTypes(s);
   $('actMark').checked = acts.includes('mark');
   $('actLog').checked = acts.includes('log');
@@ -816,6 +818,7 @@ function populateMonitorGroupSelect(currentId) {
 function updateModeUI() {
   const isDynamic = $('fMode').value === 'dynamic';
   $('dynamicDelayRow').hidden = !isDynamic;
+  $('dynamicReadTimeoutRow').hidden = !isDynamic;
   $('modeHint').textContent = t(isDynamic ? 'modeDynamicHint' : 'modeStaticHint');
 }
 
@@ -838,6 +841,7 @@ function collectForm() {
   if (!(interval > 0)) { throw new Error(t('fInterval')); }
   const randomDelay = Math.max(0, parseInt($('fIntervalRandom').value, 10) || 0);
   const dynamicDelay = Math.max(0, parseInt($('fDynamicDelay').value, 10) || 0);
+  const dynamicReadTimeout = Math.max(0, parseInt($('fDynamicReadTimeout').value, 10) || 0);
 
   const actions = [];
   if ($('actMark').checked) { actions.push({type: 'mark'}); }
@@ -852,6 +856,7 @@ function collectForm() {
     interval,
     intervalRandomDelay: randomDelay,
     dynamicDelay,
+    dynamicReadTimeout,
     actions,
     updated: $('fUpdated').checked,
     enabled: $('fEnabled').checked,

@@ -108,6 +108,7 @@ describe('api.mjs', function () {
             interval: 86400,
             intervalRandomDelay: 0,
             dynamicDelay: 0,
+            dynamicReadTimeout: 0,
             actions: [{type: 'mark'}],
             enabled: true,
             groupId: '',
@@ -155,12 +156,22 @@ describe('api.mjs', function () {
     });
 
     it('should clamp delays to non-negative integers', function () {
-      const m = api.newMonitor({intervalRandomDelay: -5, dynamicDelay: 'x'});
+      const m = api.newMonitor({
+        intervalRandomDelay: -5,
+        dynamicDelay: 'x',
+        dynamicReadTimeout: -3,
+      });
       expect(m.intervalRandomDelay).to.equal(0);
       expect(m.dynamicDelay).to.equal(0);
-      const m2 = api.newMonitor({intervalRandomDelay: 12.9, dynamicDelay: 3});
+      expect(m.dynamicReadTimeout).to.equal(0);
+      const m2 = api.newMonitor({
+        intervalRandomDelay: 12.9,
+        dynamicDelay: 3,
+        dynamicReadTimeout: '7',
+      });
       expect(m2.intervalRandomDelay).to.equal(12);
       expect(m2.dynamicDelay).to.equal(3);
+      expect(m2.dynamicReadTimeout).to.equal(7);
     });
 
     it('should normalize actions to mark/log objects', function () {
