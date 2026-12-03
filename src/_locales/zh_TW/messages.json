@@ -134,20 +134,17 @@
   "intervalHint": {
     "message": "瀏覽器忙碌時可能會延遲。"
   },
-  "preset1d": {
-    "message": "1 天"
+  "unitSeconds": {
+    "message": "秒"
   },
-  "preset3d": {
-    "message": "3 天"
+  "unitMinutes": {
+    "message": "分鐘"
   },
-  "preset1w": {
-    "message": "1 週"
+  "unitHours": {
+    "message": "小時"
   },
-  "preset2w": {
-    "message": "2 週"
-  },
-  "preset1mo": {
-    "message": "1 個月"
+  "unitDays": {
+    "message": "天"
   },
   "randomDelayHint": {
     "message": "每次檢查前加入 0 到 N 秒的隨機延遲。"

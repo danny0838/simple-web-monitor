@@ -134,20 +134,17 @@
   "intervalHint": {
     "message": "The firing may be delayed when busy."
   },
-  "preset1d": {
-    "message": "1 day"
+  "unitSeconds": {
+    "message": "s"
   },
-  "preset3d": {
-    "message": "3 days"
+  "unitMinutes": {
+    "message": "min"
   },
-  "preset1w": {
-    "message": "1 week"
+  "unitHours": {
+    "message": "h"
   },
-  "preset2w": {
-    "message": "2 weeks"
-  },
-  "preset1mo": {
-    "message": "1 month"
+  "unitDays": {
+    "message": "days"
   },
   "randomDelayHint": {
     "message": "Adds 0 to N seconds of random delay before each check."
