@@ -450,6 +450,13 @@ describe('api.mjs', function () {
       expect(api.sanitizeMonitor({})).to.equal(null);
     });
 
+    it('should return null when interval is not a positive number', function () {
+      expect(api.sanitizeMonitor({...valid, interval: 0})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, interval: -5})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, interval: 'abc'})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, interval: null})).to.not.equal(null); // defaults to 86400
+    });
+
     it('should return null for non-http(s) urls', function () {
       expect(api.sanitizeMonitor({...valid, url: 'ftp://x'})).to.equal(null);
       expect(api.sanitizeMonitor({...valid, url: 'file:///x'})).to.equal(null);

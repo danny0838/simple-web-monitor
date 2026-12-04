@@ -392,14 +392,15 @@ function newLog(preset) {
 // ---- import sanitizers ---------------------------------------------------
 /**
  * Validate a raw imported monitor entry: must be an object whose normalized
- * record has a non-empty name, url and selector, and an http(s) url.
+ * record has a non-empty name, url and selector, an http(s) url, and a
+ * positive interval.
  * @param {*} raw
  * @returns {object|null} monitor record, or null if unusable
  */
 function sanitizeMonitor(raw) {
   if (!raw || typeof raw !== 'object') { return null; }
   const m = newMonitor(raw);
-  if (!m.name || !m.url || !m.selector) { return null; }
+  if (!m.name || !m.url || !m.selector || !(m.interval > 0)) { return null; }
   if (!/^https?:\/\//i.test(m.url)) { return null; }
   return m;
 }
