@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Simple Web Monitor"
+  },
+  "extDescription": {
+    "message": "通过 CSS/XPath 选择器按计划监控网页元素的变更。"
+  },
+  "openOptions": {
+    "message": "打开设置"
+  },
+  "monitorsEmpty": {
+    "message": "暂无监控器，点击「新增监控」创建。"
+  },
+  "noUpdates": {
+    "message": "目前没有更新。"
+  },
+  "popupAutoMark": {
+    "message": "自动取消更新标记"
+  },
+  "sectionMonitors": {
+    "message": "监控器"
+  },
+  "sortDefault": {
+    "message": "默认排序"
+  },
+  "sortName": {
+    "message": "名称"
+  },
+  "sortUrl": {
+    "message": "网址"
+  },
+  "sortAsc": {
+    "message": "升序"
+  },
+  "sortDesc": {
+    "message": "降序"
+  },
+  "sortOptionFmt": {
+    "message": "$1（$2）"
+  },
+  "sectionLogs": {
+    "message": "变更记录"
+  },
+  "sectionGroups": {
+    "message": "群组"
+  },
+  "sectionSettings": {
+    "message": "设置"
+  },
+  "addMonitor": {
+    "message": "新增监控"
+  },
+  "editMonitor": {
+    "message": "编辑"
+  },
+  "applySettings": {
+    "message": "应用设置"
+  },
+  "applyFromPlaceholder": {
+    "message": "选择要应用设置的监控…"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "delete": {
+    "message": "删除"
+  },
+  "confirmDelete": {
+    "message": "确定删除此监控器？"
+  },
+  "fName": {
+    "message": "名称"
+  },
+  "fUrl": {
+    "message": "页面网址"
+  },
+  "fMode": {
+    "message": "模式"
+  },
+  "modeStatic": {
+    "message": "静态（抓取 HTML）"
+  },
+  "modeDynamic": {
+    "message": "动态"
+  },
+  "modeStaticHint": {
+    "message": "在后台抓取页面 HTML。不需开标签页、速度快，但无法执行 JavaScript（SPA 或需登录的页面可能无法取得内容）。"
+  },
+  "modeDynamicHint": {
+    "message": "在设置中指定的加载器加载页面（可执行 JavaScript），再读取元素。"
+  },
+  "fSelectorMode": {
+    "message": "选取模式"
+  },
+  "selModeFirst": {
+    "message": "第一个元素"
+  },
+  "selModeAll": {
+    "message": "所有元素"
+  },
+  "selModeHint": {
+    "message": "所有元素：将所有符合元素的文字以「, 」拼接。"
+  },
+  "fSelector": {
+    "message": "选择器内容"
+  },
+  "selectorHint": {
+    "message": "XPath 请加上 xpath: 前缀；其他一律视为 CSS 选择器。"
+  },
+  "menuPickElement": {
+    "message": "监控网页元素"
+  },
+  "pickHint": {
+    "message": "请先在标签页打开目标页面，再点此按钮选取元素。"
+  },
+  "testRead": {
+    "message": "测试读取"
+  },
+  "checkNow": {
+    "message": "立即检查"
+  },
+  "fInterval": {
+    "message": "追踪间隔（秒）"
+  },
+  "fIntervalRandom": {
+    "message": "随机延迟（秒）"
+  },
+  "fDynamicDelay": {
+    "message": "动态监控延迟（秒）"
+  },
+  "intervalHint": {
+    "message": "浏览器忙碌时可能会延迟。"
+  },
+  "unitSeconds": {
+    "message": "秒"
+  },
+  "unitMinutes": {
+    "message": "分钟"
+  },
+  "unitHours": {
+    "message": "小时"
+  },
+  "unitDays": {
+    "message": "天"
+  },
+  "randomDelayHint": {
+    "message": "每次检查前加入 0 到 N 秒的随机延迟。"
+  },
+  "fActions": {
+    "message": "变更时执行的动作"
+  },
+  "actMark": {
+    "message": "标记为有更新"
+  },
+  "actLog": {
+    "message": "写入记录"
+  },
+  "actNotify": {
+    "message": "显示通知"
+  },
+  "actPost": {
+    "message": "发送 POST 请求"
+  },
+  "actMessage": {
+    "message": "发送消息"
+  },
+  "actionAdd": {
+    "message": "新增动作"
+  },
+  "actionRemove": {
+    "message": "移除动作"
+  },
+  "actionMessage": {
+    "message": "消息（选填）"
+  },
+  "actionExtensionId": {
+    "message": "目标扩展 ID"
+  },
+  "actionPostUrl": {
+    "message": "目标网址"
+  },
+  "fEnabled": {
+    "message": "启用"
+  },
+  "fGroup": {
+    "message": "群组"
+  },
+  "noGroup": {
+    "message": "未分组"
+  },
+  "addGroup": {
+    "message": "新增群组"
+  },
+  "editGroup": {
+    "message": "编辑"
+  },
+  "groupsEmpty": {
+    "message": "尚无群组。"
+  },
+  "gName": {
+    "message": "群组名称"
+  },
+  "gParent": {
+    "message": "上层群组"
+  },
+  "gParentNone": {
+    "message": "无（顶层）"
+  },
+  "groupContains": {
+    "message": "包含 $1 个监控器"
+  },
+  "gRateWindow": {
+    "message": "限流秒数"
+  },
+  "gRateLimit": {
+    "message": "限流请求次数"
+  },
+  "gRateHint": {
+    "message": "限制此群组（不含下层群组）的监控器在每个窗口秒数内的检查次数。两栏皆留空或为 0 表示不限制。"
+  },
+  "gRatePairError": {
+    "message": "限流秒数与限流请求次数需同时填写（正整数）或同时留空。"
+  },
+  "groupRateInfo": {
+    "message": "限流：每 $1 秒 $2 次"
+  },
+  "confirmDeleteGroup": {
+    "message": "确定删除此群组？其中的监控器将变为不分组，子群组上移一层。"
+  },
+  "groupCycleError": {
+    "message": "不能将子群组设为上层群组。"
+  },
+  "filterAllGroups": {
+    "message": "全部群组"
+  },
+  "gShowMonitors": {
+    "message": "显示此群组的监控器"
+  },
+  "lastScanned": {
+    "message": "上次检查"
+  },
+  "lastUpdated": {
+    "message": "上次更新"
+  },
+  "never": {
+    "message": "从未"
+  },
+  "errorLabel": {
+    "message": "错误"
+  },
+  "fUpdated": {
+    "message": "有更新"
+  },
+  "updatedTitle": {
+    "message": "有更新"
+  },
+  "testFound": {
+    "message": "找到元素"
+  },
+  "testError": {
+    "message": "错误"
+  },
+  "testChanged": {
+    "message": "内容与已保存的不同"
+  },
+  "testSame": {
+    "message": "内容未变更"
+  },
+  "logsFilterAll": {
+    "message": "全部监控器"
+  },
+  "clearLogs": {
+    "message": "清除记录"
+  },
+  "exportLogs": {
+    "message": "导出记录"
+  },
+  "importLogs": {
+    "message": "导入记录"
+  },
+  "importLogsMerge": {
+    "message": "合并（保留现有，新增导入）"
+  },
+  "importLogsReplace": {
+    "message": "覆盖全部记录"
+  },
+  "confirmImportLogs": {
+    "message": "确定导入记录？"
+  },
+  "importLogsBad": {
+    "message": "记录文件格式不正确"
+  },
+  "confirmClearLogs": {
+    "message": "确定清除目前显示的变更记录？"
+  },
+  "logsEmpty": {
+    "message": "尚无变更记录。"
+  },
+  "dynamicLoader": {
+    "message": "动态页面加载方式"
+  },
+  "loaderPinnedTab": {
+    "message": "钉选标签页"
+  },
+  "loaderSeparateWindow": {
+    "message": "独立加载窗口"
+  },
+  "contentLength": {
+    "message": "保存内容长度（UTF-16 字符）"
+  },
+  "prevLength": {
+    "message": "前次内容长度（UTF-16 字符）"
+  },
+  "fDynamicReadTimeout": {
+    "message": "动态监控读取超时（秒）"
+  },
+  "dynamicReadTimeoutHint": {
+    "message": "留空或 0 仅尝试一次。"
+  },
+  "exportSettings": {
+    "message": "导出设置"
+  },
+  "importSettings": {
+    "message": "导入设置"
+  },
+  "importMerge": {
+    "message": "合并（保留现有，新增导入）"
+  },
+  "importReplace": {
+    "message": "覆盖全部监控器"
+  },
+  "doImport": {
+    "message": "导入"
+  },
+  "confirmImport": {
+    "message": "确定导入设置？"
+  },
+  "resetAll": {
+    "message": "全部重置"
+  },
+  "confirmReset": {
+    "message": "确定删除所有监控器、记录与设置？此操作无法撤销。"
+  },
+  "importOk": {
+    "message": "导入成功"
+  },
+  "importBad": {
+    "message": "设置文件格式不正确"
+  },
+  "relJustNow": {
+    "message": "刚刚"
+  },
+  "relMinAgo": {
+    "message": "$1 分钟前"
+  },
+  "relHourAgo": {
+    "message": "$1 小时前"
+  },
+  "relDayAgo": {
+    "message": "$1 天前"
+  },
+  "pickerHint": {
+    "message": "点击元素以选取 · 按 ESC 取消"
+  }
+}
