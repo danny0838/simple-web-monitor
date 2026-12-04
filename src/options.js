@@ -1132,6 +1132,17 @@ function timestamp() {
     + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
 }
 
+const ioMsgTimers = new Map();
+
+function showIoMsg(id, key, kind = '') {
+  const msg = $(id);
+  clearTimeout(ioMsgTimers.get(id));
+  msg.textContent = t(key);
+  msg.className = 'io-msg' + (kind ? ' ' + kind : '');
+  msg.hidden = false;
+  ioMsgTimers.set(id, setTimeout(() => { msg.hidden = true; }, 4000));
+}
+
 function exportLogs() {
   downloadJSON(
     {app: 'web-monitor', kind: 'logs', exportedAt: new Date().toISOString(), logs},
@@ -1160,9 +1171,9 @@ function onImportLogsFile(e) {
       }
       pendingImportLogs = data.logs;
       $('importLogsOptions').hidden = false;
-      $('logIoMsg').textContent = t('confirmImportLogs');
+      showIoMsg('logIoMsg', 'confirmImportLogs');
     } catch {
-      $('logIoMsg').textContent = t('importLogsBad');
+      showIoMsg('logIoMsg', 'importLogsBad', 'bad');
     }
   };
   reader.readAsText(file);
@@ -1196,7 +1207,7 @@ async function doImportLogs() {
   await WM.setLogs(list);
   pendingImportLogs = null;
   $('importLogsOptions').hidden = true;
-  $('logIoMsg').textContent = t('importOk');
+  showIoMsg('logIoMsg', 'importOk', 'ok');
   await reload();
 }
 
@@ -1229,9 +1240,9 @@ function onImportFile(e) {
       }
       pendingImport = data;
       $('importOptions').hidden = false;
-      $('ioMsg').textContent = t('confirmImport');
+      showIoMsg('ioMsg', 'confirmImport');
     } catch {
-      $('ioMsg').textContent = t('importBad');
+      showIoMsg('ioMsg', 'importBad', 'bad');
     }
   };
   reader.readAsText(file);
@@ -1291,7 +1302,7 @@ async function doImport() {
   }
   pendingImport = null;
   $('importOptions').hidden = true;
-  $('ioMsg').textContent = t('importOk');
+  showIoMsg('ioMsg', 'importOk', 'ok');
   await reload();
 }
 

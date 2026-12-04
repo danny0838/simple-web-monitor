@@ -352,4 +352,14 @@ main {
   border-top: 1px solid #e5e7eb;
 }
 
-#ioMsg { margin: 10px 0 0; font-size: 13px; }
+.io-msg {
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #374151;
+}
+.io-msg.ok { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+.io-msg.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
