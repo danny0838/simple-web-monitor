@@ -1,7 +1,7 @@
 import * as WM from './api.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el} = WM;
+const {$, el, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -1168,11 +1168,6 @@ function onImportLogsFile(e) {
   reader.readAsText(file);
 }
 
-function sanitizeLog(raw) {
-  if (!raw || typeof raw !== 'object' || !Number(raw.time)) { return null; }
-  return WM.newLog(raw);
-}
-
 function logKey(e) {
   return e.time + '|' + e.monitorId + '|' + e.content;
 }
@@ -1240,21 +1235,6 @@ function onImportFile(e) {
     }
   };
   reader.readAsText(file);
-}
-
-function sanitizeMonitor(raw) {
-  if (!raw || typeof raw !== 'object') { return null; }
-  const m = WM.newMonitor(raw);
-  if (!m.name || !m.url || !m.selector) { return null; }
-  if (!/^https?:\/\//i.test(m.url)) { return null; }
-  return m;
-}
-
-function sanitizeGroup(raw) {
-  if (!raw || typeof raw !== 'object') { return null; }
-  const g = WM.newGroup(raw);
-  if (!g.name) { return null; }
-  return g;
 }
 
 async function doImport() {

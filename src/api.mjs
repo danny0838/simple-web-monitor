@@ -141,6 +141,10 @@ async function saveSettings(settings) {
   await browser.storage.sync.set({[SETTINGS_KEY]: settings});
 }
 
+function isMonitorStorageKey(key) {
+  return key === IDX_KEY || key === SETTINGS_KEY || key.startsWith(MON_PREFIX);
+}
+
 // ---- logs ---------------------------------------------------------------
 async function getLogs() {
   const r = await browser.storage.local.get(LOGS_KEY);
@@ -313,6 +317,7 @@ function el(tag, className, text) {
   return node;
 }
 
+// ---- record factories ----------------------------------------------------
 /**
  * Single source of truth for monitor records: builds a complete record from
  * a partial preset by filling defaults (`value ?? default`) — provided values
@@ -346,10 +351,6 @@ function newMonitor(preset) {
     updated: p.updated ?? undefined,
     createdAt: p.createdAt ?? Date.now(),
   };
-}
-
-function isMonitorStorageKey(key) {
-  return key === IDX_KEY || key === SETTINGS_KEY || key.startsWith(MON_PREFIX);
 }
 
 /**
@@ -386,6 +387,43 @@ function newLog(preset) {
     prev: p.prev ?? undefined,
     message: p.message ?? undefined,
   };
+}
+
+// ---- import sanitizers ---------------------------------------------------
+/**
+ * Validate a raw imported monitor entry: must be an object whose normalized
+ * record has a non-empty name, url and selector, and an http(s) url.
+ * @param {*} raw
+ * @returns {object|null} monitor record, or null if unusable
+ */
+function sanitizeMonitor(raw) {
+  if (!raw || typeof raw !== 'object') { return null; }
+  const m = newMonitor(raw);
+  if (!m.name || !m.url || !m.selector) { return null; }
+  if (!/^https?:\/\//i.test(m.url)) { return null; }
+  return m;
+}
+
+/**
+ * Validate a raw imported group entry: must be an object with a non-empty name.
+ * @param {*} raw
+ * @returns {object|null} group record, or null if unusable
+ */
+function sanitizeGroup(raw) {
+  if (!raw || typeof raw !== 'object') { return null; }
+  const g = newGroup(raw);
+  if (!g.name) { return null; }
+  return g;
+}
+
+/**
+ * Validate a raw imported log entry: must be an object with a numeric time.
+ * @param {*} raw
+ * @returns {object|null} log entry, or null if unusable
+ */
+function sanitizeLog(raw) {
+  if (!raw || typeof raw !== 'object' || !Number(raw.time)) { return null; }
+  return newLog(raw);
 }
 
 // ---- i18n + formatting ---------------------------------------------------
@@ -487,6 +525,9 @@ export {
   newMonitor,
   newGroup,
   newLog,
+  sanitizeMonitor,
+  sanitizeGroup,
+  sanitizeLog,
   cyrb53,
   normalizeText,
   snip,

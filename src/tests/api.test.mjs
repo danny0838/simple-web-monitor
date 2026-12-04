@@ -434,6 +434,91 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('sanitizeMonitor()', function () {
+    const valid = {name: 'Mon', url: 'https://example.com', selector: '#x'};
+
+    it('should return null for non-objects', function () {
+      expect(api.sanitizeMonitor(null)).to.equal(null);
+      expect(api.sanitizeMonitor('x')).to.equal(null);
+      expect(api.sanitizeMonitor(42)).to.equal(null);
+    });
+
+    it('should return null when name, url or selector is missing', function () {
+      expect(api.sanitizeMonitor({...valid, name: ''})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, url: ''})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, selector: ''})).to.equal(null);
+      expect(api.sanitizeMonitor({})).to.equal(null);
+    });
+
+    it('should return null for non-http(s) urls', function () {
+      expect(api.sanitizeMonitor({...valid, url: 'ftp://x'})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, url: 'file:///x'})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, url: 'not a url'})).to.equal(null);
+    });
+
+    it('should accept http and https urls case-insensitively', function () {
+      expect(api.sanitizeMonitor({...valid, url: 'http://x'})).to.not.equal(null);
+      expect(api.sanitizeMonitor({...valid, url: 'HTTPS://x'})).to.not.equal(null);
+    });
+
+    it('should return a full monitor record for valid input', function () {
+      const m = api.sanitizeMonitor(valid);
+      expect(m.name).to.equal('Mon');
+      expect(m.url).to.equal('https://example.com');
+      expect(m.selector).to.equal('#x');
+      expect(m.interval).to.equal(86400);
+      expect(m.id).to.match(REGEX_UUID);
+    });
+  });
+
+  describe('sanitizeGroup()', function () {
+    it('should return null for non-objects', function () {
+      expect(api.sanitizeGroup(null)).to.equal(null);
+      expect(api.sanitizeGroup('x')).to.equal(null);
+    });
+
+    it('should return null when name is missing or falsy', function () {
+      expect(api.sanitizeGroup({})).to.equal(null);
+      expect(api.sanitizeGroup({name: ''})).to.equal(null);
+      expect(api.sanitizeGroup({name: null})).to.equal(null);
+      expect(api.sanitizeGroup({name: 0})).to.equal(null);
+    });
+
+    it('should return a full group record for valid input', function () {
+      const g = api.sanitizeGroup({name: 'G', parentId: 'p1'});
+      expect(g.name).to.equal('G');
+      expect(g.parentId).to.equal('p1');
+      expect(g.id).to.match(REGEX_UUID);
+    });
+  });
+
+  describe('sanitizeLog()', function () {
+    it('should return null for non-objects', function () {
+      expect(api.sanitizeLog(null)).to.equal(null);
+      expect(api.sanitizeLog('x')).to.equal(null);
+    });
+
+    it('should return null when time is missing or not numeric', function () {
+      expect(api.sanitizeLog({})).to.equal(null);
+      expect(api.sanitizeLog({time: 0})).to.equal(null);
+      expect(api.sanitizeLog({time: 'abc'})).to.equal(null);
+      expect(api.sanitizeLog({time: null})).to.equal(null);
+    });
+
+    it('should accept a numeric-string time', function () {
+      const e = api.sanitizeLog({time: '1234', monitorId: 'm1'});
+      expect(e.time).to.equal('1234');
+      expect(e.monitorId).to.equal('m1');
+    });
+
+    it('should return a full log record for valid input', function () {
+      const e = api.sanitizeLog({time: 1234, content: 'c', message: 'm'});
+      expect(e.time).to.equal(1234);
+      expect(e.content).to.equal('c');
+      expect(e.message).to.equal('m');
+    });
+  });
+
   describe('uid()', function () {
     it('should return a uuid', function () {
       expect(api.uid()).to.match(REGEX_UUID);
