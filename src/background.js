@@ -400,7 +400,9 @@ async function runCheck(monitor) {
   } else if (changed) {
     monitor.lastUpdated = scannedAt;
     for (const a of monitor.actions || []) {
-      switch (a?.type || a) {
+      const type = a?.type;
+      if (!type) { continue; }
+      switch (type) {
         case 'mark': {
           monitor.updated = true;
           break;

@@ -709,12 +709,12 @@ function actionMessageInput(action) {
   msg.type = 'text';
   msg.className = 'action-message';
   msg.placeholder = t('actionMessage');
-  msg.value = (action && action.message) || '';
+  msg.value = action?.message || '';
   return msg;
 }
 
 function actionRow(action) {
-  const type = action && typeof action === 'object' ? action.type : action;
+  const type = action?.type;
   const row = el('div', 'action-row');
   const del = el('button', 'btn small action-remove', '×');
   del.type = 'button';
@@ -732,7 +732,7 @@ function actionRow(action) {
   sel.value = String(type);
   row.appendChild(sel);
   if (sel.value === 'log') { row.appendChild(actionMessageInput(action)); }
-  if (!ACTION_TYPES.includes(type) && action && typeof action === 'object') {
+  if (!ACTION_TYPES.includes(type)) {
     const data = document.createElement('input');
     data.type = 'hidden';
     data.className = 'action-data';
@@ -745,8 +745,8 @@ function actionRow(action) {
 function renderActions(actions) {
   const list = $('actionList');
   list.textContent = '';
-  for (const a of Array.isArray(actions) ? actions : []) {
-    list.appendChild(actionRow(a));
+  for (const a of actions || []) {
+    if (a?.type) { list.appendChild(actionRow(a)); }
   }
 }
 
