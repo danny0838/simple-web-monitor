@@ -1,21 +1,57 @@
 # Simple Web Monitor
 
-## Introduction
+Get notified the moment a web page changes — price drops, restocks, news updates, a new episode of a movie or anime, or anything else you want to watch. Pick an element, set an interval, and Simple Web Monitor does the rest.
 
-*Simple Web Monitor* is a cross-browser extension (Chromium + Firefox, Manifest V3) that monitors web page elements for changes. Pick an element with a CSS selector or XPath, set a check interval, and get notified via badge count, an "updated" marker, a system notification, a change log, etc.
+A cross-browser extension (Chromium + Firefox, Manifest V3) that monitors web page elements for changes — open source, ad-free, and fully local.
+
+## How it works
+
+1. **Pick an element** — select exactly what to watch, right on the page.
+2. **Set an interval** — choose how often to check.
+3. **Get notified** — when it changes, however you like.
 
 ## Feature highlights
 
-- Open source and ad-free
-- Local solution—no registration required
-- Unlimited number of monitors (may still be restricted by the storage quota of WebExtension)
-- XPath support (in addition to CSS selector)
-- JavaScript-rendered (dynamic) pages support
-- Element picker support
-- Monitors can be organized into hierarchical groups
-- Group-based rate limiting for checks
-- Templating—quickly apply settings from another monitor
-- Settings and logs can be exported and imported as JSON
+### Monitoring
+
+- Element picker with CSS selector and XPath support
+- JavaScript-rendered (dynamic) pages — load pages in a pinned tab or a dedicated window
+- Per-monitor intervals with optional random delay
+- Dynamic read timeout and retry for slow pages
+- Hierarchical monitor groups with per-group rate limiting
+- Templating — quickly apply settings from another monitor
+
+### Notifications & integrations
+
+- Toolbar badge count and "updated" markers in the list and popup
+- System notifications — click to open the monitored page directly
+- Change log with previous-content comparison and per-monitor filtering
+- **Webhook action** — POST the update payload as JSON to any URL
+- **Extension action** — send the update payload to another extension via `runtime.sendMessage`
+- Custom per-action log messages
+
+### Privacy & data
+
+- Fully local — no account, no telemetry, no server
+- Settings, monitors, and logs import/export as JSON
+- Syncs via the browser's built-in storage sync
+
+## FAQ
+
+**Does it work on pages that require login?**
+Yes — static-mode checks reuse your browser session (`credentials: 'include'`), so pages you're already signed in to can be monitored.
+
+**Does it work on single-page apps?**
+Use dynamic mode: the page is loaded fresh in a background tab or window for each check, so client-side rendered content is captured.
+
+**Does it run when the browser is closed?**
+No — checks are scheduled with browser alarms and only run while the browser is running. When the browser restarts, any monitors that came due while it was closed fire their alarms and get checked.
+
+**Will it work with CAPTCHAs or other bot protection (JS challenges, image puzzles, fingerprinting, etc.)?**
+It depends on the mode. Dynamic mode loads the page in a real browser tab, so passive JavaScript challenges usually resolve on their own — give it a longer read timeout if needed. Static mode is a plain `fetch` and cannot solve challenges at all. Interactive challenges (CAPTCHA, image puzzles, "verify you are human" widgets) will block either mode. Use random delay and group rate limiting to keep request rates low and avoid tripping protection in the first place.
+
+**Which platforms are supported?**
+Chromium-based (Chrome, Edge, ...) and Firefox-based (Firefox, Tor, ...) for the desktop, via a single shared Manifest V3 build.
 
 ## Development
 
