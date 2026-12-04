@@ -203,6 +203,15 @@ function renderMonitors() {
   $('emptyHint').hidden = filtered.length > 0;
 }
 
+function fmtInterval(sec) {
+  for (const [size, suffix] of [[86400, 'd'], [3600, 'h'], [60, 'm']]) {
+    if (sec >= size) {
+      return `${Math.round(sec / size * 10) / 10}${suffix}`;
+    }
+  }
+  return `${sec}s`;
+}
+
 function renderMonitor(m) {
   const card = el('article', 'monitor');
 
@@ -270,7 +279,7 @@ function renderMonitor(m) {
   meta.textContent =
     t('lastScanned') + ': ' + WM.i18n.fmtTime(m.lastScanned) +
     ' · ' + t('lastUpdated') + ': ' + WM.i18n.fmtTime(m.lastUpdated) +
-    ' · ' + (m.interval || 86400) + 's';
+    ' · ' + fmtInterval(m.interval);
   meta.title = [
     m.lastScanned ? t('lastScanned') + ': ' + new Date(m.lastScanned).toLocaleString() : '',
     m.lastUpdated ? t('lastUpdated') + ': ' + new Date(m.lastUpdated).toLocaleString() : '',
