@@ -302,6 +302,17 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
+function $(id) {
+  return document.getElementById(id);
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) { node.className = className; }
+  if (text != null) { node.textContent = text; }
+  return node;
+}
+
 /**
  * Single source of truth for monitor records: builds a complete record from
  * a partial preset by filling defaults (`value ?? default`) — provided values
@@ -482,6 +493,8 @@ export {
   snipLength,
   sleep,
   escapeHtml,
+  $,
+  el,
   isMonitorStorageKey,
   i18n,
 };

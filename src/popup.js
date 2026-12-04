@@ -1,6 +1,7 @@
 import * as WM from './api.mjs';
 
 const {t, fmtTime} = WM.i18n;
+const {$, el} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -33,10 +34,6 @@ async function init() {
   });
 }
 
-function $(id) {
-  return document.getElementById(id);
-}
-
 async function refreshAddButton() {
   const btn = $('addMonitorBtn');
   try {
@@ -62,13 +59,6 @@ async function pickElementOnPage() {
   } catch (e) {
     console.error('[web-monitor] picker injection failed:', e);
   }
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) { node.className = className; }
-  if (text != null) { node.textContent = text; }
-  return node;
 }
 
 async function render() {

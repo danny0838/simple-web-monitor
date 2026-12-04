@@ -1,6 +1,7 @@
 import * as WM from './api.mjs';
 
 const {t, fmtTime} = WM.i18n;
+const {$, el} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -18,17 +19,6 @@ let sortValue = 'default';
 let groupFilterId = '';
 const UNGROUPED_FILTER = '__none__';
 let dragGroupId = null;
-
-function $(id) {
-  return document.getElementById(id);
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) { node.className = className; }
-  if (text != null) { node.textContent = text; }
-  return node;
-}
 
 async function init() {
   WM.i18n.apply();
