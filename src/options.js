@@ -1241,12 +1241,12 @@ async function doImport() {
   if (!pendingImport) { return; }
   if (!window.confirm(t('confirmImport'))) { return; }
   const mode = document.querySelector('input[name="importMode"]:checked').value;
-  const incoming = pendingImport.monitors
+  const incoming = (pendingImport.monitors || [])
     .map(sanitizeMonitor)
     .filter(Boolean);
-  const incomingGroups = Array.isArray(pendingImport.groups)
-    ? pendingImport.groups.map(sanitizeGroup).filter(Boolean)
-    : [];
+  const incomingGroups = (pendingImport.groups || [])
+    .map(sanitizeGroup)
+    .filter(Boolean);
 
   // dedupe by id, last wins
   const byId = new Map();
