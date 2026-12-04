@@ -302,12 +302,6 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
-function actionTypes(monitor) {
-  return Array.isArray(monitor.actions)
-    ? monitor.actions.map((a) => a?.type || a).filter(Boolean)
-    : [];
-}
-
 /**
  * Single source of truth for monitor records: builds a complete record from
  * a partial preset by filling defaults (`value ?? default`) — provided values
@@ -379,6 +373,7 @@ function newLog(preset) {
     url: p.url ?? '',
     content: p.content ?? '',
     prev: p.prev ?? undefined,
+    message: p.message ?? undefined,
   };
 }
 
@@ -487,7 +482,6 @@ export {
   snipLength,
   sleep,
   escapeHtml,
-  actionTypes,
   isMonitorStorageKey,
   i18n,
 };

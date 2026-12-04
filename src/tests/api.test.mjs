@@ -419,6 +419,13 @@ describe('api.mjs', function () {
       });
     });
 
+    context('.message', function () {
+      it('should keep the provided value and default undefined', function () {
+        expect(api.newLog({message: 'hello'}).message).to.equal('hello');
+        expect(api.newLog({message: null}).message).to.equal(undefined);
+      });
+    });
+
     context('.prev', function () {
       it('should keep the provided value and default undefined', function () {
         expect(api.newLog({prev: 'old'}).prev).to.equal('old');
@@ -519,19 +526,6 @@ describe('api.mjs', function () {
       expect(api.escapeHtml(null)).to.equal('');
       expect(api.escapeHtml(undefined)).to.equal('');
       expect(api.escapeHtml(42)).to.equal('42');
-    });
-  });
-
-  describe('actionTypes()', function () {
-    it('should map action objects and strings to type names', function () {
-      expect(api.actionTypes({actions: [{type: 'mark'}, {type: 'log'}, 'mark', null]}))
-        .to.eql(['mark', 'log', 'mark']);
-    });
-
-    it('should return empty array for missing or non-array actions', function () {
-      expect(api.actionTypes({})).to.eql([]);
-      expect(api.actionTypes({actions: 'bogus'})).to.eql([]);
-      expect(api.actionTypes({actions: null})).to.eql([]);
     });
   });
 

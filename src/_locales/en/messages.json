@@ -155,14 +155,17 @@
   "actMark": {
     "message": "Mark as updated"
   },
-  "actMarkHint": {
-    "message": "Show a marker in the list and count it in the toolbar badge."
-  },
   "actLog": {
     "message": "Write to log"
   },
-  "actLogHint": {
-    "message": "Record each change in the change log below."
+  "actionAdd": {
+    "message": "Add action"
+  },
+  "actionRemove": {
+    "message": "Remove action"
+  },
+  "actionMessage": {
+    "message": "Message (optional)"
   },
   "fEnabled": {
     "message": "Enabled"

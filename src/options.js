@@ -696,10 +696,84 @@ async function saveGroup() {
 
 const editorTpl = $('editorDialogTpl');
 
+const ACTION_TYPES = ['mark', 'log'];
+const ACTION_LABEL_KEYS = {mark: 'actMark', log: 'actLog'};
+
+function actionTypeLabel(type) {
+  const key = ACTION_LABEL_KEYS[type];
+  return key ? t(key) : type;
+}
+
+function actionMessageInput(action) {
+  const msg = document.createElement('input');
+  msg.type = 'text';
+  msg.className = 'action-message';
+  msg.placeholder = t('actionMessage');
+  msg.value = (action && action.message) || '';
+  return msg;
+}
+
+function actionRow(action) {
+  const type = action && typeof action === 'object' ? action.type : action;
+  const row = el('div', 'action-row');
+  const del = el('button', 'btn small action-remove', '×');
+  del.type = 'button';
+  del.title = t('actionRemove');
+  row.appendChild(del);
+  const sel = document.createElement('select');
+  sel.className = 'action-type';
+  const types = ACTION_TYPES.includes(type) ? ACTION_TYPES : ACTION_TYPES.concat(type);
+  for (const t of types) {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = actionTypeLabel(t);
+    sel.appendChild(opt);
+  }
+  sel.value = String(type);
+  row.appendChild(sel);
+  if (sel.value === 'log') { row.appendChild(actionMessageInput(action)); }
+  if (!ACTION_TYPES.includes(type) && action && typeof action === 'object') {
+    const data = document.createElement('input');
+    data.type = 'hidden';
+    data.className = 'action-data';
+    data.value = JSON.stringify(action);
+    row.appendChild(data);
+  }
+  return row;
+}
+
+function renderActions(actions) {
+  const list = $('actionList');
+  list.textContent = '';
+  for (const a of Array.isArray(actions) ? actions : []) {
+    list.appendChild(actionRow(a));
+  }
+}
+
 function wireEditor(dlg) {
   dlg.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
     saveMonitor().catch((err) => window.alert(err.message));
+  });
+  const actionList = dlg.querySelector('#actionList');
+  dlg.querySelector('#actionAdd').addEventListener('click', () => {
+    actionList.appendChild(actionRow({type: 'mark'}));
+  });
+  actionList.addEventListener('change', (e) => {
+    if (!e.target.classList.contains('action-type')) { return; }
+    const row = e.target.closest('.action-row');
+    const isLog = e.target.value === 'log';
+    const msg = row.querySelector('.action-message');
+    if (isLog && !msg) {
+      row.appendChild(actionMessageInput());
+    } else if (!isLog && msg) {
+      msg.remove();
+    }
+  });
+  actionList.addEventListener('click', (e) => {
+    if (e.target.classList.contains('action-remove')) {
+      e.target.closest('.action-row').remove();
+    }
   });
   dlg.querySelector('#cancelBtn').addEventListener('click', closeDialog);
   dlg.querySelector('#fMode').addEventListener('change', updateModeUI);
@@ -733,9 +807,7 @@ function openEditor(monitor) {
   $('fIntervalRandom').value = m.intervalRandomDelay;
   $('fDynamicDelay').value = m.dynamicDelay;
   $('fDynamicReadTimeout').value = m.dynamicReadTimeout;
-  const acts = WM.actionTypes(m);
-  $('actMark').checked = acts.includes('mark');
-  $('actLog').checked = acts.includes('log');
+  renderActions(m.actions);
   $('fUpdated').checked = m.updated;
   $('fEnabled').checked = m.enabled;
   populateMonitorGroupSelect(m.groupId);
@@ -785,9 +857,7 @@ function applySettingsFromMonitor() {
   $('fIntervalRandom').value = s.intervalRandomDelay;
   $('fDynamicDelay').value = s.dynamicDelay;
   $('fDynamicReadTimeout').value = s.dynamicReadTimeout;
-  const acts = WM.actionTypes(s);
-  $('actMark').checked = acts.includes('mark');
-  $('actLog').checked = acts.includes('log');
+  renderActions(s.actions);
   $('fEnabled').checked = s.enabled;
   $('fGroup').value = s.groupId || '';
   hideTestResult();
@@ -822,9 +892,28 @@ function collectForm() {
   // Format checks (required, url/selector patterns, numeric min/step) are
   // enforced by native constraint validation; `|| undefined` maps blank
   // optional fields to absent.
-  const actions = [];
-  if ($('actMark').checked) { actions.push({type: 'mark'}); }
-  if ($('actLog').checked) { actions.push({type: 'log'}); }
+  const actions = [...$('actionList').querySelectorAll('.action-row')].map((row) => {
+    const type = row.querySelector('.action-type').value;
+    if (ACTION_TYPES.includes(type)) {
+      const action = {type};
+      if (type === 'log') {
+        const message = (row.querySelector('.action-message')?.value || '').trim();
+        if (message) { action.message = message; }
+      }
+      return action;
+    }
+    const raw = row.querySelector('.action-data')?.value;
+    try {
+      const orig = raw && JSON.parse(raw);
+      if (orig && typeof orig === 'object') {
+        orig.type = type;
+        return orig;
+      }
+    } catch {
+      // fall through to a plain {type} below
+    }
+    return {type};
+  });
 
   return {
     name,
@@ -1017,6 +1106,9 @@ function renderLogs() {
     });
     head.appendChild(delBtn);
     row.appendChild(head);
+    if (entry.message) {
+      row.appendChild(el('div', 'log-message', entry.message));
+    }
     row.appendChild(el('div', 'log-content', entry.content || ''));
     if (entry.prev && entry.prev !== entry.content) {
       row.appendChild(el('div', 'log-prev muted', '← ' + entry.prev));

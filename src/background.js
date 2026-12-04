@@ -399,17 +399,25 @@ async function runCheck(monitor) {
     monitor.lastUpdated = scannedAt;
   } else if (changed) {
     monitor.lastUpdated = scannedAt;
-    const actions = WM.actionTypes(monitor);
-    if (actions.includes('mark')) { monitor.updated = true; }
-    if (actions.includes('log')) {
-      await WM.addLog({
-        time: scannedAt,
-        monitorId: monitor.id,
-        name: monitor.name,
-        url: monitor.url,
-        content,
-        prev,
-      });
+    for (const a of monitor.actions || []) {
+      switch (a?.type || a) {
+        case 'mark': {
+          monitor.updated = true;
+          break;
+        }
+        case 'log': {
+          await WM.addLog({
+            time: scannedAt,
+            monitorId: monitor.id,
+            name: monitor.name,
+            url: monitor.url,
+            content,
+            prev,
+            message: a?.message || undefined,
+          });
+          break;
+        }
+      }
     }
   }
 
