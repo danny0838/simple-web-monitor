@@ -30,7 +30,7 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["alarms", "storage", "scripting", "contextMenus", "offscreen"],
+  "permissions": ["alarms", "storage", "scripting", "contextMenus", "notifications", "offscreen"],
   "host_permissions": ["<all_urls>"],
   "incognito": "not_allowed",
   "browser_specific_settings": {

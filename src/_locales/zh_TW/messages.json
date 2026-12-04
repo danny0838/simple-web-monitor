@@ -158,6 +158,9 @@
   "actLog": {
     "message": "寫入紀錄"
   },
+  "actNotify": {
+    "message": "顯示通知"
+  },
   "actMessage": {
     "message": "傳送訊息"
   },

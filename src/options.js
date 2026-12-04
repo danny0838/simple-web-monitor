@@ -695,6 +695,7 @@ const editorTpl = $('editorDialogTpl');
 
 const ACTIONS = new Map([
   ['mark', 'actMark'],
+  ['notify', 'actNotify'],
   ['log', 'actLog'],
   ['message', 'actMessage'],
 ]);

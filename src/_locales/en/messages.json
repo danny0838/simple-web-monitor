@@ -158,6 +158,9 @@
   "actLog": {
     "message": "Write to log"
   },
+  "actNotify": {
+    "message": "Show notification"
+  },
   "actMessage": {
     "message": "Send message"
   },

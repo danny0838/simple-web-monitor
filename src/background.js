@@ -359,6 +359,15 @@ async function updateBadge() {
   }
 }
 
+// Notification ids are monitor ids (see the notify action), so a click can
+// resolve the monitor and open its page.
+WM.api.notifications.onClicked.addListener(async (id) => {
+  const monitor = await WM.getMonitor(id);
+  if (monitor?.url && /^https?:\/\//i.test(monitor.url)) {
+    await WM.api.tabs.create({url: monitor.url});
+  }
+});
+
 async function runCheck(monitor) {
   const scannedAt = Date.now();
   const randomDelay = Math.max(0, monitor.intervalRandomDelay || 0);
@@ -407,6 +416,20 @@ async function runCheck(monitor) {
       switch (type) {
         case 'mark': {
           monitor.updated = true;
+          break;
+        }
+        case 'notify': {
+          try {
+            await WM.api.notifications.create(monitor.id, {
+              type: 'basic',
+              title: monitor.name,
+              message: content,
+              iconUrl: WM.api.runtime.getURL('icons/128.png'),
+              eventTime: scannedAt,
+            });
+          } catch (e) {
+            console.error('[web-monitor] notification failed:', e.message);
+          }
           break;
         }
         case 'log': {
