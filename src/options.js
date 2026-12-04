@@ -693,20 +693,41 @@ async function saveGroup() {
 
 const editorTpl = $('editorDialogTpl');
 
-const ACTIONS = new Map([['mark', 'actMark'], ['log', 'actLog']]);
+const ACTIONS = new Map([
+  ['mark', 'actMark'],
+  ['log', 'actLog'],
+  ['message', 'actMessage'],
+]);
 
 function actionTypeLabel(type) {
   const key = ACTIONS.get(type);
   return key ? t(key) : type;
 }
 
-function actionMessageInput(action) {
-  const msg = document.createElement('input');
-  msg.type = 'text';
-  msg.className = 'action-message';
-  msg.placeholder = t('actionMessage');
-  msg.value = action?.message || '';
-  return msg;
+// Per-type extra input: log gets a custom message, message gets a target id.
+function actionExtraInput(type, action) {
+  switch (type) {
+    case 'log': {
+      return Object.assign(document.createElement('input'), {
+        type: 'text',
+        className: 'action-extra action-message',
+        placeholder: t('actionMessage'),
+        value: action?.message || '',
+      });
+    }
+    case 'message': {
+      return Object.assign(document.createElement('input'), {
+        type: 'text',
+        className: 'action-extra action-extid',
+        placeholder: t('actionExtensionId'),
+        value: action?.extensionId || '',
+        required: true,
+      });
+    }
+    default: {
+      return null;
+    }
+  }
 }
 
 function actionRow(action) {
@@ -727,7 +748,8 @@ function actionRow(action) {
   }
   sel.value = String(type);
   row.appendChild(sel);
-  if (sel.value === 'log') { row.appendChild(actionMessageInput(action)); }
+  const extra = actionExtraInput(type, action);
+  if (extra) { row.appendChild(extra); }
   if (!ACTIONS.has(type)) {
     const data = document.createElement('input');
     data.type = 'hidden';
@@ -758,13 +780,9 @@ function wireEditor(dlg) {
   actionList.addEventListener('change', (e) => {
     if (!e.target.classList.contains('action-type')) { return; }
     const row = e.target.closest('.action-row');
-    const isLog = e.target.value === 'log';
-    const msg = row.querySelector('.action-message');
-    if (isLog && !msg) {
-      row.appendChild(actionMessageInput());
-    } else if (!isLog && msg) {
-      msg.remove();
-    }
+    row.querySelector('.action-extra')?.remove();
+    const extra = actionExtraInput(e.target.value);
+    if (extra) { row.appendChild(extra); }
   });
   actionList.addEventListener('click', (e) => {
     if (e.target.classList.contains('action-remove')) {
@@ -892,9 +910,17 @@ function collectForm() {
     const type = row.querySelector('.action-type').value;
     if (ACTIONS.has(type)) {
       const action = {type};
-      if (type === 'log') {
-        const message = (row.querySelector('.action-message')?.value || '').trim();
-        if (message) { action.message = message; }
+      switch (type) {
+        case 'log': {
+          const message = (row.querySelector('.action-message')?.value || '').trim();
+          if (message) { action.message = message; }
+          break;
+        }
+        case 'message': {
+          const extensionId = (row.querySelector('.action-extid')?.value || '').trim();
+          if (extensionId) { action.extensionId = extensionId; }
+          break;
+        }
       }
       return action;
     }

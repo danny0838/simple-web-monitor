@@ -158,6 +158,9 @@
   "actLog": {
     "message": "寫入紀錄"
   },
+  "actMessage": {
+    "message": "傳送訊息"
+  },
   "actionAdd": {
     "message": "新增動作"
   },
@@ -166,6 +169,9 @@
   },
   "actionMessage": {
     "message": "訊息（選填）"
+  },
+  "actionExtensionId": {
+    "message": "目標擴充套件 ID"
   },
   "fEnabled": {
     "message": "啟用"

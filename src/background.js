@@ -421,6 +421,26 @@ async function runCheck(monitor) {
           });
           break;
         }
+        case 'message': {
+          if (!a.extensionId) { break; }
+          // send message asynchronously to prevent blocking
+          (async () => {
+            try {
+              await WM.api.runtime.sendMessage(a.extensionId, {
+                cmd: 'wm:update',
+                time: scannedAt,
+                monitorId: monitor.id,
+                name: monitor.name,
+                url: monitor.url,
+                content,
+                prev,
+              });
+            } catch (e) {
+              console.error('[web-monitor] failed to send message to extension "%s": %s', a.extensionId, e.message);
+            }
+          })();
+          break;
+        }
       }
     }
   }

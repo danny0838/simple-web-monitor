@@ -254,7 +254,7 @@ main {
 
 .action-list { display: contents; }
 .action-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
-.action-message { min-width: 0; }
+.action-extra { min-width: 0; }
 
 #actionAdd {
   grid-column: 1 / 3;
