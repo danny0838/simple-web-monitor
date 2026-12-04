@@ -2,7 +2,7 @@
 
 ## Introduction
 
-*Simple Web Monitor* is a cross-browser extension (Chromium + Firefox, Manifest V3) that monitors web page elements for changes. Pick an element with a CSS selector or XPath, set a check interval, and get notified via badge count, an "updated" marker, or change log.
+*Simple Web Monitor* is a cross-browser extension (Chromium + Firefox, Manifest V3) that monitors web page elements for changes. Pick an element with a CSS selector or XPath, set a check interval, and get notified via badge count, an "updated" marker, a system notification, a change log, etc.
 
 ## Feature highlights
 
@@ -24,3 +24,7 @@
 3. Run `npm ci` to install dependencies.
 4. Run `npm run build` to sync metadata and bundle content scripts.
 5. Open the browser and load `src` (or inner `manifest.json` for Firefox) as a temporary browser extension.
+
+More commands:
+1. `npm run test` to perform unit tests. (See `npm run test -- --help` for details)
+2. `npm run lint` to lint the code, and `npm run lint -- --fix` for auto fixation.
