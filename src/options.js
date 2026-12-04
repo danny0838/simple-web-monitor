@@ -696,11 +696,10 @@ async function saveGroup() {
 
 const editorTpl = $('editorDialogTpl');
 
-const ACTION_TYPES = ['mark', 'log'];
-const ACTION_LABEL_KEYS = {mark: 'actMark', log: 'actLog'};
+const ACTIONS = new Map([['mark', 'actMark'], ['log', 'actLog']]);
 
 function actionTypeLabel(type) {
-  const key = ACTION_LABEL_KEYS[type];
+  const key = ACTIONS.get(type);
   return key ? t(key) : type;
 }
 
@@ -722,7 +721,7 @@ function actionRow(action) {
   row.appendChild(del);
   const sel = document.createElement('select');
   sel.className = 'action-type';
-  const types = ACTION_TYPES.includes(type) ? ACTION_TYPES : ACTION_TYPES.concat(type);
+  const types = [...ACTIONS.keys(), ...(!ACTIONS.has(type) ? [type] : [])];
   for (const t of types) {
     const opt = document.createElement('option');
     opt.value = t;
@@ -732,7 +731,7 @@ function actionRow(action) {
   sel.value = String(type);
   row.appendChild(sel);
   if (sel.value === 'log') { row.appendChild(actionMessageInput(action)); }
-  if (!ACTION_TYPES.includes(type)) {
+  if (!ACTIONS.has(type)) {
     const data = document.createElement('input');
     data.type = 'hidden';
     data.className = 'action-data';
@@ -894,7 +893,7 @@ function collectForm() {
   // optional fields to absent.
   const actions = [...$('actionList').querySelectorAll('.action-row')].map((row) => {
     const type = row.querySelector('.action-type').value;
-    if (ACTION_TYPES.includes(type)) {
+    if (ACTIONS.has(type)) {
       const action = {type};
       if (type === 'log') {
         const message = (row.querySelector('.action-message')?.value || '').trim();
