@@ -1,5 +1,7 @@
 import * as WM from './api.mjs';
 
+const {t, fmtTime} = WM.i18n;
+
 document.addEventListener('DOMContentLoaded', init);
 
 let monitors = [];
@@ -21,10 +23,6 @@ function $(id) {
   return document.getElementById(id);
 }
 
-function t(key, subs) {
-  return WM.i18n.t(key, subs);
-}
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) { node.className = className; }
@@ -33,7 +31,7 @@ function el(tag, className, text) {
 }
 
 async function init() {
-  WM.i18n.applyI18n();
+  WM.i18n.apply();
   bindEvents();
   populateSortSelect();
   const settings = await WM.getSettings();
@@ -277,8 +275,8 @@ function renderMonitor(m) {
 
   const meta = el('div', 'm-meta muted');
   meta.textContent =
-    t('lastScanned') + ': ' + WM.i18n.fmtTime(m.lastScanned) +
-    ' · ' + t('lastUpdated') + ': ' + WM.i18n.fmtTime(m.lastUpdated) +
+    t('lastScanned') + ': ' + fmtTime(m.lastScanned) +
+    ' · ' + t('lastUpdated') + ': ' + fmtTime(m.lastUpdated) +
     ' · ' + fmtInterval(m.interval);
   meta.title = [
     m.lastScanned ? t('lastScanned') + ': ' + new Date(m.lastScanned).toLocaleString() : '',
@@ -623,7 +621,7 @@ function mountDialog(tpl) {
   }
   const dlg = tpl.content.firstElementChild.cloneNode(true);
   document.body.appendChild(dlg);
-  WM.i18n.applyI18n(dlg);
+  WM.i18n.apply(dlg);
   return dlg;
 }
 
@@ -1088,7 +1086,7 @@ function renderLogs() {
   for (const entry of items) {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
-    const timeEl = el('span', 'log-time muted', WM.i18n.fmtTime(entry.time));
+    const timeEl = el('span', 'log-time muted', fmtTime(entry.time));
     if (entry.time) { timeEl.title = new Date(entry.time).toLocaleString(); }
     head.appendChild(timeEl);
     let nameEl;

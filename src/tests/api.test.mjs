@@ -881,7 +881,7 @@ describe('api.mjs', function () {
       });
     });
 
-    describe('.applyI18n()', function () {
+    describe('.apply()', function () {
       function stubMessages(map) {
         sinon.stub(browser.i18n, 'getMessage').value((key) => map[key] || '');
       }
@@ -890,7 +890,7 @@ describe('api.mjs', function () {
         stubMessages({hello: 'Hello', name: 'World'});
         const el = document.createElement('div');
         el.innerHTML = '<span>__MSG_hello__, __MSG_name__!</span>';
-        api.i18n.applyI18n(el);
+        api.i18n.apply(el);
         expect(el.textContent).to.equal('Hello, World!');
       });
 
@@ -898,7 +898,7 @@ describe('api.mjs', function () {
         stubMessages({tip: 'Tooltip'});
         const el = document.createElement('div');
         el.innerHTML = '<span title="__MSG_tip__">x</span>';
-        api.i18n.applyI18n(el);
+        api.i18n.apply(el);
         expect(el.querySelector('span').getAttribute('title')).to.equal('Tooltip');
       });
 
@@ -906,7 +906,7 @@ describe('api.mjs', function () {
         stubMessages({'@@bidi_dir': 'ltr'});
         const el = document.createElement('div');
         el.innerHTML = '<b>__MSG_@@bidi_dir__</b>';
-        api.i18n.applyI18n(el);
+        api.i18n.apply(el);
         expect(el.textContent).to.equal('ltr');
       });
 
@@ -914,14 +914,14 @@ describe('api.mjs', function () {
         stubMessages({});
         const el = document.createElement('div');
         el.innerHTML = '<span>__MSG_missing__</span>';
-        api.i18n.applyI18n(el);
+        api.i18n.apply(el);
         expect(el.textContent).to.equal('__MSG_missing__');
       });
 
       it('should leave text without placeholders untouched', function () {
         const el = document.createElement('div');
         el.innerHTML = '<span>plain __ text</span>';
-        api.i18n.applyI18n(el);
+        api.i18n.apply(el);
         expect(el.textContent).to.equal('plain __ text');
       });
     });

@@ -431,7 +431,7 @@ function fmtTime(ts) {
   return new Date(ts).toLocaleString();
 }
 
-const i18n = {t, applyI18n, fmtTime};
+const i18n = {t, apply: applyI18n, fmtTime};
 
 const api = browser;
 

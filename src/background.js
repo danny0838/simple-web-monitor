@@ -1,5 +1,7 @@
 import * as WM from './api.mjs';
 
+const {t} = WM.i18n;
+
 const TIMER_ALARM = 'wm-timer';
 const ALARM_MIN_DELAY_MS = 30000;
 const LOAD_TIMEOUT_MS = 90000;
@@ -553,7 +555,7 @@ async function setupContextMenu() {
   await menusApi.removeAll();
   await menusApi.create({
     id: MENU_PICK_ID,
-    title: WM.i18n.t('menuPickElement'),
+    title: t('menuPickElement'),
     contexts: ['all'],
     documentUrlPatterns: ['http://*/*', 'https://*/*'],
   });

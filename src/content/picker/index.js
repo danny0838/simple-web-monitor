@@ -3,17 +3,12 @@
  * Runs in the isolated world; uses only DOM + extension messaging.
  */
 import {getCssSelector, getXPath} from './selector-utils.mjs';
+import * as WM from '../../api.mjs';
 
 if (!window.__wmPickerActive) {
   window.__wmPickerActive = true;
 
-  function msg(key) {
-    try {
-      return browser.i18n.getMessage(key) || key;
-    } catch {
-      return key;
-    }
-  }
+  const {t} = WM.i18n;
 
   const overlay = document.createElement('div');
   overlay.id = 'wm-picker-overlay';
@@ -21,7 +16,7 @@ if (!window.__wmPickerActive) {
     'position:fixed;inset:0;z-index:2147483647;pointer-events:none;';
 
   const tip = document.createElement('div');
-  tip.textContent = msg('pickerHint');
+  tip.textContent = t('pickerHint');
   tip.style.cssText =
     'position:fixed;left:8px;bottom:8px;max-width:90vw;overflow:hidden;' +
     'text-overflow:ellipsis;white-space:nowrap;background:#111827;color:#fff;' +

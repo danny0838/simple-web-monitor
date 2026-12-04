@@ -1,11 +1,13 @@
 import * as WM from './api.mjs';
 
+const {t, fmtTime} = WM.i18n;
+
 document.addEventListener('DOMContentLoaded', init);
 
 let autoClearUpdated = false;
 
 async function init() {
-  WM.i18n.applyI18n();
+  WM.i18n.apply();
   $('optionsBtn').addEventListener('click', () => WM.api.runtime.openOptionsPage());
   $('addMonitorBtn').addEventListener('click', pickElementOnPage);
   const cb = $('autoClearUpdated');
@@ -44,7 +46,7 @@ async function refreshAddButton() {
     // pages (chrome://, about:, ...) come back empty and cannot host the picker.
     const ok = /^https?:\/\//i.test(tab?.url || '');
     btn.disabled = !ok;
-    btn.title = ok ? '' : WM.i18n.t('pickHint');
+    btn.title = ok ? '' : t('pickHint');
   } catch {
     btn.disabled = false;
   }
@@ -77,7 +79,7 @@ async function render() {
   const list = $('list');
   list.textContent = '';
   $('empty').hidden = monitors.length > 0;
-  $('empty').textContent = WM.i18n.t(all.length ? 'noUpdates' : 'monitorsEmpty');
+  $('empty').textContent = t(all.length ? 'noUpdates' : 'monitorsEmpty');
 
   for (const m of monitors) {
     const row = el('a', 'item' + (m.updated ? ' updated' : ''));
@@ -97,12 +99,12 @@ async function render() {
 
     const meta = el('div', 'meta muted');
     meta.textContent =
-      WM.i18n.t('lastUpdated') + ' ' + WM.i18n.fmtTime(m.lastUpdated);
+      t('lastUpdated') + ' ' + fmtTime(m.lastUpdated);
     if (m.lastUpdated) { meta.title = new Date(m.lastUpdated).toLocaleString(); }
     row.appendChild(meta);
 
     if (m.lastError) {
-      row.appendChild(el('div', 'error', WM.i18n.t('errorLabel') + ': ' + m.lastError));
+      row.appendChild(el('div', 'error', t('errorLabel') + ': ' + m.lastError));
     }
 
     row.addEventListener('click', () => {
