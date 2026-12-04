@@ -37,11 +37,23 @@
         <input type="hidden" id="editingId">
         <h3 id="editorTitle">__MSG_addMonitor__</h3>
         <div class="grid">
+          <label class="check">
+            <input id="fEnabled" type="checkbox" checked>
+            <span>__MSG_fEnabled__</span>
+          </label>
+          <label class="check">
+            <input id="fUpdated" type="checkbox">
+            <span>__MSG_fUpdated__</span>
+          </label>
           <label>
             <span>__MSG_fName__</span>
             <input id="fName" type="text" required pattern=".*\S.*" maxlength="200" autofocus>
           </label>
           <label>
+            <span>__MSG_fGroup__</span>
+            <select id="fGroup"></select>
+          </label>
+          <label class="span2">
             <span>__MSG_fUrl__</span>
             <input id="fUrl" type="url" required pattern="https?://.*" placeholder="https://example.com/page">
           </label>
@@ -127,10 +139,6 @@
             <input id="fDynamicReadTimeout" type="number" min="0" step="1">
             <small class="hint">__MSG_dynamicReadTimeoutHint__</small>
           </label>
-          <label>
-            <span>__MSG_fGroup__</span>
-            <select id="fGroup"></select>
-          </label>
           <fieldset class="span2 actions-field">
             <legend>__MSG_fActions__</legend>
             <label class="check">
@@ -148,14 +156,6 @@
               </span>
             </label>
           </fieldset>
-          <label class="check span2">
-            <input id="fUpdated" type="checkbox">
-            <span>__MSG_fUpdated__</span>
-          </label>
-          <label class="check span2">
-            <input id="fEnabled" type="checkbox" checked>
-            <span>__MSG_fEnabled__</span>
-          </label>
         </div>
 
         <div id="testResult" class="test-result" hidden></div>

@@ -156,10 +156,10 @@
     "message": "標示為有更新"
   },
   "actMarkHint": {
-    "message": "在列表中標記並計入工具列 badge 計數。"
+    "message": "在列表中標記並計入工具列徽章計數。"
   },
   "actLog": {
-    "message": "寫入 log"
+    "message": "寫入紀錄"
   },
   "actLogHint": {
     "message": "將每次變更記錄到下方變更紀錄。"
@@ -234,7 +234,7 @@
     "message": "錯誤"
   },
   "fUpdated": {
-    "message": "標示為有更新"
+    "message": "有更新"
   },
   "updatedTitle": {
     "message": "有更新"
