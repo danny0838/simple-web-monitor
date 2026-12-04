@@ -307,7 +307,7 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
         return {found: true, text: lastResult.text};
       }
     } catch (e) {
-      lastResult = {found: false, error: String(e?.message || e)};
+      lastResult = {found: false, error: e.message};
     }
     if (Date.now() >= readDeadline) { break; }
     await WM.sleep(READ_POLL_MS);
@@ -369,7 +369,7 @@ async function runCheck(monitor) {
       throw new Error(result?.error || 'element not found');
     }
   } catch (e) {
-    monitor.lastError = String(e?.message || e);
+    monitor.lastError = e.message;
     monitor.lastScanned = scannedAt;
     await WM.putMonitor(monitor);
     await updateBadge();
@@ -608,7 +608,7 @@ async function handleTest(monitor) {
       changed,
     };
   } catch (e) {
-    return {ok: false, found: false, error: String(e?.message || e)};
+    return {ok: false, found: false, error: e.message};
   }
 }
 
@@ -641,7 +641,7 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case 'wm:elementPicked':
       handleElementPicked(msg)
         .then(() => sendResponse({ok: true}))
-        .catch((e) => sendResponse({ok: false, error: String(e?.message || e)}));
+        .catch((e) => sendResponse({ok: false, error: e.message}));
       return true;
     default:
       return false;

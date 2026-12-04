@@ -6,7 +6,7 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const doc = new DOMParser().parseFromString(msg.html, 'text/html');
     sendResponse(WM.extractFromDocument(doc, msg.selector, msg.selectorMode));
   } catch (e) {
-    sendResponse({found: false, error: String(e?.message || e)});
+    sendResponse({found: false, error: e.message});
   }
   return false;
 });

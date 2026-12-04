@@ -892,7 +892,7 @@ async function runTest() {
       monitor: Object.assign({id: $('editingId').value || null}, data),
     });
   } catch (e) {
-    resp = {ok: false, error: String(e?.message || e)};
+    resp = {ok: false, error: e.message};
   }
   box.textContent = '';
   if (!resp || !resp.ok) {
