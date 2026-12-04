@@ -444,6 +444,30 @@ async function runCheck(monitor) {
           });
           break;
         }
+        case 'post': {
+          if (!a.url) { break; }
+          // send asynchronously to prevent blocking
+          (async () => {
+            try {
+              await fetch(a.url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                  cmd: 'wm:update',
+                  time: scannedAt,
+                  monitorId: monitor.id,
+                  name: monitor.name,
+                  url: monitor.url,
+                  content,
+                  prev,
+                }),
+              });
+            } catch (e) {
+              console.error('[web-monitor] failed to POST to "%s": %s', a.url, e.message);
+            }
+          })();
+          break;
+        }
         case 'message': {
           if (!a.extensionId) { break; }
           // send message asynchronously to prevent blocking

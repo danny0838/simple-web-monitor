@@ -161,6 +161,9 @@
   "actNotify": {
     "message": "顯示通知"
   },
+  "actPost": {
+    "message": "傳送 POST 請求"
+  },
   "actMessage": {
     "message": "傳送訊息"
   },
@@ -175,6 +178,9 @@
   },
   "actionExtensionId": {
     "message": "目標擴充套件 ID"
+  },
+  "actionPostUrl": {
+    "message": "目標網址"
   },
   "fEnabled": {
     "message": "啟用"

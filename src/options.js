@@ -697,6 +697,7 @@ const ACTIONS = new Map([
   ['mark', 'actMark'],
   ['notify', 'actNotify'],
   ['log', 'actLog'],
+  ['post', 'actPost'],
   ['message', 'actMessage'],
 ]);
 
@@ -714,6 +715,15 @@ function actionExtraInput(type, action) {
         className: 'action-extra action-message',
         placeholder: t('actionMessage'),
         value: action?.message || '',
+      });
+    }
+    case 'post': {
+      return Object.assign(document.createElement('input'), {
+        type: 'url',
+        className: 'action-extra action-url',
+        placeholder: t('actionPostUrl'),
+        value: action?.url || '',
+        required: true,
       });
     }
     case 'message': {
@@ -915,6 +925,11 @@ function collectForm() {
         case 'log': {
           const message = (row.querySelector('.action-message')?.value || '').trim();
           if (message) { action.message = message; }
+          break;
+        }
+        case 'post': {
+          const url = (row.querySelector('.action-url')?.value || '').trim();
+          if (url) { action.url = url; }
           break;
         }
         case 'message': {

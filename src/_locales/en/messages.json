@@ -161,6 +161,9 @@
   "actNotify": {
     "message": "Show notification"
   },
+  "actPost": {
+    "message": "Send POST request"
+  },
   "actMessage": {
     "message": "Send message"
   },
@@ -175,6 +178,9 @@
   },
   "actionExtensionId": {
     "message": "Target extension ID"
+  },
+  "actionPostUrl": {
+    "message": "Target URL"
   },
   "fEnabled": {
     "message": "Enabled"
