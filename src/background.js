@@ -577,22 +577,33 @@ function getNextScanTime(monitor) {
   return monitor.lastScanned + monitor.interval * 1000;
 }
 
-async function scheduleTimer(monitors, now = Date.now()) {
+/**
+ * Enqueue every due monitor (soonest first) and (re)arm the single-shot
+ * timer at the earliest future check time. `monitors` may be a subset (the
+ * changed records from onChanged); the existing alarm's scheduledTime is
+ * then carried over as a candidate since the subset cannot see the other
+ * monitors' schedules. Pass null to evaluate all monitors.
+ */
+async function reconcileSchedule(monitors, now = Date.now()) {
   try {
-    let earliest = null;
+    const partial = monitors != null;
+    const list = partial ? monitors : await WM.getAllMonitors();
+    const sched = list.map((m) => ({m, at: getNextScanTime(m)}));
 
-    if (!monitors) {
-      monitors = await WM.getAllMonitors();
-    } else {
-      // Take current valid scheduled time when not checking all monitors.
+    const due = sched
+      .filter(({at}) => at != null && at <= now)
+      .sort((a, b) => (a.m.lastScanned || 0) - (b.m.lastScanned || 0));
+    for (const {m} of due) { enqueueCheck(m.id); }
+
+    let earliest = null;
+    if (partial) {
       const prevSchedule = (await WM.api.alarms.get(TIMER_ALARM))?.scheduledTime;
       if (prevSchedule > now) { earliest = prevSchedule; }
     }
-
-    for (const m of monitors) {
-      const at = getNextScanTime(m);
-      // Already-due monitors (queued or running) carry a stale lastScanned;
-      // handleDueMonitors handles them and their completion re-arms via onChanged.
+    for (const {at} of sched) {
+      // Skip unschedulable monitors (at == null) and those with no future scan
+      // time — the latter were enqueued above and re-arm via storage.onChanged
+      // when their checks complete.
       if (at == null || at <= now) { continue; }
       if (earliest == null || at < earliest) { earliest = at; }
     }
@@ -602,10 +613,9 @@ async function scheduleTimer(monitors, now = Date.now()) {
     fireTimer.elapsed = false;
 
     if (earliest == null) {
-      // All enabled monitors are due (scanning or queued), so there is no future
-      // due time to arm. Set up a watchdog alarm in case the worker gets killed
-      // during handling the due monitors.
-      if (monitors.some((m) => getNextScanTime(m) != null)) {
+      // No future due time to arm. Keep a watchdog alarm when there are
+      // schedulable monitors, so a worker restart can still recover.
+      if (sched.some(({at}) => at != null)) {
         await WM.api.alarms.create(TIMER_ALARM, {when: Date.now() + ALARM_MIN_DELAY_MS});
       }
       return;
@@ -619,31 +629,14 @@ async function scheduleTimer(monitors, now = Date.now()) {
       accessoryTimer = setTimeout(fireTimer, Math.max(0, delay));
     }
   } catch (ex) {
-    console.error('[web-monitor] timer reschedule failed:', ex);
-  }
-}
-
-/** Queue every enabled monitor whose next check time has passed, soonest first. */
-async function handleDueMonitors(monitors, now = Date.now()) {
-  try {
-    if (!monitors) { monitors = await WM.getAllMonitors(); }
-    const due = monitors.filter((m) => {
-      const at = getNextScanTime(m);
-      return at != null && at <= now;
-    });
-    due.sort((a, b) => (a.lastScanned || 0) - (b.lastScanned || 0));
-    for (const m of due) { enqueueCheck(m.id); }
-  } catch (ex) {
-    console.error('[web-monitor] due scan failed:', ex);
+    console.error('[web-monitor] schedule reconcile failed:', ex);
   }
 }
 
 async function fireTimer() {
   if (fireTimer.elapsed) { return; }
   fireTimer.elapsed = true;
-  const now = Date.now();
-  handleDueMonitors(null, now);
-  scheduleTimer(null, now);
+  reconcileSchedule();
 }
 
 WM.api.alarms.onAlarm.addListener((alarm) => {
@@ -659,20 +652,17 @@ WM.api.storage.onChanged.addListener((changes, area) => {
   // rate-limit timer, so re-evaluate the queue right away.
   if (keys.some((k) => WM.isGroupStorageKey(k))) { requestRepump(); }
   if (keys.some((k) => WM.isMonitorStorageKey(k))) {
-    // Re-schedule the timer for the new earliest due time for the added or
-    // reconfigured monitors.
-    // Ignore a removed monitor even if it's the source of the current schedule
-    // to prevent a large rechecking. The alarm will fire without due monitors
-    // and get properly rescheduled at last.
+    // Enqueue newly-due monitors and re-arm the timer for the changed set.
+    // Ignore a removed monitor even if it's the source of the current
+    // schedule to prevent a large rechecking; the alarm fires without due
+    // monitors and gets properly rescheduled at last.
     const monitors = Object.entries(changes).reduce((list, [key, {newValue}]) => {
       if (key.startsWith(WM.MON_PREFIX) && newValue) {
         list.push(newValue);
       }
       return list;
     }, []);
-    const now = Date.now();
-    handleDueMonitors(monitors, now);
-    scheduleTimer(monitors, now);
+    reconcileSchedule(monitors);
     updateBadge();
   }
 });
