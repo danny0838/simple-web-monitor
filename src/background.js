@@ -14,11 +14,22 @@ const RATE_WAIT_MAX_MS = 0x7fffffff; // setTimeout fires immediately when giving
 // worker restart is recovered by the next due-scan.
 const checkQueue = new Set();
 let pumping = false;
+let repumpRequested = false;
 let repumpTimer = null; // pending setTimeout that re-arms the pump
 
 function enqueueCheck(id) {
   if (checkQueue.has(id)) { return; }
   checkQueue.add(id);
+  pumpQueue();
+}
+
+// Re-run the pump soon: immediately when idle, or right after the current
+// pass when a group edit may have changed rate-limit budgets mid-pump.
+function requestRepump() {
+  if (pumping) {
+    repumpRequested = true;
+    return;
+  }
   pumpQueue();
 }
 
@@ -66,6 +77,10 @@ async function pumpQueue() {
     }
   } finally {
     pumping = false;
+    if (repumpRequested) {
+      repumpRequested = false;
+      pumpQueue();
+    }
   }
 }
 
@@ -637,7 +652,11 @@ WM.api.alarms.onAlarm.addListener((alarm) => {
 
 WM.api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') { return; }
-  if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
+  const keys = Object.keys(changes);
+  // Group edits (rate limits, deletion) can unblock checks parked on a
+  // rate-limit timer, so re-evaluate the queue right away.
+  if (keys.some((k) => WM.isGroupStorageKey(k))) { requestRepump(); }
+  if (keys.some((k) => WM.isMonitorStorageKey(k))) {
     // Re-schedule the timer for the new earliest due time for the added or
     // reconfigured monitors.
     // Ignore a removed monitor even if it's the source of the current schedule
