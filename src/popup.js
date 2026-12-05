@@ -99,6 +99,65 @@ function clearUpdated(entry) {
   }
 }
 
+// Hover "⋯" menu shared by both views: toggle the monitor's updated flag,
+// open its editor in the options page, and optionally delete the row's
+// underlying record (log entry or monitor).
+function appendRowMenu(head, monitor, onDelete) {
+  const menuBtn = el('button', 'btn small menu-btn', '⋯');
+  menuBtn.type = 'button';
+  menuBtn.title = t('moreActions');
+  const menu = el('div', 'row-menu');
+  menu.hidden = true;
+
+  const toggleItem = el('button', 'menu-item', '');
+  toggleItem.type = 'button';
+  toggleItem.disabled = !monitor;
+  toggleItem.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!monitor) { return; }
+    monitor.updated = !monitor.updated;
+    WM.putMonitor(monitor);
+    menu.hidden = true;
+  });
+
+  const editItem = el('button', 'menu-item', t('editMonitor'));
+  editItem.type = 'button';
+  editItem.disabled = !monitor;
+  editItem.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!monitor) { return; }
+    await WM.setPendingEdit(monitor.id);
+    await WM.api.runtime.openOptionsPage();
+    menu.hidden = true;
+  });
+
+  menu.append(toggleItem, editItem);
+
+  if (onDelete) {
+    const delItem = el('button', 'menu-item danger', t('delete'));
+    delItem.type = 'button';
+    delItem.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onDelete();
+      menu.hidden = true;
+    });
+    menu.appendChild(delItem);
+  }
+
+  menuBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const opening = menu.hidden;
+    toggleItem.textContent = t(monitor?.updated ? 'markNotUpdated' : 'markUpdated');
+    document.querySelectorAll('.row-menu').forEach((x) => { x.hidden = true; });
+    menu.hidden = !opening;
+  });
+  head.append(menuBtn, menu);
+}
+
 function renderLogs() {
   const list = $('logList');
   list.textContent = '';
@@ -118,61 +177,14 @@ function renderLogs() {
     name.title = entry.name || '(unnamed)';
     head.appendChild(name);
 
-    const m = monitorMap.get(entry.monitorId);
-    const menuBtn = el('button', 'btn small menu-btn', '⋯');
-    menuBtn.type = 'button';
-    menuBtn.title = t('moreActions');
-    const menu = el('div', 'row-menu');
-    menu.hidden = true;
-
-    const toggleItem = el('button', 'menu-item', '');
-    toggleItem.type = 'button';
-    toggleItem.disabled = !m;
-    toggleItem.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!m) { return; }
-      m.updated = !m.updated;
-      WM.putMonitor(m);
-      menu.hidden = true;
-    });
-
-    const editItem = el('button', 'menu-item', t('editMonitor'));
-    editItem.type = 'button';
-    editItem.disabled = !m;
-    editItem.addEventListener('click', async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!m) { return; }
-      await WM.setPendingEdit(m.id);
-      await WM.api.runtime.openOptionsPage();
-      menu.hidden = true;
-    });
-
-    const delItem = el('button', 'menu-item danger', t('delete'));
-    delItem.type = 'button';
-    delItem.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
+    appendRowMenu(head, monitorMap.get(entry.monitorId), () => {
       const i = logs.indexOf(entry);
       if (i >= 0) {
         logs.splice(i, 1);
         WM.setLogs(logs);
       }
-      menu.hidden = true;
       renderLogs();
     });
-
-    menu.append(toggleItem, editItem, delItem);
-    menuBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const opening = menu.hidden;
-      toggleItem.textContent = t(m?.updated ? 'markNotUpdated' : 'markUpdated');
-      document.querySelectorAll('.row-menu').forEach((x) => { x.hidden = true; });
-      menu.hidden = !opening;
-    });
-    head.append(menuBtn, menu);
     row.appendChild(head);
 
     if (entry.content) { row.appendChild(el('div', 'content', entry.content)); }
@@ -210,7 +222,10 @@ async function render() {
     const name = el('span', 'name', m.name || '(unnamed)');
     name.title = m.name || '(unnamed)';
     head.appendChild(name);
-    if (m.updated) { head.appendChild(el('span', 'dot', '●')); }
+    appendRowMenu(head, m, () => {
+      if (!window.confirm(t('confirmDelete'))) { return; }
+      WM.deleteMonitor(m.id).catch((e) => console.error('[web-monitor] delete failed:', e));
+    });
     row.appendChild(head);
 
     if (m.content) { row.appendChild(el('div', 'content', m.content)); }

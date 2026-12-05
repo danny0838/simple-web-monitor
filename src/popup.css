@@ -118,8 +118,6 @@ body {
 .item-head .name.link { color: #4f46e5; text-decoration: none; }
 .item-head .name.link:hover { text-decoration: underline; }
 
-.dot { color: #e11d48; font-size: 10px; }
-
 .content {
   margin-top: 4px;
   font-size: 12px;
