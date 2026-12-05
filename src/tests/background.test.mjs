@@ -12,7 +12,7 @@
 
 import {expect} from './lib/chai.js';
 
-import {sleep, getMonitor, putMonitor, putGroup} from '../api.mjs';
+import {sleep, getMonitor, putMonitor, putGroup, cyrb53} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
@@ -181,17 +181,34 @@ describe('background.js (integration)', function () {
         expect(m.content).to.equal(undefined);
       });
 
-      it('should skip disabled monitors', async function () {
+      it('should run disabled monitors on manual check', async function () {
         const id = 'it-disabled';
         const preset = Date.now() - 1000;
         await putMonitor(makeMonitor(id, {enabled: false, lastScanned: preset}));
 
         await checkNow(id);
-        await sleep(400);
+        const m = await waitContent(id);
 
-        const m = await getMonitor(id);
-        expect(m.lastScanned).to.equal(preset);
-        expect(m.content).to.equal(undefined);
+        expect(m.content).to.equal('hello');
+        expect(m.lastScanned).to.be.above(preset);
+      });
+
+      it('should mark a disabled monitor updated when a manual check detects a change', async function () {
+        const id = 'it-disabled-updated';
+        await putMonitor(makeMonitor(id, {
+          enabled: false,
+          content: 'old',
+          contentHash: cyrb53('old'),
+        }));
+
+        await checkNow(id);
+        const m = await waitFor(async () => {
+          const cur = await getMonitor(id);
+          return cur?.updated ? cur : null;
+        });
+
+        expect(m.updated).to.equal(true);
+        expect(m.content).to.equal('hello');
       });
     });
 
@@ -224,6 +241,18 @@ describe('background.js (integration)', function () {
         const b2 = await getMonitor(b);
         expect(a2.content).to.equal(undefined);
         expect(b2.content).to.equal('hello');
+      });
+
+      it('should not schedule disabled monitors', async function () {
+        const id = 'it-disabled-sched';
+        const preset = Date.now() - 10000;
+        await putMonitor(makeMonitor(id, {enabled: false, interval: 1, lastScanned: preset}));
+
+        await sleep(2000);
+
+        const m = await getMonitor(id);
+        expect(m.lastScanned).to.equal(preset);
+        expect(m.content).to.equal(undefined);
       });
     });
 

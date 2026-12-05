@@ -46,7 +46,8 @@ async function pumpQueue() {
     while (checkQueue.size > 0) {
       const id = checkQueue.values().next().value; // oldest entry, O(1)
       const monitor = await WM.getMonitor(id);
-      if (!monitor || !monitor.enabled) {
+      // Manual checks bypass `enabled`; the due-scan only queues enabled monitors.
+      if (!monitor) {
         checkQueue.delete(id);
         continue;
       }
