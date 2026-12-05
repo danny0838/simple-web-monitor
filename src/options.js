@@ -120,18 +120,26 @@ const scheduleLogsRefresh = WM.debounce(() => {
 });
 
 function onStorageChanged(changes, area) {
-  if (area === 'sync' && changes[WM.SETTINGS_KEY]) {
-    applySettings(changes[WM.SETTINGS_KEY].newValue || {});
-  }
-  if (area === 'sync' && Object.keys(changes).some(
-    (k) => WM.isMonitorStorageKey(k) || WM.isGroupStorageKey(k),
-  )) {
-    scheduleReload();
-  } else if (area === 'local' && changes[WM.LOGS_KEY]) {
-    scheduleLogsRefresh();
-  } else if (area === 'session' && (changes[WM.PICK_KEY] || changes[WM.EDIT_KEY])) {
-    consumePendingEdit();
-    consumePendingPick();
+  switch (area) {
+    case 'sync':
+      if (changes[WM.SETTINGS_KEY]) {
+        applySettings(changes[WM.SETTINGS_KEY].newValue || {});
+      }
+      if (Object.keys(changes).some(
+        (k) => WM.isMonitorStorageKey(k) || WM.isGroupStorageKey(k),
+      )) {
+        scheduleReload();
+      }
+      break;
+    case 'local':
+      if (changes[WM.LOGS_KEY]) { scheduleLogsRefresh(); }
+      break;
+    case 'session':
+      if (changes[WM.PICK_KEY] || changes[WM.EDIT_KEY]) {
+        consumePendingEdit();
+        consumePendingPick();
+      }
+      break;
   }
 }
 
