@@ -46,8 +46,9 @@ async function init() {
 
 const scheduleRefresh = WM.debounce(() => {
   if (view === 'logs') {
-    WM.getLogs().then((l) => {
+    Promise.all([WM.getLogs(), WM.getAllMonitors()]).then(([l, ms]) => {
       logs = l;
+      monitorMap = new Map(ms.map((m) => [m.id, m]));
       renderLogs();
     });
   } else {
@@ -62,8 +63,12 @@ function onStorageChanged(changes, area) {
         autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).popupAutoClearUpdated !== false;
         $('autoClearUpdated').checked = autoClearUpdated;
       }
-      if (view === 'monitors' &&
-        Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
+      if (view === 'logs') {
+        const updatedChanged = Object.keys(changes).some((k) =>
+          k.startsWith(WM.MON_PREFIX) &&
+          changes[k].oldValue?.updated !== changes[k].newValue?.updated);
+        if (updatedChanged) { scheduleRefresh(); }
+      } else if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
         scheduleRefresh();
       }
       break;
@@ -176,7 +181,8 @@ function renderLogs() {
 
   for (const entry of items) {
     const linked = /^https?:\/\//i.test(entry.url || '');
-    const row = el('a', 'item');
+    const monitor = monitorMap.get(entry.monitorId);
+    const row = el('a', 'item' + (monitor?.updated ? ' updated' : ''));
     if (linked) {
       row.href = entry.url;
       row.target = '_blank';
@@ -187,7 +193,7 @@ function renderLogs() {
     name.title = entry.name || '(unnamed)';
     head.appendChild(name);
 
-    appendRowMenu(head, monitorMap.get(entry.monitorId), () => {
+    appendRowMenu(head, monitor, () => {
       const i = logs.indexOf(entry);
       if (i >= 0) {
         logs.splice(i, 1);

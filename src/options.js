@@ -1155,11 +1155,16 @@ function populateLogFilter() {
 function renderLogs() {
   const filter = $('logFilter').value;
   const items = logs.filter((l) => !filter || l.monitorId === filter);
+  const updatedIds = new Set();
+  for (const m of monitors) {
+    if (m.updated) { updatedIds.add(m.id); }
+  }
   const list = $('logList');
   list.textContent = '';
   $('logsEmpty').hidden = items.length > 0;
   for (const entry of items) {
-    const row = el('div', 'log-entry');
+    const isUpdated = updatedIds.has(entry?.monitorId);
+    const row = el('div', 'log-entry' + (isUpdated ? ' updated' : ''));
     const head = el('div', 'log-head');
     const timeEl = el('span', 'log-time muted', fmtTime(entry.time));
     if (entry.time) { timeEl.title = new Date(entry.time).toLocaleString(); }

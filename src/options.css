@@ -326,6 +326,7 @@ main {
   padding: 8px 10px;
   font-size: 13px;
 }
+.log-entry.updated { border-inline-start: 3px solid #e11d48; }
 
 .log-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .log-name.link { color: #4f46e5; cursor: pointer; text-decoration: none; }
