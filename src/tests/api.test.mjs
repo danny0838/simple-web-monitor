@@ -896,6 +896,31 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('getNextScanTime()', function () {
+    const base = {enabled: true, interval: 60, lastScanned: 100000};
+
+    it('should return null for disabled monitors', function () {
+      expect(api.getNextScanTime({...base, enabled: false})).to.equal(null);
+    });
+
+    it('should return null for invalid intervals', function () {
+      for (const interval of [0, -5, 'abc', undefined]) {
+        expect(api.getNextScanTime({...base, interval})).to.equal(null);
+      }
+    });
+
+    it('should return 0 for never-scanned monitors', function () {
+      expect(api.getNextScanTime({...base, lastScanned: undefined})).to.equal(0);
+      expect(api.getNextScanTime({...base, lastScanned: 0})).to.equal(0);
+      expect(api.getNextScanTime({...base, lastScanned: null})).to.equal(0);
+    });
+
+    it('should return lastScanned plus interval (seconds) for schedulable monitors', function () {
+      expect(api.getNextScanTime(base)).to.equal(160000);
+      expect(api.getNextScanTime({...base, interval: 3600})).to.equal(3700000);
+    });
+  });
+
   describe('getGroupIndex()', function () {
     it('should return [] when unset and the stored array otherwise', async function () {
       expect(await api.getGroupIndex()).to.eql([]);

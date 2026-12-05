@@ -74,6 +74,20 @@ async function deleteMonitor(id) {
   await browser.storage.sync.remove(MON_PREFIX + id);
 }
 
+// ---- scheduling ----------------------------------------------------------
+/**
+ * Next check time (ms) for a monitor.
+ * @param {object} monitor
+ * @returns {number|null} timestamp, 0 when due immediately (never scanned),
+ *   or null when unschedulable (disabled or invalid interval)
+ */
+function getNextScanTime(monitor) {
+  // treat a monitor with an invalid interval as not enabled
+  if (!monitor.enabled || !(monitor.interval > 0)) { return null; }
+  if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
+  return monitor.lastScanned + monitor.interval * 1000;
+}
+
 // ---- group store ---------------------------------------------------------
 // storage.sync: wm.gindex (id array) + wm.g.<id> (group record)
 const GRO_PREFIX = 'wm.g.';
@@ -634,6 +648,7 @@ export {
   putMonitor,
   saveMonitors,
   deleteMonitor,
+  getNextScanTime,
   GRO_PREFIX,
   GIDX_KEY,
   getGroupIndex,

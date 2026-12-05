@@ -588,13 +588,6 @@ function clearAccessoryTimer() {
   accessoryTimer = null;
 }
 
-function getNextScanTime(monitor) {
-  // treat a monitor with an invalid interval as not enabled
-  if (!monitor.enabled || !(monitor.interval > 0)) { return null; }
-  if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
-  return monitor.lastScanned + monitor.interval * 1000;
-}
-
 /**
  * Enqueue every due monitor (soonest first) and (re)arm the single-shot
  * timer at the earliest future check time. `monitors` may be a subset (the
@@ -609,7 +602,7 @@ async function reconcileSchedule(monitors, now = Date.now()) {
   try {
     const partial = monitors != null;
     const list = partial ? monitors : await WM.getAllMonitors();
-    const sched = list.map((m) => ({m, at: getNextScanTime(m)}));
+    const sched = list.map((m) => ({m, at: WM.getNextScanTime(m)}));
 
     const due = sched
       .filter(({at}) => at != null && at <= now)
