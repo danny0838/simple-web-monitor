@@ -31,13 +31,20 @@ async function getMonitor(id) {
   return data[MON_PREFIX + id] || null;
 }
 
-async function putMonitor(monitor) {
+async function putMonitor(monitorOrList) {
+  const list = Array.isArray(monitorOrList) ? monitorOrList : [monitorOrList];
+  if (!list.length) { return; }
   const index = await getIndex();
-  const sets = {[MON_PREFIX + monitor.id]: monitor};
-  if (!index.includes(monitor.id)) {
-    index.push(monitor.id);
-    sets[IDX_KEY] = index;
+  const sets = {};
+  let indexChanged = false;
+  for (const m of list) {
+    sets[MON_PREFIX + m.id] = m;
+    if (!index.includes(m.id)) {
+      index.push(m.id);
+      indexChanged = true;
+    }
   }
+  if (indexChanged) { sets[IDX_KEY] = index; }
   await browser.storage.sync.set(sets);
 }
 
@@ -84,13 +91,20 @@ async function getGroup(id) {
   return data[GRO_PREFIX + id] || null;
 }
 
-async function putGroup(group) {
+async function putGroup(groupOrList) {
+  const list = Array.isArray(groupOrList) ? groupOrList : [groupOrList];
+  if (!list.length) { return; }
   const index = await getGroupIndex();
-  const sets = {[GRO_PREFIX + group.id]: group};
-  if (!index.includes(group.id)) {
-    index.push(group.id);
-    sets[GIDX_KEY] = index;
+  const sets = {};
+  let indexChanged = false;
+  for (const g of list) {
+    sets[GRO_PREFIX + g.id] = g;
+    if (!index.includes(g.id)) {
+      index.push(g.id);
+      indexChanged = true;
+    }
   }
+  if (indexChanged) { sets[GIDX_KEY] = index; }
   await browser.storage.sync.set(sets);
 }
 

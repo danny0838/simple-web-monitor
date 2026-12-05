@@ -763,6 +763,25 @@ describe('api.mjs', function () {
       expect(sync.data.get('wm.index')).to.eql(['m1']);
       expect(sync.data.get('wm.m.m1')).to.equal(m);
     });
+
+    it('should accept an array and append only new ids in order', async function () {
+      sync.data.set('wm.index', ['old']);
+      sync.data.set('wm.m.old', {id: 'old'});
+      await api.putMonitor([
+        api.newMonitor({id: 'old', name: 'updated'}),
+        api.newMonitor({id: 'n1'}),
+        api.newMonitor({id: 'n2'}),
+      ]);
+      expect(sync.data.get('wm.index')).to.eql(['old', 'n1', 'n2']);
+      expect(sync.data.get('wm.m.old').name).to.equal('updated');
+      expect(sync.data.get('wm.m.n1').id).to.equal('n1');
+      expect(sync.data.get('wm.m.n2').id).to.equal('n2');
+    });
+
+    it('should do nothing for an empty array', async function () {
+      await api.putMonitor([]);
+      expect(sync.data.has('wm.index')).to.equal(false);
+    });
   });
 
   describe('saveMonitors()', function () {
@@ -824,6 +843,25 @@ describe('api.mjs', function () {
       await api.putGroup(g);
       expect(sync.data.get('wm.gindex')).to.eql(['g1']);
       expect(sync.data.get('wm.g.g1')).to.equal(g);
+    });
+
+    it('should accept an array and append only new ids in order', async function () {
+      sync.data.set('wm.gindex', ['old']);
+      sync.data.set('wm.g.old', {id: 'old'});
+      await api.putGroup([
+        api.newGroup({id: 'old', name: 'updated'}),
+        api.newGroup({id: 'n1'}),
+        api.newGroup({id: 'n2'}),
+      ]);
+      expect(sync.data.get('wm.gindex')).to.eql(['old', 'n1', 'n2']);
+      expect(sync.data.get('wm.g.old').name).to.equal('updated');
+      expect(sync.data.get('wm.g.n1').id).to.equal('n1');
+      expect(sync.data.get('wm.g.n2').id).to.equal('n2');
+    });
+
+    it('should do nothing for an empty array', async function () {
+      await api.putGroup([]);
+      expect(sync.data.has('wm.gindex')).to.equal(false);
     });
   });
 

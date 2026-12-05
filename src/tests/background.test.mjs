@@ -12,7 +12,7 @@
 
 import {expect} from './lib/chai.js';
 
-import {sleep, getMonitor, putMonitor, saveMonitors, putGroup, saveGroups} from '../api.mjs';
+import {sleep, getMonitor, putMonitor, putGroup} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
@@ -213,7 +213,7 @@ describe('background.js (integration)', function () {
       it('should re-check for due monitors', async function () {
         const a = 'it-recheck-a';
         const b = 'it-recheck-b';
-        await saveMonitors([
+        await putMonitor([
           makeMonitor(a, {interval: 86400}),
           makeMonitor(b, {interval: 1}),
         ]);
@@ -234,7 +234,7 @@ describe('background.js (integration)', function () {
 
         const a = 'it-rate-a';
         const b = 'it-rate-b';
-        await saveMonitors([
+        await putMonitor([
           makeMonitor(a, {groupId: gid}),
           makeMonitor(b, {groupId: gid}),
         ]);
@@ -265,7 +265,7 @@ describe('background.js (integration)', function () {
         const a = 'it-cross-a';
         const b = 'it-cross-b';
         const c = 'it-cross-c';
-        await saveMonitors([
+        await putMonitor([
           makeMonitor(a, {groupId: gid}),
           makeMonitor(b, {groupId: gid}),
           makeMonitor(c, {url: pageUrl('world')}),
@@ -283,7 +283,7 @@ describe('background.js (integration)', function () {
       it('should rate-limit groups with their own rate limits', async function () {
         const gid = 'it-group-multi';
         const gid2 = 'it-group-multi2';
-        await saveGroups([
+        await putGroup([
           {id: gid, name: gid, rateWindow: 3600, rateLimit: 1, createdAt: Date.now()},
           {id: gid2, name: gid2, rateWindow: 2, rateLimit: 1, createdAt: Date.now()},
         ]);
@@ -292,7 +292,7 @@ describe('background.js (integration)', function () {
         const b = 'it-multi-b';
         const c = 'it-multi-c';
         const d = 'it-multi-d';
-        await saveMonitors([
+        await putMonitor([
           makeMonitor(a, {groupId: gid}),
           makeMonitor(b, {groupId: gid}),
           makeMonitor(c, {groupId: gid2}),
