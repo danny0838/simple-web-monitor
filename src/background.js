@@ -6,7 +6,7 @@ const TIMER_ALARM = 'wm-timer';
 const ALARM_MIN_DELAY_MS = 30000;
 const LOAD_TIMEOUT_MS = 90000;
 const READ_POLL_MS = 1000;
-const RATE_WAIT_MAX_MS = 30000; // cap for waiting out a rate-limit window
+const RATE_WAIT_MAX_MS = 0x7fffffff; // setTimeout fires immediately when giving a larger number
 
 // Check queue: insertion-ordered Set used as a FIFO queue that doubles as a
 // de-dup set (waiting + running). Schedule state lives in storage
@@ -14,6 +14,7 @@ const RATE_WAIT_MAX_MS = 30000; // cap for waiting out a rate-limit window
 // worker restart is recovered by the next due-scan.
 const checkQueue = new Set();
 let pumping = false;
+let repumpTimer = null; // pending setTimeout that re-arms the pump
 
 function enqueueCheck(id) {
   if (checkQueue.has(id)) { return; }
@@ -24,8 +25,13 @@ function enqueueCheck(id) {
 async function pumpQueue() {
   if (pumping) { return; }
   pumping = true;
+  if (repumpTimer) {
+    clearTimeout(repumpTimer);
+    repumpTimer = null;
+  }
   try {
     let stalled = 0;
+    let minWaitMs = RATE_WAIT_MAX_MS;
     while (checkQueue.size > 0) {
       const id = checkQueue.values().next().value; // oldest entry, O(1)
       const monitor = await WM.getMonitor(id);
@@ -35,19 +41,23 @@ async function pumpQueue() {
       }
       const slot = await acquireGroupSlot(monitor.groupId);
       if (!slot.allowed) {
-        // Out of quota: move to the tail so other groups run first, and park
-        // until the window ends once every queued id has been tried.
+        // Out of quota: move to the tail so other groups run first.
         checkQueue.delete(id);
         checkQueue.add(id);
         stalled += 1;
+        minWaitMs = Math.min(minWaitMs, slot.waitMs || 1000);
+        // Once every queued id has been denied, exit the current pump and
+        // arm a `setTimeout` for the soonest window's end, which any
+        // `enqueueCheck` clears to re-pump immediately.
         if (stalled >= checkQueue.size) {
-          await WM.sleep(Math.min(slot.waitMs || 1000, RATE_WAIT_MAX_MS));
-          stalled = 0;
+          repumpTimer = setTimeout(pumpQueue, minWaitMs);
+          return;
         }
         continue;
       }
       checkQueue.delete(id);
       stalled = 0;
+      minWaitMs = RATE_WAIT_MAX_MS;
       try {
         await runCheck(monitor);
       } catch (err) {
