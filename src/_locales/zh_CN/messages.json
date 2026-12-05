@@ -17,6 +17,15 @@
   "popupAutoMark": {
     "message": "自动取消更新标记"
   },
+  "moreActions": {
+    "message": "更多操作"
+  },
+  "markUpdated": {
+    "message": "标记为有更新"
+  },
+  "markNotUpdated": {
+    "message": "标记为无更新"
+  },
   "sectionMonitors": {
     "message": "监控器"
   },
@@ -313,6 +322,18 @@
   },
   "prevLength": {
     "message": "前次内容长度（UTF-16 字符）"
+  },
+  "toolbarBehavior": {
+    "message": "工具栏按钮行为"
+  },
+  "toolbarModeMonitors": {
+    "message": "显示监控器列表"
+  },
+  "toolbarModeLogs": {
+    "message": "显示变更记录"
+  },
+  "toolbarModeOptions": {
+    "message": "打开选项页面"
   },
   "fDynamicReadTimeout": {
     "message": "动态监控读取超时（秒）"

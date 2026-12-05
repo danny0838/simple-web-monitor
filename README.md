@@ -26,6 +26,7 @@ A cross-browser extension (Chromium + Firefox, Manifest V3) that monitors web pa
 - Toolbar badge count and "updated" markers in the list and popup
 - System notifications — click to open the monitored page directly
 - Change log with previous-content comparison and per-monitor filtering
+- Configurable toolbar button — updated monitor list, change log list, or straight to settings
 - **Webhook action** — POST the update payload as JSON to any URL
 - **Extension action** — send the update payload to another extension via `runtime.sendMessage`
 - Custom per-action log messages

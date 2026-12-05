@@ -265,6 +265,26 @@ async function clearPendingPick() {
   await browser.storage.session.remove(PICK_KEY);
 }
 
+// ---- pending monitor edit --------------------------------------------------
+// Popup -> options page handoff via storage.session.
+const EDIT_KEY = 'wm.pendingEdit';
+const EDIT_TTL_MS = 60000;
+
+async function setPendingEdit(id) {
+  await browser.storage.session.set({[EDIT_KEY]: {id: String(id || ''), ts: Date.now()}});
+}
+
+async function getPendingEdit() {
+  const r = await browser.storage.session.get(EDIT_KEY);
+  const p = r[EDIT_KEY];
+  if (!p || !p.id || Date.now() - (p.ts || 0) > EDIT_TTL_MS) { return null; }
+  return p.id;
+}
+
+async function clearPendingEdit() {
+  await browser.storage.session.remove(EDIT_KEY);
+}
+
 async function injectPicker(tabId) {
   await browser.scripting.executeScript({
     target: {tabId},
@@ -533,6 +553,10 @@ export {
   setPendingPick,
   getPendingPick,
   clearPendingPick,
+  EDIT_KEY,
+  setPendingEdit,
+  getPendingEdit,
+  clearPendingEdit,
   injectPicker,
   parseSelector,
   extractFromDocument,

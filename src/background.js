@@ -652,6 +652,7 @@ WM.api.alarms.onAlarm.addListener((alarm) => {
 
 WM.api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') { return; }
+  if (changes[WM.SETTINGS_KEY]) { applyToolbarPopup(); }
   const keys = Object.keys(changes);
   // Group edits (rate limits, deletion) can unblock checks parked on a
   // rate-limit timer, so re-evaluate the queue right away.
@@ -707,9 +708,29 @@ WM.api.runtime.onInstalled.addListener(() => {
   setupContextMenu().catch(() => {});
   updateBadge();
 });
+
+// ---------------------------------------------------------------------------
+// Toolbar action: monitor/log popup, or straight to the options page
+// ---------------------------------------------------------------------------
+
+async function applyToolbarPopup() {
+  try {
+    const settings = await WM.getSettings();
+    await WM.api.action.setPopup({popup: settings.toolbarBehavior === 'options' ? '' : 'popup.html'});
+  } catch (e) {
+    console.error('[web-monitor] toolbar popup setup failed:', e.message);
+  }
+}
+
+// Only fires while the popup is disabled (toolbarBehavior === 'options').
+WM.api.action.onClicked.addListener(() => {
+  WM.api.runtime.openOptionsPage();
+});
+
 // Top-level init runs on every worker/event-page load, so the timer and a
 // catch-up scan are re-established even after an unexpected teardown.
 fireTimer();
+applyToolbarPopup();
 
 // ---------------------------------------------------------------------------
 // Messages

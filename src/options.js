@@ -26,10 +26,13 @@ async function init() {
   populateSortSelect();
   const settings = await WM.getSettings();
   $('dynamicLoader').value = settings.dynamicLoader === 'window' ? 'window' : 'tab';
+  $('toolbarBehavior').value = settings.toolbarBehavior;
+  if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = 'monitors'; }
   $('contentLength').value = WM.snipLength(settings);
   $('prevLength').value = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
   await reload();
   WM.api.storage.onChanged.addListener(onStorageChanged);
+  await consumePendingEdit();
   await consumePendingPick();
 }
 
@@ -63,6 +66,10 @@ function bindEvents() {
   $('dynamicLoader').addEventListener('change', async (e) => {
     const s = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, s, {dynamicLoader: e.target.value}));
+  });
+  $('toolbarBehavior').addEventListener('change', async (e) => {
+    const s = await WM.getSettings();
+    await WM.saveSettings(Object.assign({}, s, {toolbarBehavior: e.target.value}));
   });
   for (const key of ['contentLength', 'prevLength']) {
     $(key).addEventListener('change', async (e) => {
@@ -110,7 +117,8 @@ function onStorageChanged(changes, area) {
       populateLogFilter();
       renderLogs();
     });
-  } else if (area === 'session' && changes[WM.PICK_KEY]) {
+  } else if (area === 'session' && (changes[WM.PICK_KEY] || changes[WM.EDIT_KEY])) {
+    consumePendingEdit();
     consumePendingPick();
   }
 }
@@ -1052,6 +1060,16 @@ async function runCheckNow() {
 // Element picker — results arrive via storage.session pending pick, stored
 // by the background page after the picker content script reports a selection.
 // ---------------------------------------------------------------------------
+
+async function consumePendingEdit() {
+  const id = await WM.getPendingEdit();
+  if (!id) { return; }
+  await WM.clearPendingEdit();
+  const m = await WM.getMonitor(id);
+  if (!m) { return; }
+  activateTab('monitorSection'); // the editor lives in the monitors tab
+  openEditor(m);
+}
 
 async function consumePendingPick() {
   const pick = await WM.getPendingPick();

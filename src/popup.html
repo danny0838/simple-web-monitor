@@ -13,8 +13,14 @@
       <button id="optionsBtn" class="btn small" type="button" title="__MSG_openOptions__">__MSG_openOptions__</button>
     </div>
   </header>
-  <div id="list" class="list"></div>
-  <p id="empty" class="muted" hidden>__MSG_monitorsEmpty__</p>
+  <div id="monitorView">
+    <div id="list" class="list"></div>
+    <p id="empty" class="muted" hidden>__MSG_monitorsEmpty__</p>
+  </div>
+  <div id="logView" hidden>
+    <div id="logList" class="list"></div>
+    <p id="logEmpty" class="empty muted" hidden>__MSG_logsEmpty__</p>
+  </div>
   <label class="option"><input type="checkbox" id="autoClearUpdated"> <span>__MSG_popupAutoMark__</span></label>
 </body>
 </html>

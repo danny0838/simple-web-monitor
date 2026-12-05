@@ -3,9 +3,14 @@ import * as WM from './api.mjs';
 const {t, fmtTime} = WM.i18n;
 const {$, el} = WM;
 
+const LOG_POPUP_LIMIT = 200;
+
 document.addEventListener('DOMContentLoaded', init);
 
 let autoClearUpdated = false;
+let view = 'monitors';
+let logs = [];
+let monitorMap = new Map();
 
 async function init() {
   WM.i18n.apply();
@@ -20,18 +25,42 @@ async function init() {
     const s = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, s, {popupAutoClearUpdated: autoClearUpdated}));
   });
-  await refreshAddButton();
-  await render();
-  WM.api.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'sync') { return; }
-    if (changes[WM.SETTINGS_KEY]) {
-      autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).popupAutoClearUpdated !== false;
-      cb.checked = autoClearUpdated;
-    }
-    if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
-      render();
-    }
+  view = settings.toolbarBehavior === 'logs' ? 'logs' : 'monitors';
+  if (view === 'logs') {
+    $('addMonitorBtn').hidden = true;
+    $('monitorView').hidden = true;
+    $('logView').hidden = false;
+    monitorMap = new Map((await WM.getAllMonitors()).map((m) => [m.id, m]));
+    logs = await WM.getLogs();
+    renderLogs();
+  } else {
+    await refreshAddButton();
+    await render();
+  }
+  WM.api.storage.onChanged.addListener(onStorageChanged);
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.row-menu:not([hidden])').forEach((x) => { x.hidden = true; });
   });
+}
+
+function onStorageChanged(changes, area) {
+  if (area === 'sync' && changes[WM.SETTINGS_KEY]) {
+    autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).popupAutoClearUpdated !== false;
+    $('autoClearUpdated').checked = autoClearUpdated;
+  }
+  if (view === 'logs') {
+    if (area === 'local' && changes[WM.LOGS_KEY]) {
+      WM.getLogs().then((l) => {
+        logs = l;
+        renderLogs();
+      });
+    }
+    return;
+  }
+  if (area !== 'sync') { return; }
+  if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
+    render();
+  }
 }
 
 async function refreshAddButton() {
@@ -58,6 +87,105 @@ async function pickElementOnPage() {
     }
   } catch (e) {
     console.error('[web-monitor] picker injection failed:', e);
+  }
+}
+
+function clearUpdated(entry) {
+  if (!autoClearUpdated || !entry.monitorId) { return; }
+  const m = monitorMap.get(entry.monitorId);
+  if (m?.updated) {
+    m.updated = false;
+    WM.putMonitor(m);
+  }
+}
+
+function renderLogs() {
+  const list = $('logList');
+  list.textContent = '';
+  const items = logs.slice(0, LOG_POPUP_LIMIT);
+  $('logEmpty').hidden = items.length > 0;
+
+  for (const entry of items) {
+    const linked = /^https?:\/\//i.test(entry.url || '');
+    const row = el('a', 'item');
+    if (linked) {
+      row.href = entry.url;
+      row.target = '_blank';
+      row.rel = 'noopener';
+    }
+    const head = el('div', 'item-head');
+    const name = el('span', 'name' + (linked ? ' link' : ''), entry.name || '(unnamed)');
+    name.title = entry.name || '(unnamed)';
+    head.appendChild(name);
+
+    const m = monitorMap.get(entry.monitorId);
+    const menuBtn = el('button', 'btn small menu-btn', '⋯');
+    menuBtn.type = 'button';
+    menuBtn.title = t('moreActions');
+    const menu = el('div', 'row-menu');
+    menu.hidden = true;
+
+    const toggleItem = el('button', 'menu-item', '');
+    toggleItem.type = 'button';
+    toggleItem.disabled = !m;
+    toggleItem.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!m) { return; }
+      m.updated = !m.updated;
+      WM.putMonitor(m);
+      menu.hidden = true;
+    });
+
+    const editItem = el('button', 'menu-item', t('editMonitor'));
+    editItem.type = 'button';
+    editItem.disabled = !m;
+    editItem.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!m) { return; }
+      await WM.setPendingEdit(m.id);
+      await WM.api.runtime.openOptionsPage();
+      menu.hidden = true;
+    });
+
+    const delItem = el('button', 'menu-item danger', t('delete'));
+    delItem.type = 'button';
+    delItem.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const i = logs.indexOf(entry);
+      if (i >= 0) {
+        logs.splice(i, 1);
+        WM.setLogs(logs);
+      }
+      menu.hidden = true;
+      renderLogs();
+    });
+
+    menu.append(toggleItem, editItem, delItem);
+    menuBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const opening = menu.hidden;
+      toggleItem.textContent = t(m?.updated ? 'markNotUpdated' : 'markUpdated');
+      document.querySelectorAll('.row-menu').forEach((x) => { x.hidden = true; });
+      menu.hidden = !opening;
+    });
+    head.append(menuBtn, menu);
+    row.appendChild(head);
+
+    if (entry.content) { row.appendChild(el('div', 'content', entry.content)); }
+    if (entry.prev && entry.prev !== entry.content) {
+      row.appendChild(el('div', 'meta muted', '← ' + entry.prev));
+    }
+
+    const meta = el('div', 'meta muted');
+    meta.textContent = fmtTime(entry.time) + (entry.message ? ' · ' + entry.message : '');
+    row.appendChild(meta);
+
+    row.addEventListener('click', () => clearUpdated(entry));
+    list.appendChild(row);
   }
 }
 

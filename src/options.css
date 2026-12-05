@@ -225,14 +225,15 @@ main {
 .grid input[type="text"],
 .grid input[type="url"],
 .grid input[type="number"],
-.grid select {
+.grid select,
+.settings-row select {
   padding: 6px 8px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
   font: inherit;
 }
 
-.grid input:focus, .grid select:focus {
+.grid input:focus, .grid select:focus, .settings-row select:focus {
   outline: 2px solid #4f46e5;
   outline-offset: -1px;
   border-color: #4f46e5;

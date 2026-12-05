@@ -17,6 +17,15 @@
   "popupAutoMark": {
     "message": "自動取消更新標示"
   },
+  "moreActions": {
+    "message": "更多動作"
+  },
+  "markUpdated": {
+    "message": "標示為有更新"
+  },
+  "markNotUpdated": {
+    "message": "標示為無更新"
+  },
   "sectionMonitors": {
     "message": "監控器"
   },
@@ -313,6 +322,18 @@
   },
   "prevLength": {
     "message": "前次內容長度（UTF-16 字元）"
+  },
+  "toolbarBehavior": {
+    "message": "工具列按鈕行為"
+  },
+  "toolbarModeMonitors": {
+    "message": "顯示監控器列表"
+  },
+  "toolbarModeLogs": {
+    "message": "顯示變更紀錄"
+  },
+  "toolbarModeOptions": {
+    "message": "開啟選項頁面"
   },
   "fDynamicReadTimeout": {
     "message": "動態監控擷取逾時（秒）"

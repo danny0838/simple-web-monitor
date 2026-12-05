@@ -17,6 +17,15 @@
   "popupAutoMark": {
     "message": "Auto-clear update mark"
   },
+  "moreActions": {
+    "message": "More actions"
+  },
+  "markUpdated": {
+    "message": "Mark as updated"
+  },
+  "markNotUpdated": {
+    "message": "Mark as not updated"
+  },
   "sectionMonitors": {
     "message": "Monitors"
   },
@@ -313,6 +322,18 @@
   },
   "prevLength": {
     "message": "Previous content length (UTF-16 chars)"
+  },
+  "toolbarBehavior": {
+    "message": "Toolbar button action"
+  },
+  "toolbarModeMonitors": {
+    "message": "Show monitor list"
+  },
+  "toolbarModeLogs": {
+    "message": "Show change logs"
+  },
+  "toolbarModeOptions": {
+    "message": "Open options page"
   },
   "fDynamicReadTimeout": {
     "message": "Dynamic read timeout (seconds)"
