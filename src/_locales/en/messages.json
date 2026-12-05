@@ -245,6 +245,9 @@
   "filterAllGroups": {
     "message": "All groups"
   },
+  "includeSubgroups": {
+    "message": "Include subgroups"
+  },
   "gShowMonitors": {
     "message": "Show monitors in this group"
   },

@@ -17,6 +17,7 @@ let pendingImport = null;
 let pendingImportLogs = null;
 let sortValue = 'default';
 let groupFilterId = '';
+let includeSubgroups = false;
 const UNGROUPED_FILTER = '__none__';
 let dragGroupId = null;
 
@@ -43,6 +44,10 @@ function bindEvents() {
   });
   $('groupFilter').addEventListener('change', (e) => {
     groupFilterId = e.target.value;
+    renderMonitors();
+  });
+  $('includeSubgroups').addEventListener('click', () => {
+    includeSubgroups = !includeSubgroups;
     renderMonitors();
   });
   $('addGroupBtn').addEventListener('click', () => openGroupEditor(null));
@@ -207,14 +212,27 @@ function populateGroupFilter() {
   groupFilterId = sel.value;
 }
 
+function syncSubgroupToggle() {
+  const btn = $('includeSubgroups');
+  btn.disabled = !(groupFilterId && groupFilterId !== UNGROUPED_FILTER);
+  btn.setAttribute('aria-pressed', String(includeSubgroups));
+}
+
 function renderMonitors() {
+  syncSubgroupToggle();
   const list = $('monitorList');
   list.textContent = '';
-  const filtered = groupFilterId === UNGROUPED_FILTER
-    ? monitors.filter((m) => !m.groupId)
-    : groupFilterId
-      ? monitors.filter((m) => m.groupId === groupFilterId)
-      : monitors;
+  let filtered;
+  if (groupFilterId === UNGROUPED_FILTER) {
+    filtered = monitors.filter((m) => !m.groupId);
+  } else if (groupFilterId && includeSubgroups) {
+    const ids = descendantGroupIds(groupFilterId);
+    filtered = monitors.filter((m) => ids.has(m.groupId));
+  } else if (groupFilterId) {
+    filtered = monitors.filter((m) => m.groupId === groupFilterId);
+  } else {
+    filtered = monitors;
+  }
   const sorted = sortValue === 'default' ? filtered : filtered.slice().sort(compareMonitors);
   for (const m of sorted) { list.appendChild(renderMonitor(m)); }
   $('emptyHint').hidden = filtered.length > 0;

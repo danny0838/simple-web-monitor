@@ -245,6 +245,9 @@
   "filterAllGroups": {
     "message": "全部群组"
   },
+  "includeSubgroups": {
+    "message": "包含子组"
+  },
   "gShowMonitors": {
     "message": "显示此群组的监控器"
   },
