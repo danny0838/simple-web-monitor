@@ -415,10 +415,9 @@ function groupActions(g) {
   checkBtn.type = 'button';
   checkBtn.addEventListener('click', () => {
     const ids = descendantGroupIds(g.id);
-    for (const m of monitors) {
-      if (ids.has(m.groupId)) {
-        WM.api.runtime.sendMessage({type: 'wm:checkNow', id: m.id}).catch(() => {});
-      }
+    const list = monitors.filter((m) => ids.has(m.groupId)).map((m) => m.id);
+    if (list.length) {
+      WM.api.runtime.sendMessage({type: 'wm:checkNow', id: list}).catch(() => {});
     }
   });
   actions.appendChild(checkBtn);

@@ -776,12 +776,15 @@ WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case 'wm:test':
       handleTest(msg.monitor || {}).then(sendResponse);
       return true;
-    case 'wm:checkNow':
+    case 'wm:checkNow': {
       // fire-and-forget: the check may take a while (dynamic mode); UI refreshes
       // via storage.onChanged when the monitor record is written.
-      enqueueCheck(msg.id);
+      // `id` accepts a single id or an array of ids.
+      const ids = Array.isArray(msg.id) ? msg.id : [msg.id];
+      for (const id of ids) { enqueueCheck(id); }
       sendResponse({ok: true});
       return false;
+    }
     case 'wm:elementPicked':
       handleElementPicked(msg)
         .then(() => sendResponse({ok: true}))

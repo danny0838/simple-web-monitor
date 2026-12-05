@@ -241,8 +241,7 @@ describe('background.js (integration)', function () {
 
         // First check consumes the single slot.
         // The second is denied and parks.
-        await checkNow(a);
-        await checkNow(b);
+        await checkNow([a, b]);
         await sleep(500);
         expect((await getMonitor(a)).content).to.equal('hello');
         expect((await getMonitor(b)).content).to.equal(undefined);
@@ -271,9 +270,7 @@ describe('background.js (integration)', function () {
           makeMonitor(c, {url: pageUrl('world')}),
         ]);
 
-        await checkNow(a);
-        await checkNow(b);
-        await checkNow(c);
+        await checkNow([a, b, c]);
         await sleep(500);
         expect((await getMonitor(a)).content).to.equal('hello');
         expect((await getMonitor(b)).content).to.equal(undefined);
@@ -299,10 +296,7 @@ describe('background.js (integration)', function () {
           makeMonitor(d, {groupId: gid2}),
         ]);
 
-        await checkNow(a);
-        await checkNow(b);
-        await checkNow(c);
-        await checkNow(d);
+        await checkNow([a, b, c, d]);
         await sleep(500);
         expect((await getMonitor(a)).content).to.equal('hello');
         expect((await getMonitor(b)).content).to.equal(undefined);
