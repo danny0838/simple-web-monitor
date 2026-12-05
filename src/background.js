@@ -579,7 +579,7 @@ async function handleDueMonitors(monitors, now = Date.now()) {
 async function fireTimer() {
   if (fireTimer.elapsed) { return; }
   fireTimer.elapsed = true;
-  const now = new Date();
+  const now = Date.now();
   handleDueMonitors(null, now);
   scheduleTimer(null, now);
 }
@@ -603,7 +603,7 @@ WM.api.storage.onChanged.addListener((changes, area) => {
       }
       return list;
     }, []);
-    const now = new Date();
+    const now = Date.now();
     handleDueMonitors(monitors, now);
     scheduleTimer(monitors, now);
     updateBadge();
