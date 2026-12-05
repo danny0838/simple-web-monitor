@@ -11,6 +11,7 @@ let autoClearUpdated = false;
 let view = 'monitors';
 let logs = [];
 let monitorMap = new Map();
+const shownMonitorIds = new Set();
 
 async function init() {
   WM.i18n.apply();
@@ -212,8 +213,10 @@ function renderLogs() {
 async function render() {
   const all = await WM.getAllMonitors();
   const monitors = all
-    .filter((m) => m.updated)
+    .filter((m) => m.updated || shownMonitorIds.has(m.id))
     .sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
+  shownMonitorIds.clear();
+  for (const m of monitors) { shownMonitorIds.add(m.id); }
   const list = $('list');
   list.textContent = '';
   $('empty').hidden = monitors.length > 0;
