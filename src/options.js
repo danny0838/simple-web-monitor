@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', init);
 let monitors = [];
 let groups = [];
 let logs = [];
+let trash = [];
 const dialogStack = [];
 
 function getActiveDialog() {
@@ -85,6 +86,7 @@ function bindEvents() {
   $('importFile').addEventListener('change', onImportFile);
   $('doImportBtn').addEventListener('click', doImport);
   $('resetBtn').addEventListener('click', resetAll);
+  $('emptyTrashBtn').addEventListener('click', emptyTrash);
 }
 
 function activateTab(id) {
@@ -108,11 +110,13 @@ async function reload() {
   monitors = await WM.getAllMonitors();
   groups = await WM.getAllGroups();
   logs = await WM.getLogs();
+  trash = await WM.getTrash();
   populateGroupFilter();
   renderMonitors();
   renderGroups();
   populateLogFilter();
   renderLogs();
+  renderTrash();
 }
 
 const scheduleReload = WM.debounce(() => reload());
@@ -138,6 +142,12 @@ function onStorageChanged(changes, area) {
       break;
     case 'local':
       if (changes[WM.LOGS_KEY]) { scheduleLogsRefresh(); }
+      if (changes[WM.TRASH_KEY]) {
+        WM.getTrash().then((x) => {
+          trash = x;
+          renderTrash();
+        });
+      }
       break;
     case 'session':
       if (changes[WM.PICK_KEY] || changes[WM.EDIT_KEY]) {
@@ -299,7 +309,6 @@ function renderMonitor(m) {
   const delBtn = el('button', 'btn small danger', t('delete'));
   delBtn.type = 'button';
   delBtn.addEventListener('click', async () => {
-    if (!window.confirm(t('confirmDelete'))) { return; }
     await WM.deleteMonitor(m.id);
     await reload();
   });
@@ -1222,6 +1231,46 @@ function renderLogs() {
   }
 }
 
+function renderTrash() {
+  const section = $('trashSection');
+  const list = $('trashList');
+  list.textContent = '';
+  section.hidden = trash.length === 0;
+  $('trashCount').textContent = trash.length;
+  for (const entry of trash) {
+    const row = el('div', 'log-entry');
+    const head = el('div', 'log-head');
+    head.appendChild(el('span', 'log-name', entry.name || entry.id || '(unnamed)'));
+    const timeEl = el('span', 'log-time muted', fmtTime(entry.deletedAt));
+    if (entry.deletedAt) { timeEl.title = new Date(entry.deletedAt).toLocaleString(); }
+    head.appendChild(timeEl);
+    const actions = el('div', 'trash-actions');
+    const restoreBtn = el('button', 'btn small', t('restore'));
+    restoreBtn.type = 'button';
+    restoreBtn.addEventListener('click', async () => {
+      await WM.restoreMonitor(entry.id);
+      await reload();
+    });
+    const purgeBtn = el('button', 'btn small danger', t('deleteForever'));
+    purgeBtn.type = 'button';
+    purgeBtn.addEventListener('click', async () => {
+      if (!window.confirm(t('confirmDeleteForever'))) { return; }
+      await WM.purgeMonitor(entry.id);
+      await reload();
+    });
+    actions.append(restoreBtn, purgeBtn);
+    head.appendChild(actions);
+    row.appendChild(head);
+    list.appendChild(row);
+  }
+}
+
+async function emptyTrash() {
+  if (!window.confirm(t('confirmEmptyTrash'))) { return; }
+  await WM.emptyTrash();
+  await reload();
+}
+
 function downloadJSON(obj, filename) {
   const blob = new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
@@ -1333,6 +1382,7 @@ async function exportSettings() {
     settings: await WM.getSettings(),
     groups,
     monitors,
+    trash: await WM.getTrash(),
   };
   downloadJSON(data, `web-monitor-settings-${timestamp()}.json`);
 }
@@ -1345,7 +1395,8 @@ function onImportFile(e) {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      if (!data || data.app !== 'web-monitor' || !Array.isArray(data.monitors)) {
+      if (!data || data.app !== 'web-monitor' || !Array.isArray(data.monitors) ||
+        (data.trash != null && !Array.isArray(data.trash))) {
         throw new Error('bad format');
       }
       pendingImport = data;
@@ -1406,6 +1457,23 @@ async function doImport() {
 
   await WM.saveGroups(groupList);
   await WM.saveMonitors(list);
+  if (Array.isArray(pendingImport.trash)) {
+    const incomingTrash = pendingImport.trash.filter(
+      (e) => e && typeof e === 'object' && typeof e.id === 'string' && e.id,
+    );
+    let trashList;
+    if (mode === 'replace') {
+      trashList = incomingTrash;
+    } else {
+      const existingIds = new Set(trash.map((e) => e.id));
+      trashList = trash.slice();
+      for (const e of incomingTrash) {
+        if (!existingIds.has(e.id)) { trashList.push(e); }
+      }
+    }
+    trashList.sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+    await WM.setTrash(trashList);
+  }
   if (pendingImport.settings && typeof pendingImport.settings === 'object') {
     const old = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, old, pendingImport.settings));
@@ -1421,6 +1489,7 @@ async function resetAll() {
   await WM.saveMonitors([]);
   await WM.saveGroups([]);
   await WM.setLogs([]);
+  await WM.emptyTrash();
   await WM.saveSettings({});
   await reload();
 }

@@ -77,8 +77,23 @@
   "delete": {
     "message": "删除"
   },
-  "confirmDelete": {
-    "message": "确定删除此监控器？"
+  "trash": {
+    "message": "回收站"
+  },
+  "restore": {
+    "message": "恢复"
+  },
+  "deleteForever": {
+    "message": "永久删除"
+  },
+  "emptyTrash": {
+    "message": "清空回收站"
+  },
+  "confirmDeleteForever": {
+    "message": "永久删除此监控器？此操作无法恢复。"
+  },
+  "confirmEmptyTrash": {
+    "message": "永久删除回收站中所有监控器？此操作无法恢复。"
   },
   "fName": {
     "message": "名称"

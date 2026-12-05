@@ -835,6 +835,67 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('trash', function () {
+    it('should move a deleted monitor into the trash', async function () {
+      sync.data.set('wm.index', ['a']);
+      sync.data.set('wm.m.a', {id: 'a', name: 'A'});
+      await api.deleteMonitor('a');
+      const trash = await api.getTrash();
+      expect(trash).to.have.length(1);
+      expect(trash[0].id).to.equal('a');
+      expect(trash[0].name).to.equal('A');
+      expect(trash[0].deletedAt).to.be.a('number');
+    });
+
+    it('should restore a trashed monitor without deletedAt', async function () {
+      sync.data.set('wm.index', ['a']);
+      sync.data.set('wm.m.a', {id: 'a', name: 'A'});
+      await api.deleteMonitor('a');
+      await api.restoreMonitor('a');
+      expect(await api.getMonitor('a')).to.eql({id: 'a', name: 'A'});
+      expect(await api.getTrash()).to.eql([]);
+    });
+
+    it('should ignore restore of unknown ids', async function () {
+      await api.restoreMonitor('nope');
+      expect(await api.getTrash()).to.eql([]);
+    });
+
+    it('should purge a trashed monitor permanently', async function () {
+      sync.data.set('wm.index', ['a']);
+      sync.data.set('wm.m.a', {id: 'a'});
+      await api.deleteMonitor('a');
+      await api.purgeMonitor('a');
+      expect(await api.getTrash()).to.eql([]);
+      expect(await api.getMonitor('a')).to.equal(null);
+    });
+
+    it('should empty the trash', async function () {
+      local.data.set('wm.trash', [{id: 'x'}]);
+      await api.emptyTrash();
+      expect(await api.getTrash()).to.eql([]);
+    });
+
+    it('should set the trash list capped at 1000 entries', async function () {
+      await api.setTrash(Array.from({length: 1001}, (_, i) => ({id: 't' + i})));
+      const trash = await api.getTrash();
+      expect(trash).to.have.length(1000);
+      expect(trash[0].id).to.equal('t0');
+      expect(trash[999].id).to.equal('t999');
+    });
+
+    it('should cap the trash at 1000 entries, dropping the oldest', async function () {
+      local.data.set('wm.trash', Array.from({length: 1000}, (_, i) => ({id: 't' + i})));
+      sync.data.set('wm.index', ['a']);
+      sync.data.set('wm.m.a', {id: 'a'});
+      await api.deleteMonitor('a');
+      const trash = await api.getTrash();
+      expect(trash).to.have.length(1000);
+      expect(trash[0].id).to.equal('a');
+      expect(trash[999].id).to.equal('t998');
+    });
+  });
+
   describe('getGroupIndex()', function () {
     it('should return [] when unset and the stored array otherwise', async function () {
       expect(await api.getGroupIndex()).to.eql([]);

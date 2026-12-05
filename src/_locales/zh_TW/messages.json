@@ -77,8 +77,23 @@
   "delete": {
     "message": "刪除"
   },
-  "confirmDelete": {
-    "message": "確定刪除此監控器？"
+  "trash": {
+    "message": "垃圾桶"
+  },
+  "restore": {
+    "message": "復原"
+  },
+  "deleteForever": {
+    "message": "永久刪除"
+  },
+  "emptyTrash": {
+    "message": "清空垃圾桶"
+  },
+  "confirmDeleteForever": {
+    "message": "永久刪除此監控器？此操作無法復原。"
+  },
+  "confirmEmptyTrash": {
+    "message": "永久刪除垃圾桶中所有監控器？此操作無法復原。"
   },
   "fName": {
     "message": "名稱"

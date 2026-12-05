@@ -77,8 +77,23 @@
   "delete": {
     "message": "Delete"
   },
-  "confirmDelete": {
-    "message": "Delete this monitor?"
+  "trash": {
+    "message": "Trash"
+  },
+  "restore": {
+    "message": "Restore"
+  },
+  "deleteForever": {
+    "message": "Delete permanently"
+  },
+  "emptyTrash": {
+    "message": "Empty trash"
+  },
+  "confirmDeleteForever": {
+    "message": "Permanently delete this monitor? This cannot be undone."
+  },
+  "confirmEmptyTrash": {
+    "message": "Permanently delete all trashed monitors? This cannot be undone."
   },
   "fName": {
     "message": "Name"

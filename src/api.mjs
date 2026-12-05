@@ -63,6 +63,8 @@ async function saveMonitors(monitors) {
 }
 
 async function deleteMonitor(id) {
+  const monitor = await getMonitor(id);
+  if (monitor) { await addToTrash(monitor); }
   const index = await getIndex();
   const next = index.filter((x) => x !== id);
   await browser.storage.sync.set({[IDX_KEY]: next});
@@ -173,6 +175,51 @@ async function addLog(entry) {
   const logs = await getLogs();
   logs.unshift(newLog(entry));
   await setLogs(logs);
+}
+
+// ---- trash ---------------------------------------------------------------
+// storage.local: wm.trash — soft-deleted monitor records (with `deletedAt`),
+// newest first, capped at TRASH_CAP.
+const TRASH_KEY = 'wm.trash';
+const TRASH_CAP = 1000;
+
+async function getTrash() {
+  const r = await browser.storage.local.get(TRASH_KEY);
+  return Array.isArray(r[TRASH_KEY]) ? r[TRASH_KEY] : [];
+}
+
+async function addToTrash(monitor) {
+  const trash = await getTrash();
+  trash.unshift(Object.assign({}, monitor, {deletedAt: Date.now()}));
+  if (trash.length > TRASH_CAP) { trash.length = TRASH_CAP; }
+  await browser.storage.local.set({[TRASH_KEY]: trash});
+}
+
+async function restoreMonitor(id) {
+  const trash = await getTrash();
+  const i = trash.findIndex((t) => t.id === id);
+  if (i < 0) { return; }
+  const record = Object.assign({}, trash[i]);
+  delete record.deletedAt;
+  trash.splice(i, 1);
+  await browser.storage.local.set({[TRASH_KEY]: trash});
+  await putMonitor(record);
+}
+
+async function purgeMonitor(id) {
+  const trash = await getTrash();
+  const next = trash.filter((t) => t.id !== id);
+  if (next.length !== trash.length) {
+    await browser.storage.local.set({[TRASH_KEY]: next});
+  }
+}
+
+async function setTrash(trash) {
+  await browser.storage.local.set({[TRASH_KEY]: trash.slice(0, TRASH_CAP)});
+}
+
+async function emptyTrash() {
+  await browser.storage.local.set({[TRASH_KEY]: []});
 }
 
 // XPathResult type constants (avoid relying on the globals).
@@ -560,6 +607,12 @@ export {
   getLogs,
   setLogs,
   addLog,
+  TRASH_KEY,
+  getTrash,
+  setTrash,
+  restoreMonitor,
+  purgeMonitor,
+  emptyTrash,
   PICK_KEY,
   setPendingPick,
   getPendingPick,

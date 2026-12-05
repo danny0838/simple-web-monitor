@@ -32,6 +32,12 @@
       <div id="monitorList" class="monitor-list"></div>
       <p id="emptyHint" class="muted" hidden>__MSG_monitorsEmpty__</p>
 
+      <details id="trashSection" hidden>
+        <summary>__MSG_trash__ (<span id="trashCount"></span>)</summary>
+        <div id="trashList" class="log-list"></div>
+        <button id="emptyTrashBtn" class="btn small danger" type="button">__MSG_emptyTrash__</button>
+      </details>
+
       <template id="editorDialogTpl">
       <dialog id="editorDialog">
       <form id="editor" class="editor">

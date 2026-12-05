@@ -358,6 +358,21 @@ main {
 .log-message { margin-top: 4px; font-weight: 600; word-break: break-word; white-space: pre-wrap; }
 .log-prev { margin-top: 4px; font-size: 12px; word-break: break-word; }
 
+#trashSection {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+#trashSection summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 0;
+  user-select: none;
+}
+#trashSection .log-list { margin: 8px 0; }
+.trash-actions { display: flex; gap: 6px; margin-inline-start: auto; }
+
 .settings-row {
   display: flex;
   align-items: center;

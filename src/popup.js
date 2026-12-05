@@ -241,7 +241,6 @@ async function render() {
     name.title = m.name || '(unnamed)';
     head.appendChild(name);
     appendRowMenu(head, m, () => {
-      if (!window.confirm(t('confirmDelete'))) { return; }
       WM.deleteMonitor(m.id).catch((e) => console.error('[web-monitor] delete failed:', e));
     });
     row.appendChild(head);
