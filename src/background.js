@@ -75,7 +75,7 @@ async function pumpQueue() {
 
 // Fixed-window counters, kept in memory: a worker restart simply grants a new
 // window, and the due-scan re-queues whatever missed its check.
-const groupRateWindows = new Map(); // groupId -> {windowStart, count}
+const groupRateWindows = Object.create(null); // groupId -> {windowStart, count}
 
 /**
  * Consume one check slot for the group, if the configured budget allows.
@@ -86,14 +86,14 @@ async function acquireGroupSlot(groupId) {
   if (!groupId) { return {allowed: true}; }
   const cfg = WM.groupRateConfig(await WM.getGroup(groupId));
   if (!cfg) {
-    groupRateWindows.delete(groupId); // removed or reconfigured to unlimited
+    delete groupRateWindows[groupId]; // removed or reconfigured to unlimited
     return {allowed: true};
   }
   const now = Date.now();
-  let win = groupRateWindows.get(groupId);
+  let win = groupRateWindows[groupId];
   if (!win || now - win.windowStart >= cfg.windowMs) {
     win = {windowStart: now, count: 0};
-    groupRateWindows.set(groupId, win);
+    groupRateWindows[groupId] = win;
   }
   if (win.count >= cfg.limit) {
     return {allowed: false, waitMs: win.windowStart + cfg.windowMs - now};
