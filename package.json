@@ -1,6 +1,6 @@
 {
   "name": "simple-web-monitor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Cross-browser extension that monitors web page elements for changes",
   "license": "MIT",
   "type": "module",
