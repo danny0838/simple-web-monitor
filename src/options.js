@@ -25,11 +25,7 @@ async function init() {
   bindEvents();
   populateSortSelect();
   const settings = await WM.getSettings();
-  $('dynamicLoader').value = settings.dynamicLoader === 'window' ? 'window' : 'tab';
-  $('toolbarBehavior').value = settings.toolbarBehavior;
-  if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = 'monitors'; }
-  $('contentLength').value = WM.snipLength(settings);
-  $('prevLength').value = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
+  applySettings(settings);
   await reload();
   WM.api.storage.onChanged.addListener(onStorageChanged);
   await consumePendingEdit();
@@ -95,6 +91,14 @@ function activateTab(id) {
   });
 }
 
+function applySettings(settings) {
+  $('dynamicLoader').value = settings.dynamicLoader === 'window' ? 'window' : 'tab';
+  $('toolbarBehavior').value = settings.toolbarBehavior;
+  if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = 'monitors'; }
+  $('contentLength').value = WM.snipLength(settings);
+  $('prevLength').value = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
+}
+
 async function reload() {
   monitors = await WM.getAllMonitors();
   groups = await WM.getAllGroups();
@@ -107,6 +111,9 @@ async function reload() {
 }
 
 function onStorageChanged(changes, area) {
+  if (area === 'sync' && changes[WM.SETTINGS_KEY]) {
+    applySettings(changes[WM.SETTINGS_KEY].newValue || {});
+  }
   if (area === 'sync' && Object.keys(changes).some(
     (k) => WM.isMonitorStorageKey(k) || WM.isGroupStorageKey(k),
   )) {
