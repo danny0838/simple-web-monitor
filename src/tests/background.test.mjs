@@ -60,6 +60,10 @@ describe('background.js (integration)', function () {
   this.slow(10000);
 
   afterEach(async () => {
+    // Clear the alarm before storage: the sync.clear() onChanged reconcile
+    // carries the armed scheduledTime over as a candidate, so clearing
+    // afterwards could leave a re-armed alarm behind for the next test.
+    await browser.alarms.clear('wm-timer');
     await browser.storage.sync.clear();
     await browser.storage.local.clear();
     await browser.storage.session.clear();
@@ -241,6 +245,24 @@ describe('background.js (integration)', function () {
         const b2 = await getMonitor(b);
         expect(a2.content).to.equal(undefined);
         expect(b2.content).to.equal('hello');
+      });
+
+      it('should check due monitors in scheduled-time order', async function () {
+        const now = Date.now();
+        const x = 'it-dueorder-x';
+        const y = 'it-dueorder-y';
+        await putMonitor([
+          // Older lastScanned but later scheduled time — must run second.
+          makeMonitor(x, {interval: 90, lastScanned: now - 100000}),
+          makeMonitor(y, {interval: 10, lastScanned: now - 90000}),
+        ]);
+
+        await waitContent(x);
+        await waitContent(y);
+
+        const mx = await getMonitor(x);
+        const my = await getMonitor(y);
+        expect(my.lastScanned).to.be.below(mx.lastScanned);
       });
 
       it('should not schedule disabled monitors', async function () {

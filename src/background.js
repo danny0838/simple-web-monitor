@@ -592,7 +592,7 @@ async function reconcileSchedule(monitors, now = Date.now()) {
 
     const due = sched
       .filter(({at}) => at != null && at <= now)
-      .sort((a, b) => (a.m.lastScanned || 0) - (b.m.lastScanned || 0));
+      .sort((a, b) => a.at - b.at);
     for (const {m} of due) { enqueueCheck(m.id); }
 
     let earliest = null;
