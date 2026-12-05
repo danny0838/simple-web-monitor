@@ -42,10 +42,10 @@
 ## Coding rules
 - Do not access files outside this project's root directory.
 - Do not modify anything inside the `.git` directory.
-- Do not modify this `AGENTS.md` file. If a change is needed, request explicit authorization (with the proposed patch) each time.
-- Do not modify `eslint.config.mjs` or change existing code style rules. If a change is needed, request explicit authorization (with the proposed patch) each time.
-- Make only minimal necessary changes. Do not refactor unrelated code or change the version requirements of existing dependencies.
+- Do not modify `eslint.config.mjs` or change existing code style rules. If a change is needed, request explicit authorization (with the proposed patch) in prior.
 - Do not touch files outside the scope of the task.
+- Make only minimal necessary changes. Do not refactor unrelated code or change the version requirements of existing dependencies.
+- Check and do necessary update for the documentations that reflects the change before ending a task.
 - When creating a commit, include a `Co-Authored-By: ...` signature at the end of the commit message.
 
 ## Safety rules
