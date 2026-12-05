@@ -107,6 +107,7 @@ function onStorageChanged(changes, area) {
   } else if (area === 'local' && changes[WM.LOGS_KEY]) {
     WM.getLogs().then((l) => {
       logs = l;
+      populateLogFilter();
       renderLogs();
     });
   } else if (area === 'session' && changes[WM.PICK_KEY]) {
@@ -1099,7 +1100,12 @@ function populateLogFilter() {
   all.value = '';
   all.textContent = t('logsFilterAll');
   sel.appendChild(all);
+  const ids = new Set();
+  for (const l of logs) {
+    if (l.monitorId) { ids.add(l.monitorId); }
+  }
   for (const m of monitors) {
+    if (!ids.has(m.id)) { continue; }
     const opt = document.createElement('option');
     opt.value = m.id;
     opt.textContent = m.name || m.id;
@@ -1139,6 +1145,7 @@ function renderLogs() {
       if (i < 0) { return; }
       logs.splice(i, 1);
       await WM.setLogs(logs);
+      populateLogFilter();
       renderLogs();
     });
     head.appendChild(delBtn);
@@ -1196,6 +1203,7 @@ async function clearLogs() {
   const filter = $('logFilter').value;
   logs = logs.filter((l) => filter && l.monitorId !== filter);
   await WM.setLogs(logs);
+  populateLogFilter();
   renderLogs();
 }
 
