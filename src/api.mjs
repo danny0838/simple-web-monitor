@@ -331,6 +331,17 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function debounce(fn, {timeout = 300} = {}) {
+  let timer = null;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      fn(...args);
+    }, timeout);
+  };
+}
+
 function escapeHtml(s) {
   return String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -572,6 +583,7 @@ export {
   snip,
   snipLength,
   sleep,
+  debounce,
   escapeHtml,
   $,
   el,

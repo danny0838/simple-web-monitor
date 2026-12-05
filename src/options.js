@@ -110,6 +110,15 @@ async function reload() {
   renderLogs();
 }
 
+const scheduleReload = WM.debounce(() => reload());
+const scheduleLogsRefresh = WM.debounce(() => {
+  WM.getLogs().then((l) => {
+    logs = l;
+    populateLogFilter();
+    renderLogs();
+  });
+});
+
 function onStorageChanged(changes, area) {
   if (area === 'sync' && changes[WM.SETTINGS_KEY]) {
     applySettings(changes[WM.SETTINGS_KEY].newValue || {});
@@ -117,13 +126,9 @@ function onStorageChanged(changes, area) {
   if (area === 'sync' && Object.keys(changes).some(
     (k) => WM.isMonitorStorageKey(k) || WM.isGroupStorageKey(k),
   )) {
-    reload();
+    scheduleReload();
   } else if (area === 'local' && changes[WM.LOGS_KEY]) {
-    WM.getLogs().then((l) => {
-      logs = l;
-      populateLogFilter();
-      renderLogs();
-    });
+    scheduleLogsRefresh();
   } else if (area === 'session' && (changes[WM.PICK_KEY] || changes[WM.EDIT_KEY])) {
     consumePendingEdit();
     consumePendingPick();

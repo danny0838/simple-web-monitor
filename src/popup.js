@@ -43,6 +43,17 @@ async function init() {
   });
 }
 
+const scheduleRefresh = WM.debounce(() => {
+  if (view === 'logs') {
+    WM.getLogs().then((l) => {
+      logs = l;
+      renderLogs();
+    });
+  } else {
+    render();
+  }
+});
+
 function onStorageChanged(changes, area) {
   if (area === 'sync' && changes[WM.SETTINGS_KEY]) {
     autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).popupAutoClearUpdated !== false;
@@ -50,16 +61,13 @@ function onStorageChanged(changes, area) {
   }
   if (view === 'logs') {
     if (area === 'local' && changes[WM.LOGS_KEY]) {
-      WM.getLogs().then((l) => {
-        logs = l;
-        renderLogs();
-      });
+      scheduleRefresh();
     }
     return;
   }
   if (area !== 'sync') { return; }
   if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
-    render();
+    scheduleRefresh();
   }
 }
 

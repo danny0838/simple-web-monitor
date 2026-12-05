@@ -608,6 +608,30 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('debounce()', function () {
+    it('should coalesce rapid calls into one trailing invocation with the last args', async function () {
+      const spy = sinon.spy();
+      const fn = api.debounce(spy, {timeout: 10});
+      fn(1);
+      fn(2);
+      fn(3);
+      expect(spy.called).to.equal(false);
+      await api.sleep(30);
+      expect(spy.calledOnce).to.equal(true);
+      expect(spy.firstCall.args).to.deep.equal([3]);
+    });
+
+    it('should invoke again on calls after the quiet period', async function () {
+      const spy = sinon.spy();
+      const fn = api.debounce(spy, {timeout: 10});
+      fn();
+      await api.sleep(30);
+      fn();
+      await api.sleep(30);
+      expect(spy.calledTwice).to.equal(true);
+    });
+  });
+
   describe('escapeHtml()', function () {
     it('should escape special characters', function () {
       expect(api.escapeHtml(`<a href="x">&'</a>`))
