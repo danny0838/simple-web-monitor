@@ -73,9 +73,38 @@ async function pumpQueue() {
 // Group rate limiting
 // ---------------------------------------------------------------------------
 
-// Fixed-window counters, kept in memory: a worker restart simply grants a new
-// window, and the due-scan re-queues whatever missed its check.
+// Fixed-window counters persisted in storage.session, so a worker restart
+// does not silently reset a group's budget. The session scope clears them
+// when the browser closes; the object is a lazily loaded write-through cache.
+const RATE_WINDOWS_KEY = 'wm.rateWindows';
 const groupRateWindows = Object.create(null); // groupId -> {windowStart, count}
+let rateWindowsLoaded = false;
+
+async function loadRateWindows() {
+  if (rateWindowsLoaded) { return; }
+  rateWindowsLoaded = true;
+  try {
+    const {[RATE_WINDOWS_KEY]: data} = await WM.api.storage.session.get(RATE_WINDOWS_KEY);
+    if (data && typeof data === 'object') {
+      for (const [gid, win] of Object.entries(data)) {
+        const {windowStart, count} = win || {};
+        if (Number.isFinite(windowStart) && Number.isFinite(count)) {
+          groupRateWindows[gid] = win;
+        }
+      }
+    }
+  } catch (e) {
+    console.error('[web-monitor] rate window load failed:', e.message);
+  }
+}
+
+async function saveRateWindows() {
+  try {
+    await WM.api.storage.session.set({[RATE_WINDOWS_KEY]: groupRateWindows});
+  } catch (e) {
+    console.error('[web-monitor] rate window save failed:', e.message);
+  }
+}
 
 /**
  * Consume one check slot for the group, if the configured budget allows.
@@ -84,9 +113,14 @@ const groupRateWindows = Object.create(null); // groupId -> {windowStart, count}
  */
 async function acquireGroupSlot(groupId) {
   if (!groupId) { return {allowed: true}; }
+  await loadRateWindows();
   const cfg = WM.groupRateConfig(await WM.getGroup(groupId));
   if (!cfg) {
-    delete groupRateWindows[groupId]; // removed or reconfigured to unlimited
+    // Removed or reconfigured to unlimited: drop any persisted window too.
+    if (groupRateWindows[groupId] !== undefined) {
+      delete groupRateWindows[groupId];
+      await saveRateWindows();
+    }
     return {allowed: true};
   }
   const now = Date.now();
@@ -94,11 +128,13 @@ async function acquireGroupSlot(groupId) {
   if (!win || now - win.windowStart >= cfg.windowMs) {
     win = {windowStart: now, count: 0};
     groupRateWindows[groupId] = win;
+    await saveRateWindows();
   }
   if (win.count >= cfg.limit) {
     return {allowed: false, waitMs: win.windowStart + cfg.windowMs - now};
   }
   win.count += 1;
+  await saveRateWindows();
   return {allowed: true};
 }
 
