@@ -356,8 +356,11 @@
   "fDynamicReadTimeout": {
     "message": "动态监控读取超时（秒）"
   },
+  "dynamicDelayHint": {
+    "message": "页面加载完成后，再等待 N 秒才开始读取内容。"
+  },
   "dynamicReadTimeoutHint": {
-    "message": "留空或 0 仅尝试一次。"
+    "message": "若读取内容失败，在 N 秒内反复重试。留空或 0 仅尝试一次。"
   },
   "exportSettings": {
     "message": "导出设置"

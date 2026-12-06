@@ -356,8 +356,11 @@
   "fDynamicReadTimeout": {
     "message": "Dynamic read timeout (seconds)"
   },
+  "dynamicDelayHint": {
+    "message": "Waits N seconds after the page finishes loading before reading the content."
+  },
   "dynamicReadTimeoutHint": {
-    "message": "Blank or 0 tries once."
+    "message": "Retries for up to N seconds when the read fails. Blank or 0 tries once."
   },
   "exportSettings": {
     "message": "Export settings"

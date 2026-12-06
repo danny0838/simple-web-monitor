@@ -354,10 +354,13 @@
     "message": "開啟選項頁面"
   },
   "fDynamicReadTimeout": {
-    "message": "動態監控擷取逾時（秒）"
+    "message": "動態監控讀取逾時（秒）"
+  },
+  "dynamicDelayHint": {
+    "message": "頁面載入完成後，再等待 N 秒才開始讀取內容。"
   },
   "dynamicReadTimeoutHint": {
-    "message": "留空或 0 僅嘗試一次。"
+    "message": "若讀取內容失敗，在 N 秒內反覆重試。留空或 0 僅嘗試一次。"
   },
   "exportSettings": {
     "message": "匯出設定"
