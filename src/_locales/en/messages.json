@@ -156,13 +156,19 @@
     "message": "Dynamic delay (seconds)"
   },
   "intervalHint": {
-    "message": "Seconds, or units like 1d 2h 30m 40s (spaces optional, any order). Firing may be delayed when busy."
+    "message": "Seconds, unit combinations (e.g. `1d 2h 30m 40s`, optional spaces, any order), or a cron expression (e.g. `cron: 0 8 * * 1` for every Monday at 08:00). Checks may be delayed when the browser is busy."
   },
   "intervalFormatError": {
-    "message": "Use seconds or units like 1d 2h 30m 40s"
+    "message": "Use seconds, unit combinations (e.g. `1d 2h 30m 40s`), or a cron expression (e.g. `cron: 0 8 * * 1`)"
   },
   "intervalParsedFmt": {
     "message": "= $1 seconds"
+  },
+  "intervalCronFmt": {
+    "message": "= cron: $1"
+  },
+  "intervalCronRunsFmt": {
+    "message": "Next $1 cron runs:"
   },
   "randomDelayHint": {
     "message": "Adds 0 to N seconds of random delay before each check."

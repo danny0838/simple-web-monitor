@@ -156,13 +156,19 @@
     "message": "动态监控延迟（秒）"
   },
   "intervalHint": {
-    "message": "秒数，或如 1d 2h 30m 40s 的单位组合（空格可省略、顺序不限）。浏览器忙碌时可能会延迟。"
+    "message": "秒数、单位组合（如 `1d 2h 30m 40s`，空格及顺序不拘），或 cron 表达式（如 `cron: 0 8 * * 1` 表示每周一 08:00）。浏览器忙碌时可能会延迟。"
   },
   "intervalFormatError": {
-    "message": "请输入秒数或如 1d 2h 30m 40s 的单位组合"
+    "message": "请输入秒数、单位组合（如 `1d 2h 30m 40s`），或 cron 表达式（如 `cron: 0 8 * * 1`）"
   },
   "intervalParsedFmt": {
     "message": "= $1 秒"
+  },
+  "intervalCronFmt": {
+    "message": "= cron: $1"
+  },
+  "intervalCronRunsFmt": {
+    "message": "未来 $1 次 cron 排程时间："
   },
   "randomDelayHint": {
     "message": "每次检查前加入 0 到 N 秒的随机延迟。"

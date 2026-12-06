@@ -15,6 +15,7 @@ import {
   groupPath,
   layoutEntries,
   getLogKey,
+  cronRunPreview,
   mergeObjects,
   parseIntervalInput,
   sortedGroups,
@@ -759,18 +760,27 @@ function wireEditor(dlg) {
   const fInterval = dlg.querySelector('#fInterval');
   const fIntervalHint = dlg.querySelector('#fIntervalHint');
   const validateInterval = () => {
-    const sec = parseIntervalInput(fInterval.value);
-    const ok = sec != null && sec > 0;
+    const raw = fInterval.value.trim();
+    const spec = parseIntervalInput(raw);
+    const ok = spec != null && !(typeof spec === 'number' && spec <= 0);
     fInterval.setCustomValidity(ok ? '' : t('intervalFormatError'));
-    if (!fInterval.value.trim()) {
+    if (!raw) {
       fIntervalHint.textContent = t('intervalHint');
       fIntervalHint.classList.remove('error');
-    } else if (ok) {
-      fIntervalHint.textContent = t('intervalParsedFmt', [String(sec)]);
-      fIntervalHint.classList.remove('error');
-    } else {
+    } else if (!ok) {
       fIntervalHint.textContent = t('intervalFormatError');
       fIntervalHint.classList.add('error');
+    } else if (typeof spec === 'number') {
+      fIntervalHint.textContent = t('intervalParsedFmt', [String(spec)]);
+      fIntervalHint.classList.remove('error');
+    } else {
+      // preview the next runs so the expression's meaning is visible;
+      // a valid-but-never-firing pattern falls back to the plain echo
+      const runs = cronRunPreview(spec.cron);
+      fIntervalHint.textContent = runs.length
+        ? `${t('intervalCronRunsFmt', [String(runs.length)])}\n${runs.join('\n')}`
+        : t('intervalCronFmt', [spec.cron]);
+      fIntervalHint.classList.remove('error');
     }
   };
   fInterval.addEventListener('input', validateInterval);

@@ -1,3 +1,5 @@
+import * as WM from './api.mjs';
+
 // ---- group hierarchy ------------------------------------------------------
 
 /**
@@ -139,12 +141,21 @@ function filterMonitors(monitors, groups, groupFilterId, includeSubgroups) {
 
 const INTERVAL_UNIT_SECONDS = {d: 86400, h: 3600, m: 60, s: 1};
 
+// A `cron:` prefix on the interval input distinguishes a cron expression
+// from duration text and keeps the stored spec unambiguous: input
+// 'cron: 0 8 * * 1' <-> spec {cron: '0 8 * * 1'}.
+const CRON_PREFIX = 'cron:';
+
 /**
  * Human-readable interval: 90 -> '1.5m', 7200 -> '2h', fallback 'Ns'.
- * @param {number} sec
+ * Cron specs render as 'cron: <expr>'.
+ * @param {number|object} spec - seconds or monitor schedule spec
  * @returns {string}
  */
-function fmtInterval(sec) {
+function fmtInterval(spec) {
+  const s = WM.parseInterval(spec);
+  if (s?.type === 'cron') { return `${CRON_PREFIX} ${s.value}`; }
+  const sec = s ? s.value : spec;
   for (const [suffix, size] of Object.entries(INTERVAL_UNIT_SECONDS)) {
     if (sec >= size) {
       return `${Math.round(sec / size * 10) / 10}${suffix}`;
@@ -154,14 +165,20 @@ function fmtInterval(sec) {
 }
 
 /**
- * Parse the interval input: a plain integer (seconds) or `Nd Nh Nm Ns` unit
- * tokens in any order and quantity; whitespace is ignored entirely
- * ('1d 2h' and '1d2h' both work).
+ * Parse the interval input: a `cron:<expr>` prefix yields a `{cron}` spec
+ * (validated with WM.parseCron); otherwise a plain integer (seconds) or
+ * `Nd Nh Nm Ns` unit tokens in any order and quantity — whitespace is
+ * ignored entirely ('1d 2h' and '1d2h' both work).
  * @param {string} text
- * @returns {number|null} total seconds, or null when malformed
+ * @returns {number|{cron: string}|null} seconds / cron spec, null when malformed
  */
 function parseIntervalInput(text) {
-  const s = String(text || '').replace(/\s+/g, '');
+  const raw = String(text || '').trim();
+  if (raw.toLowerCase().startsWith(CRON_PREFIX)) {
+    const expr = raw.slice(CRON_PREFIX.length).trim();
+    return expr && WM.parseCron(expr) ? {cron: expr} : null;
+  }
+  const s = raw.replace(/\s+/g, '');
   if (!s) { return null; }
   if (/^\d+$/.test(s)) { return Number(s); }
   let total = 0;
@@ -176,13 +193,16 @@ function parseIntervalInput(text) {
 }
 
 /**
- * Format seconds as the canonical interval input: greedy d/h/m/s breakdown,
- * zero components omitted (90000 -> '1d 1h', 59 -> '59s').
- * @param {number} sec
+ * Format a schedule spec as the canonical interval input: cron specs become
+ * 'cron: <expr>', otherwise a greedy d/h/m/s breakdown with zero components
+ * omitted (90000 -> '1d 1h', 59 -> '59s').
+ * @param {number|object} spec - seconds or monitor schedule spec
  * @returns {string}
  */
-function fmtIntervalInput(sec) {
-  let rest = Math.max(0, Math.floor(Number(sec) || 0));
+function fmtIntervalInput(spec) {
+  const s = WM.parseInterval(spec);
+  if (s?.type === 'cron') { return `${CRON_PREFIX} ${s.value}`; }
+  let rest = Math.max(0, Math.floor(Number(s ? s.value : spec) || 0));
   const parts = [];
   for (const [suffix, size] of Object.entries(INTERVAL_UNIT_SECONDS)) {
     const n = Math.floor(rest / size);
@@ -192,6 +212,35 @@ function fmtIntervalInput(sec) {
     }
   }
   return parts.join(' ') || '0s';
+}
+
+/**
+ * Format a timestamp as a local-time 'YYYY-MM-DD HH:MM:SS' string.
+ * @param {Date|number} when
+ * @returns {string}
+ */
+function fmtLocalTs(when) {
+  const d = when instanceof Date ? when : new Date(when);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` +
+    `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/**
+ * Upcoming cron occurrences for the editor hint, as local 'YYYY-MM-DD HH:MM:SS'
+ * strings from now. Empty when the expression is invalid or never fires.
+ * @param {string} expr - cron expression (validated separately)
+ * @param {number} [count=5]
+ * @returns {string[]}
+ */
+function cronRunPreview(expr, count = 5) {
+  const job = WM.parseCron(expr);
+  if (!job) { return []; }
+  try {
+    return (job.nextRuns(count) || []).map(fmtLocalTs);
+  } catch {
+    return [];
+  }
 }
 
 // ---- group layout / mutation ----------------------------------------------
@@ -340,6 +389,7 @@ export {
   childGroups,
   compareMonitors,
   computeGroupMove,
+  cronRunPreview,
   descendantGroupIds,
   dedupeById,
   dropDanglingGroupRefs,
@@ -347,6 +397,7 @@ export {
   flattenGroups,
   fmtInterval,
   fmtIntervalInput,
+  fmtLocalTs,
   getLogKey,
   groupComparator,
   groupPath,

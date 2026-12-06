@@ -457,6 +457,17 @@ describe('api.mjs', function () {
       expect(api.sanitizeMonitor({...valid, interval: null})).to.not.equal(null); // defaults to 86400
     });
 
+    it('should accept valid schedule spec objects', function () {
+      expect(api.sanitizeMonitor({...valid, interval: {interval: 60}})).to.not.equal(null);
+      expect(api.sanitizeMonitor({...valid, interval: {cron: '0 9 * * *'}})).to.not.equal(null);
+    });
+
+    it('should return null for invalid schedule spec objects', function () {
+      expect(api.sanitizeMonitor({...valid, interval: {interval: 0}})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, interval: {cron: 'bogus'}})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, interval: {}})).to.equal(null);
+    });
+
     it('should return null for non-http(s) urls', function () {
       expect(api.sanitizeMonitor({...valid, url: 'ftp://x'})).to.equal(null);
       expect(api.sanitizeMonitor({...valid, url: 'file:///x'})).to.equal(null);
@@ -896,6 +907,32 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('parseInterval()', function () {
+    it('should parse number and {interval} specs', function () {
+      expect(api.parseInterval(60)).to.deep.equal({type: 'interval', value: 60});
+      expect(api.parseInterval({interval: 60})).to.deep.equal({type: 'interval', value: 60});
+    });
+
+    it('should parse {cron} specs', function () {
+      expect(api.parseInterval({cron: '0 9 * * *'}))
+        .to.deep.equal({type: 'cron', value: '0 9 * * *'});
+    });
+
+    it('should prefer cron when both keys exist', function () {
+      expect(api.parseInterval({interval: 60, cron: '0 9 * * *'}).type).to.equal('cron');
+    });
+
+    it('should return cron type for any string cron, empty included', function () {
+      expect(api.parseInterval({cron: ''})).to.deep.equal({type: 'cron', value: ''});
+    });
+
+    it('should return null for invalid specs', function () {
+      for (const spec of [0, -5, 'abc', {}, {interval: 0}, null, undefined]) {
+        expect(api.parseInterval(spec)).to.equal(null);
+      }
+    });
+  });
+
   describe('getNextScanTime()', function () {
     const base = {enabled: true, interval: 60, lastScanned: 100000};
 
@@ -948,6 +985,137 @@ describe('api.mjs', function () {
       for (const intervalRandomDelay of [undefined, 0, -5, 'abc']) {
         expect(api.getNextScanTime({...base, id: 'j3', intervalRandomDelay})).to.equal(160000);
       }
+    });
+
+    it('should return the next cron occurrence for {cron} specs', function () {
+      const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+      const m = {
+        enabled: true,
+        interval: {cron: '0 9 * * *'},
+        lastScanned: at(2024, 1, 1, 10),
+      };
+      expect(api.getNextScanTime(m)).to.equal(at(2024, 1, 2, 9));
+    });
+
+    it('should apply intervalRandomDelay jitter to cron specs', function () {
+      const at = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+      const m = {
+        id: 'c1',
+        enabled: true,
+        interval: {cron: '0 9 * * *'},
+        intervalRandomDelay: 600,
+        lastScanned: at(2024, 1, 1, 10),
+      };
+      const next = at(2024, 1, 2, 9);
+      const at1 = api.getNextScanTime(m);
+      expect(at1).to.be.at.least(next);
+      expect(at1).to.be.below(next + 600 * 1000);
+      expect(api.getNextScanTime(m)).to.equal(at1); // deterministic per lastScanned
+    });
+
+    it('should return 0 for never-scanned cron monitors', function () {
+      const m = {enabled: true, interval: {cron: '0 9 * * *'}, lastScanned: undefined};
+      expect(api.getNextScanTime(m)).to.equal(0);
+    });
+
+    it('should return null for invalid cron expressions', function () {
+      const m = {enabled: true, interval: {cron: 'bogus'}, lastScanned: 100000};
+      expect(api.getNextScanTime(m)).to.equal(null);
+    });
+
+    it('should accept {interval} object specs', function () {
+      expect(api.getNextScanTime({...base, interval: {interval: 60}})).to.equal(160000);
+      expect(api.getNextScanTime({...base, interval: {interval: 0}})).to.equal(null);
+      expect(api.getNextScanTime({...base, interval: {}})).to.equal(null);
+    });
+  });
+
+  describe('parseCron()', function () {
+    it('should accept valid expressions, aliases and names', function () {
+      for (const expr of [
+        '*/15 9-17 1,15 2 1-5',
+        '5/10 * * * *',
+        '0 9 * JAN MON',
+        '30 0 9 * * *', // 6-part with seconds
+        '* * * * * *',
+        '@daily',
+        '@hourly',
+        '@weekly',
+        '@monthly',
+        '@yearly',
+      ]) {
+        expect(api.parseCron(expr)).to.not.equal(null);
+      }
+    });
+
+    it('should reject malformed expressions', function () {
+      for (const expr of [
+        '',
+        '* * * *',
+        '61 * * * *',
+        '0 24 * * *',
+        '0 0 0 * *',
+        '0 0 * 13 *',
+        '0 0 * * 8',
+        '*/0 * * * *',
+        '5-3 * * * *',
+        'MON * * * *', // names only valid in month/dow fields
+        '0 9 * * 1-7x',
+        '1,,2 * * * *',
+        '@reboot',
+      ]) {
+        expect(api.parseCron(expr)).to.equal(null);
+      }
+    });
+  });
+
+  describe('nextCronTime()', function () {
+    const at = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s).getTime();
+
+    it('should find the next matching minute', function () {
+      expect(api.nextCronTime('*/15 * * * *', at(2024, 1, 1, 10, 7))).to.equal(at(2024, 1, 1, 10, 15));
+      expect(api.nextCronTime('5/10 * * * *', at(2024, 1, 1, 10, 6))).to.equal(at(2024, 1, 1, 10, 15));
+    });
+
+    it('should roll over to the next day when today has no match', function () {
+      expect(api.nextCronTime('0 9 * * *', at(2024, 1, 1, 8, 59))).to.equal(at(2024, 1, 1, 9, 0));
+      expect(api.nextCronTime('0 9 * * *', at(2024, 1, 1, 10, 0))).to.equal(at(2024, 1, 2, 9, 0));
+    });
+
+    it('should find Feb 29 occurrences', function () {
+      expect(api.nextCronTime('0 0 29 2 *', at(2023, 3, 1))).to.equal(at(2024, 2, 29));
+    });
+
+    it('should match dom OR dow when both are restricted', function () {
+      // '0 0 2 * 3' = 2nd of month OR Wednesday (Jan 2024: Jan 1 = Monday)
+      expect(api.nextCronTime('0 0 2 * 3', at(2024, 1, 1, 12))).to.equal(at(2024, 1, 2));
+      expect(api.nextCronTime('0 0 2 * 3', at(2024, 1, 2, 12))).to.equal(at(2024, 1, 3));
+    });
+
+    it('should treat day-of-week 7 as Sunday', function () {
+      // Jan 6 2024 is Saturday; next Sunday is Jan 7
+      expect(api.nextCronTime('0 0 * * 7', at(2024, 1, 6, 12))).to.equal(at(2024, 1, 7));
+    });
+
+    it('should support @aliases', function () {
+      expect(api.nextCronTime('@daily', at(2024, 1, 1, 12))).to.equal(at(2024, 1, 2));
+    });
+
+    it('should support an optional seconds field (6-part)', function () {
+      expect(api.nextCronTime('30 0 9 * * *', at(2024, 1, 1, 8, 59, 59))).to.equal(at(2024, 1, 1, 9, 0, 30));
+      expect(api.nextCronTime('30 0 9 * * *', at(2024, 1, 1, 9, 0, 30))).to.equal(at(2024, 1, 2, 9, 0, 30));
+      expect(api.nextCronTime('* * * * * *', at(2024, 1, 1, 0, 0, 0))).to.equal(at(2024, 1, 1, 0, 0, 1));
+    });
+
+    it('should return null for impossible dates and bad expressions', function () {
+      expect(api.nextCronTime('0 0 30 2 *', at(2024, 1, 1))).to.equal(null);
+      expect(api.nextCronTime('bogus', at(2024, 1, 1))).to.equal(null);
+    });
+
+    it('should accept a parsed Cron job in place of an expression', function () {
+      expect(api.nextCronTime(api.parseCron('*/15 * * * *'), at(2024, 1, 1, 10, 7)))
+        .to.equal(at(2024, 1, 1, 10, 15));
+      expect(api.nextCronTime(null, at(2024, 1, 1))).to.equal(null);
     });
   });
 

@@ -1,3 +1,5 @@
+import {Cron} from './lib/croner.js';
+
 // ---- storage keys -------------------------------------------------------
 // storage.sync (small, cross-device):
 //   wm.index            -> string[] of monitor ids (ordered)
@@ -75,20 +77,91 @@ async function deleteMonitor(id) {
 }
 
 // ---- scheduling ----------------------------------------------------------
+
+// Cron evaluation is delegated to croner (vendored in src/lib/). Jobs are
+// created paused — we only need pattern parsing and nextRun(), our own
+// alarm/queue machinery does the actual scheduling. `mode: '5-or-6-parts'`
+// accepts the familiar minute-hour-dom-month-dow format with an optional
+// leading seconds field; `sloppyRanges` accepts the common `a/n` step
+// syntax; local timezone and the standard dom/dow OR rule are croner
+// defaults.
+const CRON_OPTS = {paused: true, mode: '5-or-6-parts', sloppyRanges: true};
+
 /**
- * Next check time (ms) for a monitor: `lastScanned + interval` plus a
- * deterministic per-cycle jitter derived from `intervalRandomDelay` — a hash
- * of id + lastScanned, so the offset is stable across reconciles but changes
- * each cycle, spreading checks without blocking the queue on a sleep.
+ * Parse a cron expression into a paused croner job, or null when invalid.
+ * @param {string} expr
+ * @returns {Cron|null}
+ */
+function parseCron(expr) {
+  try {
+    return new Cron(String(expr || '').trim(), CRON_OPTS);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * First cron occurrence strictly after `start` (local time), or null when
+ * the expression is invalid or never matches (e.g. Feb 30). Accepts a raw
+ * expression or an already-parsed job from parseCron, so a caller that has
+ * validated the expression can reuse it without re-parsing.
+ * @param {string|Cron} cron - cron expression or a parsed (paused) job
+ * @param {number} start
+ * @returns {number|null}
+ */
+function nextCronTime(cron, start) {
+  const job = typeof cron === 'string' ? parseCron(cron) : cron;
+  return job?.nextRun(new Date(start))?.getTime() ?? null;
+}
+
+/**
+ * Parse a monitor's schedule spec.
+ * @param {number|{interval: number}|{cron: string}} spec - wins when both keys exist
+ * @returns {{type: 'interval', value: number}|{type: 'cron', value: string}|null}
+ */
+function parseInterval(spec) {
+  if (typeof spec?.cron === 'string') {
+    return {type: 'cron', value: spec.cron};
+  }
+  const seconds = Number(spec?.interval ?? spec);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return {type: 'interval', value: seconds};
+  }
+  return null;
+}
+
+/**
+ * Next check time (ms) for a monitor. Interval specs (`number` or
+ * `{interval}`): `lastScanned + interval`. Cron specs (`{cron}`): the next
+ * cron occurrence after `lastScanned`, giving catch-up-once semantics for
+ * missed slots. Both add a deterministic per-cycle jitter derived from
+ * `intervalRandomDelay` — a hash of id + lastScanned, so the offset is stable
+ * across reconciles but changes each cycle, spreading checks without
+ * blocking the queue on a sleep.
  * @param {object} monitor
  * @returns {number|null} timestamp, 0 when due immediately (never scanned),
- *   or null when unschedulable (disabled or invalid interval)
+ *   or null when unschedulable (disabled or invalid schedule spec)
  */
 function getNextScanTime(monitor) {
-  // treat a monitor with an invalid interval as not enabled
-  if (!monitor.enabled || !(monitor.interval > 0)) { return null; }
-  if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
-  const base = monitor.lastScanned + monitor.interval * 1000;
+  if (!monitor.enabled) { return null; }
+  const spec = parseInterval(monitor.interval);
+  let base;
+  switch (spec?.type) {
+    case 'cron': {
+      const job = parseCron(spec.value);
+      if (!job) { return null; }
+      if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
+      base = nextCronTime(job, monitor.lastScanned);
+      if (base == null) { return null; } // no occurrence within the search cap
+      break;
+    }
+    case 'interval':
+      if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
+      base = monitor.lastScanned + spec.value * 1000;
+      break;
+    default:
+      return null; // missing or invalid schedule spec
+  }
   const delay = Math.max(0, Number(monitor.intervalRandomDelay) || 0);
   if (!delay) { return base; }
   const jitter = parseInt(cyrb53(monitor.id + ':' + monitor.lastScanned).slice(0, 8), 16) % delay;
@@ -548,7 +621,9 @@ function newLog(preset) {
 function sanitizeMonitor(raw) {
   if (!raw || typeof raw !== 'object') { return null; }
   const m = newMonitor(raw);
-  if (!m.name || !m.url || !m.selector || !(m.interval > 0)) { return null; }
+  const schedule = parseInterval(m.interval);
+  const validSchedule = schedule && (schedule.type !== 'cron' || !!parseCron(schedule.value));
+  if (!m.name || !m.url || !m.selector || !validSchedule) { return null; }
   if (!/^https?:\/\//i.test(m.url)) { return null; }
   return m;
 }
@@ -655,6 +730,9 @@ export {
   putMonitor,
   saveMonitors,
   deleteMonitor,
+  parseCron,
+  nextCronTime,
+  parseInterval,
   getNextScanTime,
   GRO_PREFIX,
   GIDX_KEY,

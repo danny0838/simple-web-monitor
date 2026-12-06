@@ -7,6 +7,7 @@ import {
   childGroups,
   compareMonitors,
   computeGroupMove,
+  cronRunPreview,
   descendantGroupIds,
   dedupeById,
   dropDanglingGroupRefs,
@@ -14,6 +15,7 @@ import {
   flattenGroups,
   fmtInterval,
   fmtIntervalInput,
+  fmtLocalTs,
   groupComparator,
   groupPath,
   layoutEntries,
@@ -166,6 +168,11 @@ describe('options.mjs', function () {
       expect(fmtInterval(90000)).to.equal('1d');
       expect(fmtInterval(259200)).to.equal('3d');
     });
+
+    it('should format schedule specs', function () {
+      expect(fmtInterval({interval: 90})).to.equal('1.5m');
+      expect(fmtInterval({cron: '0 8 * * 1'})).to.equal('cron: 0 8 * * 1');
+    });
   });
 
   describe('parseIntervalInput()', function () {
@@ -188,6 +195,22 @@ describe('options.mjs', function () {
         expect(parseIntervalInput(s)).to.equal(null);
       }
     });
+
+    it('should parse cron: prefixed input into a cron spec', function () {
+      expect(parseIntervalInput('cron:0 8 * * 1')).to.eql({cron: '0 8 * * 1'});
+      expect(parseIntervalInput('cron: 0 8 * * * *')).to.eql({cron: '0 8 * * * *'});
+      expect(parseIntervalInput(' CRON: */5 * * * * ')).to.eql({cron: '*/5 * * * *'});
+    });
+
+    it('should return null for cron: input with an invalid expression', function () {
+      for (const s of ['cron:', 'cron:   ', 'cron:abc', 'cron:* * * * 8']) {
+        expect(parseIntervalInput(s)).to.equal(null);
+      }
+    });
+
+    it('should not treat a bare cron expression as valid', function () {
+      expect(parseIntervalInput('* * * * *')).to.equal(null);
+    });
   });
 
   describe('fmtIntervalInput()', function () {
@@ -198,6 +221,47 @@ describe('options.mjs', function () {
       expect(fmtIntervalInput(120)).to.equal('2m');
       expect(fmtIntervalInput(59)).to.equal('59s');
       expect(fmtIntervalInput(0)).to.equal('0s');
+    });
+
+    it('should format schedule specs', function () {
+      expect(fmtIntervalInput({interval: 90000})).to.equal('1d 1h');
+      expect(fmtIntervalInput({cron: '0 8 * * 1'})).to.equal('cron: 0 8 * * 1');
+    });
+  });
+
+  describe('fmtLocalTs()', function () {
+    it('should format a Date as local YYYY-MM-DD HH:MM:SS', function () {
+      const d = new Date(2026, 0, 5, 9, 8, 7); // local time
+      expect(fmtLocalTs(d)).to.equal('2026-01-05 09:08:07');
+    });
+
+    it('should accept a numeric timestamp', function () {
+      expect(fmtLocalTs(new Date(2026, 11, 7, 8, 0, 0).getTime()))
+        .to.equal('2026-12-07 08:00:00');
+    });
+  });
+
+  describe('cronRunPreview()', function () {
+    it('should list upcoming runs as local timestamps', function () {
+      const runs = cronRunPreview('0 8 * * 1');
+      expect(runs).to.have.lengthOf(5);
+      for (const r of runs) {
+        expect(r).to.match(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+        expect(new Date(r.replace(' ', 'T')).getTime()).to.be.at.least(Date.now() - 1000);
+      }
+      // strictly increasing (fixed-width format sorts lexicographically)
+      for (let i = 1; i < runs.length; i++) {
+        expect(runs[i].localeCompare(runs[i - 1])).to.be.above(0);
+      }
+    });
+
+    it('should honour the count argument', function () {
+      expect(cronRunPreview('* * * * *', 3)).to.have.lengthOf(3);
+    });
+
+    it('should return empty for invalid or never-firing expressions', function () {
+      expect(cronRunPreview('abc')).to.eql([]);
+      expect(cronRunPreview('0 0 30 2 *')).to.eql([]); // Feb 30
     });
   });
 

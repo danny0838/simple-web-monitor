@@ -16,7 +16,7 @@ A cross-browser extension (Chromium + Firefox, Manifest V3) that monitors web pa
 
 - Element picker with CSS selector and XPath support
 - JavaScript-rendered (dynamic) pages — load pages in a pinned tab or a dedicated window
-- Per-monitor intervals with optional random delay
+- Per-monitor intervals or cron schedules (`cron: 0 8 * * 1`) with optional random delay
 - Dynamic read timeout and retry for slow pages
 - Hierarchical monitor groups with per-group rate limiting
 - Templating — quickly apply settings from another monitor
