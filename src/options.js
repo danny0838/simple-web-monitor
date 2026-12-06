@@ -1,4 +1,22 @@
 import * as WM from './api.mjs';
+import {
+  UNGROUPED_FILTER,
+  applyGroupLayout,
+  cascadeDeleteGroup,
+  compareMonitors,
+  computeGroupMove,
+  descendantGroupIds,
+  dedupeById,
+  dropDanglingGroupRefs,
+  filterMonitors,
+  flattenGroups,
+  fmtInterval,
+  groupPath,
+  layoutEntries,
+  getLogKey,
+  mergeObjects,
+  sortedGroups,
+} from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
 const {$, el, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
@@ -19,7 +37,6 @@ let pendingImportLogs = null;
 let sortValue = 'default';
 let groupFilterId = '';
 let includeSubgroups = false;
-const UNGROUPED_FILTER = '__none__';
 let dragGroupId = null;
 
 async function init() {
@@ -190,19 +207,6 @@ function populateSortSelect() {
   }
 }
 
-function compareMonitors(a, b) {
-  const [key, dir] = sortValue.split(':');
-  let c;
-  switch (key) {
-    case 'name': c = (a.name || '').localeCompare(b.name || ''); break;
-    case 'url': c = (a.url || '').localeCompare(b.url || ''); break;
-    case 'lastUpdated': c = (a.lastUpdated || 0) - (b.lastUpdated || 0); break;
-    case 'lastScanned': c = (a.lastScanned || 0) - (b.lastScanned || 0); break;
-    default: return 0;
-  }
-  return dir === 'desc' ? -c : c;
-}
-
 function populateGroupFilter() {
   const sel = $('groupFilter');
   const prev = groupFilterId;
@@ -214,8 +218,8 @@ function populateGroupFilter() {
     sel.appendChild(opt);
   };
   addOpt('', t('filterAllGroups'));
-  for (const {group: g} of flattenGroups()) {
-    addOpt(g.id, groupPath(g));
+  for (const {group: g} of flattenGroups(groups)) {
+    addOpt(g.id, groupPath(groups, g));
   }
   addOpt(UNGROUPED_FILTER, t('noGroup'));
   sel.value = sel.querySelector(`option[value="${CSS.escape(prev)}"]`) ? prev : '';
@@ -232,29 +236,10 @@ function renderMonitors() {
   syncSubgroupToggle();
   const list = $('monitorList');
   list.textContent = '';
-  let filtered;
-  if (groupFilterId === UNGROUPED_FILTER) {
-    filtered = monitors.filter((m) => !m.groupId);
-  } else if (groupFilterId && includeSubgroups) {
-    const ids = descendantGroupIds(groupFilterId);
-    filtered = monitors.filter((m) => ids.has(m.groupId));
-  } else if (groupFilterId) {
-    filtered = monitors.filter((m) => m.groupId === groupFilterId);
-  } else {
-    filtered = monitors;
-  }
-  const sorted = sortValue === 'default' ? filtered : filtered.slice().sort(compareMonitors);
+  const filtered = filterMonitors(monitors, groups, groupFilterId, includeSubgroups);
+  const sorted = sortValue === 'default' ? filtered : filtered.slice().sort((a, b) => compareMonitors(sortValue, a, b));
   for (const m of sorted) { list.appendChild(renderMonitor(m)); }
   $('emptyHint').hidden = filtered.length > 0;
-}
-
-function fmtInterval(sec) {
-  for (const [size, suffix] of [[86400, 'd'], [3600, 'h'], [60, 'm']]) {
-    if (sec >= size) {
-      return `${Math.round(sec / size * 10) / 10}${suffix}`;
-    }
-  }
-  return `${sec}s`;
 }
 
 function renderMonitor(m) {
@@ -341,63 +326,6 @@ function renderMonitor(m) {
 // Groups
 // ---------------------------------------------------------------------------
 
-function descendantGroupIds(rootId) {
-  const ids = new Set(rootId ? [rootId] : []);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const g of groups) {
-      if (ids.has(g.parentId) && !ids.has(g.id)) {
-        ids.add(g.id);
-        changed = true;
-      }
-    }
-  }
-  return ids;
-}
-
-function groupPath(g) {
-  const names = [];
-  const seen = new Set();
-  let cur = g;
-  while (cur && !seen.has(cur.id)) {
-    seen.add(cur.id);
-    names.unshift(cur.name || '(unnamed)');
-    cur = groups.find((x) => x.id === cur.parentId);
-  }
-  return names.join(' / ');
-}
-
-function sortedGroups() {
-  return groups.slice().sort(groupComparator);
-}
-
-function groupComparator(a, b) {
-  const ao = a.order == null ? Number.MAX_SAFE_INTEGER : a.order;
-  const bo = b.order == null ? Number.MAX_SAFE_INTEGER : b.order;
-  if (ao !== bo) { return ao - bo; }
-  return (a.name || '').localeCompare(b.name || '');
-}
-
-function childGroups(parentId) {
-  return groups.filter((g) => (g.parentId || '') === (parentId || ''));
-}
-
-function flattenGroups() {
-  const out = [];
-  const seen = new Set();
-  const walk = (pid, depth) => {
-    for (const g of childGroups(pid).sort(groupComparator)) {
-      if (seen.has(g.id)) { continue; }
-      seen.add(g.id);
-      out.push({group: g, depth});
-      walk(g.id, depth + 1);
-    }
-  };
-  walk('', 0);
-  return out;
-}
-
 function showGroupMonitors(groupId) {
   groupFilterId = groupId;
   populateGroupFilter();
@@ -409,7 +337,7 @@ function renderGroups() {
   const list = $('groupList');
   list.textContent = '';
   $('groupsEmpty').hidden = groups.length > 0;
-  for (const {group: g, depth} of flattenGroups()) {
+  for (const {group: g, depth} of flattenGroups(groups)) {
     list.appendChild(renderGroup(g, depth));
   }
   list.appendChild(renderUngroupedEntry());
@@ -453,7 +381,7 @@ function renderGroup(g, depth) {
   head.append(left, groupActions(g));
   card.appendChild(head);
 
-  const ids = descendantGroupIds(g.id);
+  const ids = descendantGroupIds(groups, g.id);
   const count = monitors.filter((m) => ids.has(m.groupId)).length;
   const meta = el('div', 'm-meta muted');
   const rate = WM.groupRateConfig(g);
@@ -470,7 +398,7 @@ function groupActions(g) {
   const checkBtn = el('button', 'btn small', t('checkNow'));
   checkBtn.type = 'button';
   checkBtn.addEventListener('click', () => {
-    const ids = descendantGroupIds(g.id);
+    const ids = descendantGroupIds(groups, g.id);
     const list = monitors.filter((m) => ids.has(m.groupId)).map((m) => m.id);
     if (list.length) {
       WM.api.runtime.sendMessage({type: 'wm:checkNow', id: list}).catch(() => {});
@@ -494,14 +422,9 @@ function groupActions(g) {
 }
 
 async function deleteGroupCascade(g) {
-  const parentId = g.parentId || '';
-  const nextGroups = groups
-    .filter((x) => x.id !== g.id)
-    .map((x) => (x.parentId === g.id ? Object.assign({}, x, {parentId}) : x));
-  const nextMonitors = monitors.map((m) =>
-    (m.groupId === g.id ? Object.assign({}, m, {groupId: undefined}) : m));
-  await WM.saveGroups(nextGroups);
-  await WM.saveMonitors(nextMonitors);
+  const next = cascadeDeleteGroup(groups, monitors, g);
+  await WM.saveGroups(next.groups);
+  await WM.saveMonitors(next.monitors);
   await reload();
 }
 
@@ -594,42 +517,14 @@ function onGroupDragEnd() {
 
 async function persistGroupLayout(entries) {
   // entries: [{id, parentId, order}] — order is the index among siblings
-  const byId = new Map(entries.map((x) => [x.id, x]));
-  const next = groups.map((g) => {
-    const u = byId.get(g.id);
-    return u ? Object.assign({}, g, {parentId: u.parentId, order: u.order}) : g;
-  });
-  await WM.saveGroups(next);
+  await WM.saveGroups(applyGroupLayout(groups, entries));
   await reload();
 }
 
-function layoutEntries(parentId, orderedIds) {
-  return orderedIds.map((id, i) => ({id, parentId, order: i}));
-}
-
 async function moveGroup(dragId, targetId, zone) {
-  const drag = groups.find((g) => g.id === dragId);
-  const target = groups.find((g) => g.id === targetId);
-  if (!drag || !target) { return; }
-  const descendants = descendantGroupIds(dragId);
-
-  let newParent;
-  let siblings;
-  let idx;
-  if (zone === 'into') {
-    newParent = targetId;
-    if (descendants.has(newParent)) { return; }
-    siblings = childGroups(newParent).filter((g) => g.id !== dragId).sort(groupComparator);
-    idx = siblings.length;
-  } else {
-    newParent = target.parentId || '';
-    if (descendants.has(newParent)) { return; }
-    siblings = childGroups(newParent).filter((g) => g.id !== dragId).sort(groupComparator);
-    const ti = siblings.findIndex((g) => g.id === targetId);
-    idx = ti < 0 ? siblings.length : ti + (zone === 'after' ? 1 : 0);
-  }
-  siblings.splice(idx, 0, drag);
-  await persistGroupLayout(layoutEntries(newParent, siblings.map((g) => g.id)));
+  const move = computeGroupMove(groups, dragId, targetId, zone);
+  if (!move) { return; }
+  await persistGroupLayout(layoutEntries(move.parentId, move.orderedIds));
 }
 
 
@@ -648,10 +543,10 @@ function populateGroupParentSelect(currentParentId) {
   };
   addOpt('', t('gParentNone'));
   const gid = $('editingGroupId').value;
-  const excluded = gid ? descendantGroupIds(gid) : new Set();
-  for (const g of sortedGroups()) {
+  const excluded = gid ? descendantGroupIds(groups, gid) : new Set();
+  for (const g of sortedGroups(groups)) {
     if (excluded.has(g.id)) { continue; }
-    addOpt(g.id, groupPath(g));
+    addOpt(g.id, groupPath(groups, g));
   }
   sel.value = currentParentId;
 }
@@ -689,7 +584,7 @@ function validateGroupForm(dlg) {
 
   const gid = q('#editingGroupId').value;
   const parentId = q('#gParent').value;
-  const cycleError = gid && parentId && descendantGroupIds(gid).has(parentId)
+  const cycleError = gid && parentId && descendantGroupIds(groups, gid).has(parentId)
     ? t('groupCycleError')
     : '';
   q('#gParent').setCustomValidity(cycleError);
@@ -955,8 +850,8 @@ function populateMonitorGroupSelect(currentId) {
     opt.textContent = text;
     sel.appendChild(opt);
   };
-  for (const {group: g} of flattenGroups()) {
-    addOpt(g.id, groupPath(g));
+  for (const {group: g} of flattenGroups(groups)) {
+    addOpt(g.id, groupPath(groups, g));
   }
   addOpt('', t('noGroup'));
   sel.value = currentId || '';
@@ -1340,30 +1235,14 @@ function onImportLogsFile(e) {
   reader.readAsText(file);
 }
 
-function logKey(e) {
-  return e.time + '|' + e.monitorId + '|' + e.content;
-}
-
 async function doImportLogs() {
   if (!pendingImportLogs) { return; }
   if (!window.confirm(t('confirmImportLogs'))) { return; }
   const mode = document.querySelector('input[name="importLogsMode"]:checked').value;
   const incoming = pendingImportLogs.map(sanitizeLog).filter(Boolean);
 
-  let list;
-  if (mode === 'replace') {
-    list = incoming;
-  } else {
-    const seen = new Set(logs.map(logKey));
-    list = logs.slice();
-    for (const e of incoming) {
-      const k = logKey(e);
-      if (seen.has(k)) { continue; }
-      seen.add(k);
-      list.push(e);
-    }
-  }
-  list.sort((a, b) => b.time - a.time);
+  const list = mergeObjects(logs, incoming, getLogKey, mode)
+    .sort((a, b) => b.time - a.time);
 
   await WM.setLogs(list);
   pendingImportLogs = null;
@@ -1415,47 +1294,20 @@ async function doImport() {
   if (!pendingImport) { return; }
   if (!window.confirm(t('confirmImport'))) { return; }
   const mode = document.querySelector('input[name="importMode"]:checked').value;
-  const incoming = (pendingImport.monitors || [])
-    .map(sanitizeMonitor)
-    .filter(Boolean);
-  const incomingGroups = (pendingImport.groups || [])
-    .map(sanitizeGroup)
-    .filter(Boolean);
+  const incoming = dedupeById(
+    (pendingImport.monitors || []).map(sanitizeMonitor).filter(Boolean),
+  );
+  const incomingGroups = dedupeById(
+    (pendingImport.groups || []).map(sanitizeGroup).filter(Boolean),
+  );
 
-  // dedupe by id, last wins
-  const byId = new Map();
-  for (const m of incoming) { byId.set(m.id, m); }
-  const groupsById = new Map();
-  for (const g of incomingGroups) { groupsById.set(g.id, g); }
-
-  let list;
-  let groupList;
-  if (mode === 'replace') {
-    list = [...byId.values()];
-    groupList = [...groupsById.values()];
-  } else {
-    const existingIds = new Set(monitors.map((m) => m.id));
-    list = monitors.slice();
-    for (const m of byId.values()) {
-      if (!existingIds.has(m.id)) { list.push(m); }
-    }
-    const existingGroupIds = new Set(groups.map((g) => g.id));
-    groupList = groups.slice();
-    for (const g of groupsById.values()) {
-      if (!existingGroupIds.has(g.id)) { groupList.push(g); }
-    }
-  }
-
-  // drop references to groups that do not exist in the final set
-  const validGroupIds = new Set(groupList.map((g) => g.id));
-  groupList = groupList.map((g) =>
-    (g.parentId && !validGroupIds.has(g.parentId)
-      ? Object.assign({}, g, {parentId: ''})
-      : g));
-  list = list.map((m) =>
-    (m.groupId && !validGroupIds.has(m.groupId)
-      ? Object.assign({}, m, {groupId: undefined})
-      : m));
+  const keyFunc = (x) => x.id;
+  const merged = dropDanglingGroupRefs(
+    mergeObjects(groups, incomingGroups, keyFunc, mode),
+    mergeObjects(monitors, incoming, keyFunc, mode),
+  );
+  const groupList = merged.groups;
+  const list = merged.monitors;
 
   await WM.saveGroups(groupList);
   await WM.saveMonitors(list);
@@ -1463,17 +1315,8 @@ async function doImport() {
     const incomingTrash = pendingImport.trash.filter(
       (e) => e && typeof e === 'object' && typeof e.id === 'string' && e.id,
     );
-    let trashList;
-    if (mode === 'replace') {
-      trashList = incomingTrash;
-    } else {
-      const existingIds = new Set(trash.map((e) => e.id));
-      trashList = trash.slice();
-      for (const e of incomingTrash) {
-        if (!existingIds.has(e.id)) { trashList.push(e); }
-      }
-    }
-    trashList.sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+    const trashList = mergeObjects(trash, incomingTrash, keyFunc, mode)
+      .sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
     await WM.setTrash(trashList);
   }
   if (pendingImport.settings && typeof pendingImport.settings === 'object') {

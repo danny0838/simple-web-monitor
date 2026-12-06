@@ -35,7 +35,7 @@
 - Groups are options-page-only state: the groups tab renders the hierarchy as a tree with HTML5 drag-and-drop (reorder siblings via `order`, reparent via `parentId`), and "check now" on a group sends `wm:checkNow` for all monitors in its subtree.
 
 ## Conventions
-- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`, `offscreen.js`); imported modules use `.mjs` (`api.mjs`, `content/<name>/*.mjs`). Each `src/content/<name>/` folder with an `index.js` is a bundle unit — rollup emits the gitignored `src/content/<name>.js`, which is what gets injected and shipped.
+- ES modules in `src/`: entry points stay `.js` (`background.js`, `options.js`, `popup.js`, `offscreen.js`); imported modules use `.mjs` (`api.mjs`, `options.mjs`, `content/<name>/*.mjs`). Each `src/content/<name>/` folder with an `index.js` is a bundle unit — rollup emits the gitignored `src/content/<name>.js`, which is what gets injected and shipped.
 - Injected functions passed to `scripting.executeScript({func})` must be fully self-contained.
 - ESLint (`eslint.config.mjs`, `@stylistic` rules): `src/lib/**` and `src/tests/lib/**` are ignored; `src/**` gets browser globals (incl. `browser`), `tools/**` gets node globals. Rare cross-file globals can be declared via `/* globals ... */` file-header comments.
 - CI: `.github/workflows/test.yml` runs lint + the selenium suite on a version matrix; `.github/workflows/publish.yml` (manual `workflow_dispatch`) lints, packs, tags on `production`, and uploads to the Chrome Web Store / Edge Add-ons / Firefox Add-ons when the corresponding `vars.*`/`secrets.*` are configured.

@@ -1,0 +1,312 @@
+// ---- group hierarchy ------------------------------------------------------
+
+/**
+ * Group sort order: explicit `order` first, then name.
+ * @param {object} a
+ * @param {object} b
+ * @returns {number}
+ */
+function groupComparator(a, b) {
+  const ao = a.order == null ? Number.MAX_SAFE_INTEGER : a.order;
+  const bo = b.order == null ? Number.MAX_SAFE_INTEGER : b.order;
+  if (ao !== bo) { return ao - bo; }
+  return (a.name || '').localeCompare(b.name || '');
+}
+
+/**
+ * Direct children of a group ('' parentId = roots).
+ * @param {object[]} groups
+ * @param {string} parentId
+ * @returns {object[]}
+ */
+function childGroups(groups, parentId) {
+  return groups.filter((g) => (g.parentId || '') === (parentId || ''));
+}
+
+/**
+ * @param {object[]} groups
+ * @returns {object[]} groups sorted by groupComparator
+ */
+function sortedGroups(groups) {
+  return groups.slice().sort(groupComparator);
+}
+
+/**
+ * Ids of `rootId` plus all descendant groups (cycle-safe via fixpoint).
+ * @param {object[]} groups
+ * @param {string} rootId
+ * @returns {Set<string>}
+ */
+function descendantGroupIds(groups, rootId) {
+  const ids = new Set(rootId ? [rootId] : []);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const g of groups) {
+      if (ids.has(g.parentId) && !ids.has(g.id)) {
+        ids.add(g.id);
+        changed = true;
+      }
+    }
+  }
+  return ids;
+}
+
+/**
+ * 'Ancestor / … / name' display path for a group.
+ * @param {object[]} groups
+ * @param {object} g
+ * @returns {string}
+ */
+function groupPath(groups, g) {
+  const names = [];
+  const seen = new Set();
+  let cur = g;
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    names.unshift(cur.name || '(unnamed)');
+    cur = groups.find((x) => x.id === cur.parentId);
+  }
+  return names.join(' / ');
+}
+
+/**
+ * Depth-first flatten of the group tree: [{group, depth}] in display order.
+ * @param {object[]} groups
+ * @returns {{group: object, depth: number}[]}
+ */
+function flattenGroups(groups) {
+  const out = [];
+  const seen = new Set();
+  const walk = (pid, depth) => {
+    for (const g of childGroups(groups, pid).sort(groupComparator)) {
+      if (seen.has(g.id)) { continue; }
+      seen.add(g.id);
+      out.push({group: g, depth});
+      walk(g.id, depth + 1);
+    }
+  };
+  walk('', 0);
+  return out;
+}
+
+// ---- monitor list ---------------------------------------------------------
+
+// Sentinel value of the group filter select for "monitors without a group".
+const UNGROUPED_FILTER = '__none__';
+
+/**
+ * Comparator for the monitor sort select ('key:dir' values).
+ * @param {string} sortValue
+ * @param {object} a
+ * @param {object} b
+ * @returns {number}
+ */
+function compareMonitors(sortValue, a, b) {
+  const [key, dir] = sortValue.split(':');
+  let c;
+  switch (key) {
+    case 'name': c = (a.name || '').localeCompare(b.name || ''); break;
+    case 'url': c = (a.url || '').localeCompare(b.url || ''); break;
+    case 'lastUpdated': c = (a.lastUpdated || 0) - (b.lastUpdated || 0); break;
+    case 'lastScanned': c = (a.lastScanned || 0) - (b.lastScanned || 0); break;
+    default: return 0;
+  }
+  return dir === 'desc' ? -c : c;
+}
+
+/**
+ * Apply the group filter selection to a monitor list.
+ * @param {object[]} monitors
+ * @param {object[]} groups
+ * @param {string} groupFilterId - group id, '' for all, UNGROUPED_FILTER for ungrouped
+ * @param {boolean} includeSubgroups
+ * @returns {object[]}
+ */
+function filterMonitors(monitors, groups, groupFilterId, includeSubgroups) {
+  if (groupFilterId === UNGROUPED_FILTER) {
+    return monitors.filter((m) => !m.groupId);
+  }
+  if (groupFilterId && includeSubgroups) {
+    const ids = descendantGroupIds(groups, groupFilterId);
+    return monitors.filter((m) => ids.has(m.groupId));
+  }
+  if (groupFilterId) {
+    return monitors.filter((m) => m.groupId === groupFilterId);
+  }
+  return monitors;
+}
+
+/**
+ * Human-readable interval: 90 -> '1.5m', 7200 -> '2h', fallback 'Ns'.
+ * @param {number} sec
+ * @returns {string}
+ */
+function fmtInterval(sec) {
+  for (const [size, suffix] of [[86400, 'd'], [3600, 'h'], [60, 'm']]) {
+    if (sec >= size) {
+      return `${Math.round(sec / size * 10) / 10}${suffix}`;
+    }
+  }
+  return `${sec}s`;
+}
+
+// ---- group layout / mutation ----------------------------------------------
+
+/**
+ * @param {string} parentId
+ * @param {string[]} orderedIds - sibling ids in display order
+ * @returns {{id: string, parentId: string, order: number}[]}
+ */
+function layoutEntries(parentId, orderedIds) {
+  return orderedIds.map((id, i) => ({id, parentId, order: i}));
+}
+
+/**
+ * Apply layout entries ({id, parentId, order}) onto a group list.
+ * @param {object[]} groups
+ * @param {{id: string, parentId: string, order: number}[]} entries
+ * @returns {object[]}
+ */
+function applyGroupLayout(groups, entries) {
+  const byId = new Map(entries.map((x) => [x.id, x]));
+  return groups.map((g) => {
+    const u = byId.get(g.id);
+    return u ? Object.assign({}, g, {parentId: u.parentId, order: u.order}) : g;
+  });
+}
+
+/**
+ * Resolve a drag & drop move into a new parent + ordered sibling ids.
+ * @param {object[]} groups
+ * @param {string} dragId
+ * @param {string} targetId
+ * @param {string} zone - 'before' | 'after' | 'into'
+ * @returns {{parentId: string, orderedIds: string[]}|null} null when the move is invalid
+ */
+function computeGroupMove(groups, dragId, targetId, zone) {
+  const drag = groups.find((g) => g.id === dragId);
+  const target = groups.find((g) => g.id === targetId);
+  if (!drag || !target) { return null; }
+  const descendants = descendantGroupIds(groups, dragId);
+
+  let newParent;
+  let siblings;
+  let idx;
+  if (zone === 'into') {
+    newParent = targetId;
+    if (descendants.has(newParent)) { return null; }
+    siblings = childGroups(groups, newParent).filter((g) => g.id !== dragId).sort(groupComparator);
+    idx = siblings.length;
+  } else {
+    newParent = target.parentId || '';
+    if (descendants.has(newParent)) { return null; }
+    siblings = childGroups(groups, newParent).filter((g) => g.id !== dragId).sort(groupComparator);
+    const ti = siblings.findIndex((g) => g.id === targetId);
+    idx = ti < 0 ? siblings.length : ti + (zone === 'after' ? 1 : 0);
+  }
+  siblings.splice(idx, 0, drag);
+  return {parentId: newParent, orderedIds: siblings.map((g) => g.id)};
+}
+
+/**
+ * Records produced by deleting a group: children reparent to the deleted
+ * group's parent, member monitors become ungrouped.
+ * @param {object[]} groups
+ * @param {object[]} monitors
+ * @param {object} group - the group being deleted
+ * @returns {{groups: object[], monitors: object[]}}
+ */
+function cascadeDeleteGroup(groups, monitors, group) {
+  const parentId = group.parentId || '';
+  const nextGroups = groups
+    .filter((x) => x.id !== group.id)
+    .map((x) => (x.parentId === group.id ? Object.assign({}, x, {parentId}) : x));
+  const nextMonitors = monitors.map((m) =>
+    (m.groupId === group.id ? Object.assign({}, m, {groupId: undefined}) : m));
+  return {groups: nextGroups, monitors: nextMonitors};
+}
+
+// ---- import merge ---------------------------------------------------------
+
+/**
+ * Dedupe key for log entries.
+ * @param {object} e
+ * @returns {string}
+ */
+function getLogKey(e) {
+  return e.time + '|' + e.monitorId + '|' + e.content;
+}
+
+/**
+ * Dedupe a list by `id`, last occurrence wins.
+ * @param {object[]} list
+ * @returns {object[]}
+ */
+function dedupeById(list) {
+  return [...new Map(list.map((x) => [x.id, x])).values()];
+}
+
+/**
+ * Merge imported records: 'replace' takes incoming as-is; 'merge' appends
+ * incoming entries whose key is not already present — existing wins on
+ * conflicts, and duplicates within incoming collapse to the first.
+ * @param {object[]} existing
+ * @param {object[]} incoming
+ * @param {(x: object) => string} keyFunc
+ * @param {string} [mode] - 'replace' | 'merge' (default; anything but 'replace' merges)
+ * @returns {object[]} unsorted; caller sorts when order matters
+ */
+function mergeObjects(existing, incoming, keyFunc, mode) {
+  if (mode === 'replace') { return incoming.slice(); }
+  const seen = new Set(existing.map(keyFunc));
+  const list = existing.slice();
+  for (const e of incoming) {
+    const k = keyFunc(e);
+    if (seen.has(k)) { continue; }
+    seen.add(k);
+    list.push(e);
+  }
+  return list;
+}
+
+/**
+ * Clear parentId/groupId references that point outside the final group set.
+ * @param {object[]} groups
+ * @param {object[]} monitors
+ * @returns {{groups: object[], monitors: object[]}}
+ */
+function dropDanglingGroupRefs(groups, monitors) {
+  const validGroupIds = new Set(groups.map((g) => g.id));
+  return {
+    groups: groups.map((g) =>
+      (g.parentId && !validGroupIds.has(g.parentId)
+        ? Object.assign({}, g, {parentId: ''})
+        : g)),
+    monitors: monitors.map((m) =>
+      (m.groupId && !validGroupIds.has(m.groupId)
+        ? Object.assign({}, m, {groupId: undefined})
+        : m)),
+  };
+}
+
+export {
+  UNGROUPED_FILTER,
+  applyGroupLayout,
+  cascadeDeleteGroup,
+  childGroups,
+  compareMonitors,
+  computeGroupMove,
+  descendantGroupIds,
+  dedupeById,
+  dropDanglingGroupRefs,
+  filterMonitors,
+  flattenGroups,
+  fmtInterval,
+  getLogKey,
+  groupComparator,
+  groupPath,
+  layoutEntries,
+  mergeObjects,
+  sortedGroups,
+};

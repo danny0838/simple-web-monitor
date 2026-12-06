@@ -1,0 +1,292 @@
+import {expect} from './lib/chai.js';
+
+import {
+  UNGROUPED_FILTER,
+  applyGroupLayout,
+  cascadeDeleteGroup,
+  childGroups,
+  compareMonitors,
+  computeGroupMove,
+  descendantGroupIds,
+  dedupeById,
+  dropDanglingGroupRefs,
+  filterMonitors,
+  flattenGroups,
+  fmtInterval,
+  groupComparator,
+  groupPath,
+  layoutEntries,
+  getLogKey,
+  mergeObjects,
+  sortedGroups,
+} from '../options.mjs';
+
+describe('options.mjs', function () {
+  const g = (id, parentId = '', order, name = id) => ({id, name, parentId, order});
+
+  describe('groupComparator()', function () {
+    it('should sort by order first, then name', function () {
+      const a = {id: 'a', name: 'b', order: 2};
+      const b = {id: 'b', name: 'a', order: 1};
+      const c = {id: 'c', name: 'a'}; // no order -> last
+      expect(groupComparator(a, b)).to.be.above(0);
+      expect(groupComparator(b, a)).to.be.below(0);
+      expect(groupComparator(c, a)).to.be.above(0);
+      expect(groupComparator({name: 'b'}, {name: 'a'})).to.be.above(0);
+      expect(groupComparator({name: 'a'}, {name: 'b'})).to.be.below(0);
+    });
+  });
+
+  describe('childGroups()', function () {
+    it('should return direct children only', function () {
+      const groups = [g('r'), g('c1', 'r'), g('c2', 'r'), g('gc', 'c1')];
+      expect(childGroups(groups, 'r').map((x) => x.id)).to.eql(['c1', 'c2']);
+      expect(childGroups(groups, 'c1').map((x) => x.id)).to.eql(['gc']);
+      expect(childGroups(groups, '').map((x) => x.id)).to.eql(['r']);
+      expect(childGroups(groups, undefined).map((x) => x.id)).to.eql(['r']);
+    });
+  });
+
+  describe('sortedGroups()', function () {
+    it('should return a sorted copy without mutating input', function () {
+      const groups = [g('b', '', 2), g('a', '', 1)];
+      expect(sortedGroups(groups).map((x) => x.id)).to.eql(['a', 'b']);
+      expect(groups.map((x) => x.id)).to.eql(['b', 'a']);
+    });
+  });
+
+  describe('descendantGroupIds()', function () {
+    it('should include root and all descendants', function () {
+      const groups = [g('r'), g('c', 'r'), g('gc', 'c'), g('x')];
+      expect([...descendantGroupIds(groups, 'r')].sort()).to.eql(['c', 'gc', 'r']);
+      expect([...descendantGroupIds(groups, 'x')]).to.eql(['x']);
+    });
+
+    it('should return an empty set for empty rootId', function () {
+      expect(descendantGroupIds([g('r')], '')).to.eql(new Set());
+    });
+
+    it('should terminate on parent cycles', function () {
+      const groups = [g('a', 'b'), g('b', 'a'), g('r')];
+      expect(descendantGroupIds(groups, 'a')).to.eql(new Set(['a', 'b']));
+    });
+  });
+
+  describe('groupPath()', function () {
+    it('should join ancestor names with slashes', function () {
+      const groups = [g('r', '', 0, 'Root'), g('c', 'r', 0, 'Child')];
+      expect(groupPath(groups, groups[1])).to.equal('Root / Child');
+    });
+
+    it('should fall back to (unnamed) and stop on missing parents', function () {
+      const orphan = {id: 'o', name: '', parentId: 'missing'};
+      expect(groupPath([], orphan)).to.equal('(unnamed)');
+      const groups = [g('p', '', 0, 'P'), {id: 'q', parentId: 'p'}];
+      expect(groupPath(groups, groups[1])).to.equal('P / (unnamed)');
+    });
+  });
+
+  describe('flattenGroups()', function () {
+    it('should depth-first flatten the tree with depths', function () {
+      const groups = [
+        g('r2', '', 2, 'R2'),
+        g('c1', 'r1', 0, 'C1'),
+        g('r1', '', 1, 'R1'),
+        g('gc', 'c1', 0, 'GC'),
+      ];
+      const flat = flattenGroups(groups);
+      expect(flat.map((x) => x.group.id)).to.eql(['r1', 'c1', 'gc', 'r2']);
+      expect(flat.map((x) => x.depth)).to.eql([0, 1, 2, 0]);
+    });
+
+    it('should exclude unreachable groups (cycles, missing parents)', function () {
+      const groups = [g('r'), g('a', 'b'), g('b', 'a'), g('orphan', 'missing')];
+      expect(flattenGroups(groups).map((x) => x.group.id)).to.eql(['r']);
+    });
+  });
+
+  describe('compareMonitors()', function () {
+    const a = {name: 'alpha', url: 'https://a', lastUpdated: 10, lastScanned: 100};
+    const b = {name: 'beta', url: 'https://b', lastUpdated: 20, lastScanned: 50};
+
+    it('should compare name/url ascending and descending', function () {
+      expect(compareMonitors('name:asc', a, b)).to.be.below(0);
+      expect(compareMonitors('name:desc', a, b)).to.be.above(0);
+      expect(compareMonitors('url:asc', a, b)).to.be.below(0);
+      expect(compareMonitors('url:desc', a, b)).to.be.above(0);
+    });
+
+    it('should compare timestamps with desc default direction', function () {
+      expect(compareMonitors('lastUpdated:asc', a, b)).to.be.below(0);
+      expect(compareMonitors('lastUpdated:desc', a, b)).to.be.above(0);
+      expect(compareMonitors('lastScanned:desc', a, b)).to.be.below(0); // a(100) before b(50)
+    });
+
+    it('should return 0 for unknown keys and handle missing fields', function () {
+      expect(compareMonitors('bogus', a, b)).to.equal(0);
+      expect(compareMonitors('name:asc', {}, {name: 'x'})).to.be.below(0);
+    });
+  });
+
+  describe('filterMonitors()', function () {
+    const groups = [g('r'), g('c', 'r')];
+    const monitors = [
+      {id: 'm1'},
+      {id: 'm2', groupId: 'r'},
+      {id: 'm3', groupId: 'c'},
+      {id: 'm4', groupId: 'x'},
+    ];
+
+    it('should filter by group selection', function () {
+      expect(filterMonitors(monitors, groups, '', false).map((m) => m.id))
+        .to.eql(['m1', 'm2', 'm3', 'm4']);
+      expect(filterMonitors(monitors, groups, 'r', false).map((m) => m.id))
+        .to.eql(['m2']);
+      expect(filterMonitors(monitors, groups, UNGROUPED_FILTER, false).map((m) => m.id))
+        .to.eql(['m1']);
+    });
+
+    it('should include subgroups only when asked', function () {
+      expect(filterMonitors(monitors, groups, 'r', true).map((m) => m.id))
+        .to.eql(['m2', 'm3']);
+      expect(filterMonitors(monitors, groups, 'r', false).map((m) => m.id))
+        .to.eql(['m2']);
+    });
+  });
+
+  describe('fmtInterval()', function () {
+    it('should format seconds into compact units', function () {
+      expect(fmtInterval(30)).to.equal('30s');
+      expect(fmtInterval(90)).to.equal('1.5m');
+      expect(fmtInterval(3600)).to.equal('1h');
+      expect(fmtInterval(7200)).to.equal('2h');
+      expect(fmtInterval(86400)).to.equal('1d');
+      expect(fmtInterval(90000)).to.equal('1d');
+      expect(fmtInterval(259200)).to.equal('3d');
+    });
+  });
+
+  describe('layoutEntries() / applyGroupLayout()', function () {
+    it('should assign sibling order indices', function () {
+      expect(layoutEntries('p', ['a', 'b'])).to.eql([
+        {id: 'a', parentId: 'p', order: 0},
+        {id: 'b', parentId: 'p', order: 1},
+      ]);
+    });
+
+    it('should apply parentId/order onto matching groups only', function () {
+      const groups = [{id: 'a', name: 'A', parentId: ''}, {id: 'b', name: 'B'}];
+      const next = applyGroupLayout(groups, [{id: 'a', parentId: 'p', order: 3}]);
+      expect(next[0]).to.eql({id: 'a', name: 'A', parentId: 'p', order: 3});
+      expect(next[1]).to.equal(groups[1]); // untouched -> same reference
+    });
+  });
+
+  describe('computeGroupMove()', function () {
+    const groups = [
+      g('r1', '', 0),
+      g('r2', '', 1),
+      g('c1', 'r1', 0),
+      g('c2', 'r1', 1),
+    ];
+
+    it('should return null for unknown ids', function () {
+      expect(computeGroupMove(groups, 'x', 'r1', 'into')).to.equal(null);
+      expect(computeGroupMove(groups, 'r1', 'x', 'into')).to.equal(null);
+    });
+
+    it('should compute before/after moves within the same parent', function () {
+      const before = computeGroupMove(groups, 'c2', 'c1', 'before');
+      expect(before).to.eql({parentId: 'r1', orderedIds: ['c2', 'c1']});
+      const after = computeGroupMove(groups, 'c1', 'c2', 'after');
+      expect(after).to.eql({parentId: 'r1', orderedIds: ['c2', 'c1']});
+    });
+
+    it('should move a group into another as last child', function () {
+      const move = computeGroupMove(groups, 'r2', 'r1', 'into');
+      expect(move).to.eql({parentId: 'r1', orderedIds: ['c1', 'c2', 'r2']});
+    });
+
+    it('should reject moves into own descendants', function () {
+      expect(computeGroupMove(groups, 'r1', 'c1', 'into')).to.equal(null);
+      // reparenting r1 under its descendant via sibling-of-descendant path
+      expect(computeGroupMove(groups, 'r1', 'c1', 'after')).to.equal(null);
+    });
+  });
+
+  describe('cascadeDeleteGroup()', function () {
+    it('should reparent children and ungroup member monitors', function () {
+      const groups = [g('gp', '', 0), g('p', 'gp'), g('c', 'p'), g('other')];
+      const monitors = [
+        {id: 'm1', groupId: 'p'},
+        {id: 'm2', groupId: 'c'},
+        {id: 'm3', groupId: 'other'},
+      ];
+      const next = cascadeDeleteGroup(groups, monitors, groups[1]);
+      expect(next.groups.map((x) => x.id)).to.eql(['gp', 'c', 'other']);
+      expect(next.groups[1].parentId).to.equal('gp'); // child reparented to deleted group's parent
+      expect(next.groups[2].parentId).to.equal(''); // unrelated group untouched
+      expect(next.monitors[0].groupId).to.equal(undefined);
+      expect(next.monitors[1].groupId).to.equal('c'); // only direct members ungrouped
+      expect(next.monitors[2].groupId).to.equal('other');
+    });
+  });
+
+  describe('getLogKey()', function () {
+    it('should build a composite key', function () {
+      expect(getLogKey({time: 1, monitorId: 'm', content: 'c'})).to.equal('1|m|c');
+    });
+  });
+
+  describe('dedupeById()', function () {
+    it('should keep the last occurrence per id', function () {
+      const list = [{id: 'a', v: 1}, {id: 'b'}, {id: 'a', v: 2}];
+      const out = dedupeById(list);
+      expect(out).to.have.length(2);
+      expect(out.find((x) => x.id === 'a').v).to.equal(2);
+    });
+  });
+
+  describe('mergeObjects()', function () {
+    const byId = (x) => x.id;
+    const existing = [{id: 'a', v: 'old'}];
+    const incoming = [{id: 'a', v: 'new'}, {id: 'b', v: 'new'}];
+
+    it('should replace in replace mode', function () {
+      expect(mergeObjects(existing, incoming, byId, 'replace')).to.eql(incoming);
+    });
+
+    it('should keep existing on conflicts in merge mode', function () {
+      const out = mergeObjects(existing, incoming, byId, 'merge');
+      expect(out).to.eql([{id: 'a', v: 'old'}, {id: 'b', v: 'new'}]);
+    });
+
+    it('should collapse duplicates within incoming to the first', function () {
+      const dup = [{id: 'x', v: 1}, {id: 'x', v: 2}];
+      expect(mergeObjects([], dup, byId, 'merge')).to.eql([{id: 'x', v: 1}]);
+    });
+
+    it('should merge logs by getLogKey', function () {
+      const e1 = {time: 1, monitorId: 'm', content: 'c'};
+      const e2 = {time: 2, monitorId: 'm', content: 'd'};
+      expect(mergeObjects([e1], [e1, e2], getLogKey, 'merge')).to.eql([e1, e2]);
+      expect(mergeObjects([e1], [e2], getLogKey, 'replace')).to.eql([e2]);
+    });
+  });
+
+  describe('dropDanglingGroupRefs()', function () {
+    it('should clear references to missing groups', function () {
+      const groups = [{id: 'g1', parentId: 'missing'}];
+      const monitors = [
+        {id: 'm1', groupId: 'missing'},
+        {id: 'm2', groupId: 'g1'},
+        {id: 'm3'},
+      ];
+      const out = dropDanglingGroupRefs(groups, monitors);
+      expect(out.groups[0].parentId).to.equal('');
+      expect(out.monitors[0].groupId).to.equal(undefined);
+      expect(out.monitors[1].groupId).to.equal('g1');
+      expect(out.monitors[2]).to.equal(monitors[2]); // untouched -> same reference
+    });
+  });
+});

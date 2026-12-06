@@ -134,6 +134,7 @@ Object.assign(globalThis, {
 
 // import sub modules
 await import('./api.test.mjs');
+await import('./options.test.mjs');
 await import('./background.test.mjs');
 
 // run tests and expose global information
