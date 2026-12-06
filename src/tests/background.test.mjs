@@ -197,6 +197,18 @@ describe('background.js (integration)', function () {
         expect(m.lastScanned).to.be.above(preset);
       });
 
+      it('should ignore intervalRandomDelay on manual check', async function () {
+        const id = 'it-nodelay';
+        // Jitter lives in scheduling (getNextScanTime); a manual check must
+        // not wait it out — a 1 h delay would time out waitContent otherwise.
+        await putMonitor(makeMonitor(id, {intervalRandomDelay: 3600}));
+
+        await checkNow(id);
+        const m = await waitContent(id);
+
+        expect(m.content).to.equal('hello');
+      });
+
       it('should mark a disabled monitor updated when a manual check detects a change', async function () {
         const id = 'it-disabled-updated';
         await putMonitor(makeMonitor(id, {

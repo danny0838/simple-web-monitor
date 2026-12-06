@@ -919,6 +919,36 @@ describe('api.mjs', function () {
       expect(api.getNextScanTime(base)).to.equal(160000);
       expect(api.getNextScanTime({...base, interval: 3600})).to.equal(3700000);
     });
+
+    it('should add a deterministic jitter within intervalRandomDelay', function () {
+      const m = {...base, id: 'j1', intervalRandomDelay: 60};
+      const at = api.getNextScanTime(m);
+      const baseAt = 160000;
+      expect(at).to.be.at.least(baseAt);
+      expect(at).to.be.below(baseAt + 60000);
+      // stable across calls (same lastScanned → same jitter)
+      expect(api.getNextScanTime(m)).to.equal(at);
+    });
+
+    it('should vary the jitter across cycles', function () {
+      const offsets = new Set();
+      for (const lastScanned of [100000, 200000, 300000, 400000, 500000]) {
+        const at = api.getNextScanTime({
+          ...base,
+          id: 'j2',
+          intervalRandomDelay: 3600,
+          lastScanned,
+        });
+        offsets.add(at - (lastScanned + 60000));
+      }
+      expect(offsets.size).to.be.above(1);
+    });
+
+    it('should not jitter without a positive intervalRandomDelay', function () {
+      for (const intervalRandomDelay of [undefined, 0, -5, 'abc']) {
+        expect(api.getNextScanTime({...base, id: 'j3', intervalRandomDelay})).to.equal(160000);
+      }
+    });
   });
 
   describe('getGroupIndex()', function () {

@@ -76,7 +76,10 @@ async function deleteMonitor(id) {
 
 // ---- scheduling ----------------------------------------------------------
 /**
- * Next check time (ms) for a monitor.
+ * Next check time (ms) for a monitor: `lastScanned + interval` plus a
+ * deterministic per-cycle jitter derived from `intervalRandomDelay` — a hash
+ * of id + lastScanned, so the offset is stable across reconciles but changes
+ * each cycle, spreading checks without blocking the queue on a sleep.
  * @param {object} monitor
  * @returns {number|null} timestamp, 0 when due immediately (never scanned),
  *   or null when unschedulable (disabled or invalid interval)
@@ -85,7 +88,11 @@ function getNextScanTime(monitor) {
   // treat a monitor with an invalid interval as not enabled
   if (!monitor.enabled || !(monitor.interval > 0)) { return null; }
   if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
-  return monitor.lastScanned + monitor.interval * 1000;
+  const base = monitor.lastScanned + monitor.interval * 1000;
+  const delay = Math.max(0, Number(monitor.intervalRandomDelay) || 0);
+  if (!delay) { return base; }
+  const jitter = parseInt(cyrb53(monitor.id + ':' + monitor.lastScanned).slice(0, 8), 16) % delay;
+  return base + jitter * 1000;
 }
 
 // ---- group store ---------------------------------------------------------

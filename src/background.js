@@ -450,8 +450,6 @@ WM.api.notifications.onClicked.addListener(async (id) => {
 
 async function runCheck(monitor) {
   const scannedAt = Date.now();
-  const randomDelay = Math.max(0, monitor.intervalRandomDelay || 0);
-  if (randomDelay > 0) { await WM.sleep(Math.random() * randomDelay * 1000); }
 
   let result;
   try {
