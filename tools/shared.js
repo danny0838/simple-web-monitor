@@ -8,7 +8,12 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const SRC_DIR = path.join(ROOT, 'src');
 export const DIST_DIR = path.join(ROOT, 'dist');
 
-/** Recursively copy srcDir to dstDir. `exclude` is a predicate on absolute paths. */
+/**
+ * Recursively copy srcDir to dstDir. `exclude` is a predicate on absolute paths.
+ * @param {string} srcDir
+ * @param {string} dstDir
+ * @param {(p: string) => boolean} [exclude]
+ */
 export function copyDir(srcDir, dstDir, exclude = () => false) {
   fs.mkdirSync(dstDir, {recursive: true});
   for (const entry of fs.readdirSync(srcDir, {withFileTypes: true})) {
@@ -23,7 +28,12 @@ export function copyDir(srcDir, dstDir, exclude = () => false) {
   }
 }
 
-/** Recursively list files under dir, returning paths relative to dir with '/' separators. */
+/**
+ * Recursively list files under dir, returning paths relative to dir with '/' separators.
+ * @param {string} dir
+ * @param {string} [base]
+ * @returns {string[]}
+ */
 export function walkFiles(dir, base = dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -57,7 +67,11 @@ export function crc32(buf) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-/** Syntax-check a JS file with `node --check`. Returns true on success. */
+/**
+ * Syntax-check a JS file with `node --check`. Returns true on success.
+ * @param {string} filePath
+ * @returns {boolean}
+ */
 export function checkJsSyntax(filePath) {
   const res = spawnSync(process.execPath, ['--check', filePath], {encoding: 'utf8'});
   if (res.status !== 0) {

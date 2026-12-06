@@ -530,6 +530,8 @@ function clearDropIndicators() {
  * over a card, use its before/into/after zone; in the gap between cards (or
  * outside them), pick the nearest card edge so drops never fall through to
  * the list container.
+ * @param {number} clientY
+ * @returns {{card: Element, zone: string}|null}
  */
 function dropTargetAt(clientY) {
   const cards = [...$('groupList').querySelectorAll('.monitor.group[data-id]')]

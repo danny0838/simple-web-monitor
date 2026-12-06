@@ -126,6 +126,8 @@ async function saveRateWindows() {
  * Consume one check slot for the group, if the configured budget allows.
  * Returns {allowed: false, waitMs} (without consuming) when the window is used
  * up. Groups without a limit — and ungrouped monitors — are always allowed.
+ * @param {string} groupId
+ * @returns {Promise<{allowed: boolean, waitMs?: number}>}
  */
 async function acquireGroupSlot(groupId) {
   if (!groupId) { return {allowed: true}; }
@@ -161,6 +163,9 @@ async function acquireGroupSlot(groupId) {
 /**
  * Self-contained function injected into pages via scripting.executeScript.
  * Must not reference anything outside its own scope.
+ * @param {string} selector
+ * @param {string} selectorMode
+ * @returns {{found: boolean, text?: string, error?: string}}
  */
 function extractElementInPage(selector, selectorMode) {
   // Selector encoding: 'xpath:' prefix → XPath, otherwise CSS.
@@ -288,6 +293,7 @@ async function setLoaderWindowId(id) {
  * The dedicated loader window persists across checks: it hosts a placeholder
  * page and each check opens a temporary tab inside it. Created minimized and
  * kept that way; if the user closed it, a fresh one is created.
+ * @returns {Promise<number>} window id
  */
 async function ensureLoaderWindow() {
   const id = await getLoaderWindowId();
@@ -311,6 +317,11 @@ async function ensureLoaderWindow() {
  * Wait until the tab finishes loading (tabs.onUpdated status 'complete'),
  * then keep watching for `delay` ms more. Rejects when the tab is closed
  * (tabs.onRemoved) at any point or the load timeout elapses.
+ * @param {number} tabId
+ * @param {object} [opts]
+ * @param {number} [opts.timeout]
+ * @param {number} [opts.delay]
+ * @returns {Promise<void>}
  */
 function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
   return new Promise((resolve, reject) => {
@@ -354,7 +365,14 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
   });
 }
 
-/** Element read polling on an already-loaded tab; timeout 0 = single attempt. */
+/**
+ * Element read polling on an already-loaded tab; timeout 0 = single attempt.
+ * @param {number} tabId
+ * @param {object} monitor
+ * @param {object} [opts]
+ * @param {number} [opts.timeout]
+ * @returns {Promise<{found: boolean, text?: string, error?: string}>}
+ */
 async function readTab(tabId, monitor, {timeout = 0} = {}) {
   const readDeadline = Date.now() + timeout;
   let lastResult;
@@ -583,6 +601,9 @@ function getNextScanTime(monitor) {
  * changed records from onChanged); the existing alarm's scheduledTime is
  * then carried over as a candidate since the subset cannot see the other
  * monitors' schedules. Pass null to evaluate all monitors.
+ * @param {object[]|null} monitors
+ * @param {number} [now]
+ * @returns {Promise<void>}
  */
 async function reconcileSchedule(monitors, now = Date.now()) {
   try {

@@ -48,7 +48,10 @@ async function putMonitor(monitorOrList) {
   await browser.storage.sync.set(sets);
 }
 
-/** Bulk-write the whole monitor list (used by options page / import). */
+/**
+ * Bulk-write the whole monitor list (used by options page / import).
+ * @param {object[]} monitors
+ */
 async function saveMonitors(monitors) {
   const ids = monitors.map((m) => m.id);
   const sets = {[IDX_KEY]: ids};
@@ -110,7 +113,10 @@ async function putGroup(groupOrList) {
   await browser.storage.sync.set(sets);
 }
 
-/** Bulk-write the whole group list (used by options page). */
+/**
+ * Bulk-write the whole group list (used by options page).
+ * @param {object[]} groups
+ */
 async function saveGroups(groups) {
   const ids = groups.map((g) => g.id);
   const sets = {[GIDX_KEY]: ids};
@@ -137,7 +143,9 @@ function isGroupStorageKey(key) {
 /**
  * Read a group's rate limit. Both `rateWindow` (seconds) and `rateLimit`
  * (checks) must be positive for the limit to apply; otherwise the group is
- * unlimited. Returns {windowMs, limit} or null.
+ * unlimited.
+ * @param {object} group
+ * @returns {{windowMs: number, limit: number}|null}
  */
 function groupRateConfig(group) {
   if (!group) { return null; }
@@ -226,7 +234,11 @@ async function emptyTrash() {
 const XPATH_FIRST_ORDERED_NODE = 9;
 const XPATH_ORDERED_NODE_SNAPSHOT = 7;
 
-/** Text of one element: textContent, plus `value` for form controls. */
+/**
+ * Text of one element: textContent, plus `value` for form controls.
+ * @param {Element} el
+ * @returns {string}
+ */
 function elementText(el) {
   let text = el.textContent || '';
   const tag = el.tagName;
@@ -238,7 +250,9 @@ function elementText(el) {
 
 /**
  * Selector encoding: `xpath:...` selects XPath, `css:...` (or no recognized
- * prefix) selects CSS. Returns {type, selector} with the prefix stripped.
+ * prefix) selects CSS.
+ * @param {string} raw
+ * @returns {{type: string, selector: string}} with the prefix stripped
  */
 function parseSelector(raw) {
   const s = String(raw || '');
@@ -254,6 +268,10 @@ function parseSelector(raw) {
 /**
  * Extract normalized text from a parsed HTML document. With
  * `selectorMode === 'all'` every match is collected and joined with ", ".
+ * @param {Document} doc
+ * @param {string} selector
+ * @param {string} selectorMode
+ * @returns {string}
  */
 function extractFromDocument(doc, selector, selectorMode) {
   const {type, selector: sel} = parseSelector(selector);
@@ -345,7 +363,12 @@ function uid() {
   return 'wm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
-/** cyrb53 string hash -> 53-bit hex-ish string */
+/**
+ * cyrb53 string hash -> 53-bit hex-ish string.
+ * @param {string} str
+ * @param {number} [seed]
+ * @returns {string}
+ */
 function cyrb53(str, seed = 0) {
   let h1 = 0xdeadbeef ^ seed;
   let h2 = 0x41c6ce57 ^ seed;
@@ -368,7 +391,13 @@ function snip(s, max = CONTENT_SNIPPET) {
   return t.length > max ? t.slice(0, max) + '…' : t;
 }
 
-/** Stored-content snippet length from settings, falling back to the default. */
+/**
+ * Stored-content snippet length from settings, falling back to the default.
+ * @param {object} settings
+ * @param {string} key
+ * @param {number} fallback
+ * @returns {number}
+ */
 function snipLength(settings, key = 'contentLength', fallback = CONTENT_SNIPPET) {
   const n = Math.floor(Number(settings && settings[key]));
   return n > 0 ? n : fallback;
@@ -418,6 +447,8 @@ function el(tag, className, text) {
  * so they are omitted from exported JSON; all consumers treat them as
  * absent/zero via `||`/`??`/truthiness. `id` is the exception: it is the
  * storage key, so it is stringified with a uid fallback.
+ * @param {object} [preset]
+ * @returns {object} monitor record
  */
 function newMonitor(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
@@ -450,6 +481,8 @@ function newMonitor(preset) {
  * as `newMonitor` — provided values pass through, missing ones get defaults
  * (`order`/`rateWindow`/`rateLimit` default undefined = absent; consumers
  * treat them via `== null`/`Number() || 0`).
+ * @param {object} [preset]
+ * @returns {object} group record
  */
 function newGroup(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
@@ -467,6 +500,8 @@ function newGroup(preset) {
 /**
  * Single source of truth for log entries: same `value ?? default` policy as
  * `newMonitor`/`newGroup` — provided values pass through untouched.
+ * @param {object} [preset]
+ * @returns {object} log entry
  */
 function newLog(preset) {
   const p = preset && typeof preset === 'object' ? preset : {};
@@ -542,7 +577,10 @@ function localizeMessage(text) {
   });
 }
 
-/** Replace __MSG_key__ placeholders in text nodes and attributes under root. */
+/**
+ * Replace __MSG_key__ placeholders in text nodes and attributes under root.
+ * @param {Document|Element} [root]
+ */
 function applyI18n(root) {
   const scope = root || document;
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
@@ -562,7 +600,11 @@ function applyI18n(root) {
   });
 }
 
-/** Relative time string for a timestamp (ms). */
+/**
+ * Relative time string for a timestamp (ms).
+ * @param {number} ts
+ * @returns {string}
+ */
 function fmtTime(ts) {
   if (!ts) { return t('never'); }
   const diff = Date.now() - ts;

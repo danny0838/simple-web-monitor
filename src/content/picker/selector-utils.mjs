@@ -60,7 +60,11 @@ function buildPath(el, useIds) {
   return parts.join(' > ');
 }
 
-/** Build the shortest unique CSS selector for el (id > class+structure path). */
+/**
+ * Build the shortest unique CSS selector for el (id > class+structure path).
+ * @param {Element} el
+ * @returns {string}
+ */
 export function getCssSelector(el) {
   if (el.id) {
     const idSel = '#' + cssEscape(el.id);
@@ -83,7 +87,11 @@ export function getCssSelector(el) {
   return buildPath(el, false);
 }
 
-/** Absolute XPath for el. */
+/**
+ * Absolute XPath for el.
+ * @param {Element} el
+ * @returns {string}
+ */
 export function getXPath(el) {
   const parts = [];
   let cur = el;
