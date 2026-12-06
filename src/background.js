@@ -5,7 +5,7 @@ const {t} = WM.i18n;
 const TIMER_ALARM = 'wm-timer';
 const ALARM_MIN_DELAY_MS = 30000;
 const LOAD_TIMEOUT_MS = 90000;
-const READ_POLL_MS = 1000;
+const READ_POLL_MS = 500;
 const RATE_WAIT_MAX_MS = 0x7fffffff; // setTimeout fires immediately when giving a larger number
 
 // Check queue: insertion-ordered Set used as a FIFO queue that doubles as a
