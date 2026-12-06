@@ -147,7 +147,7 @@
     "message": "立即检查"
   },
   "fInterval": {
-    "message": "追踪间隔（秒）"
+    "message": "追踪间隔"
   },
   "fIntervalRandom": {
     "message": "随机延迟（秒）"
@@ -156,19 +156,13 @@
     "message": "动态监控延迟（秒）"
   },
   "intervalHint": {
-    "message": "浏览器忙碌时可能会延迟。"
+    "message": "秒数，或如 1d 2h 30m 40s 的单位组合（空格可省略、顺序不限）。浏览器忙碌时可能会延迟。"
   },
-  "unitSeconds": {
-    "message": "秒"
+  "intervalFormatError": {
+    "message": "请输入秒数或如 1d 2h 30m 40s 的单位组合"
   },
-  "unitMinutes": {
-    "message": "分钟"
-  },
-  "unitHours": {
-    "message": "小时"
-  },
-  "unitDays": {
-    "message": "天"
+  "intervalParsedFmt": {
+    "message": "= $1 秒"
   },
   "randomDelayHint": {
     "message": "每次检查前加入 0 到 N 秒的随机延迟。"

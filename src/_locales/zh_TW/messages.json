@@ -147,7 +147,7 @@
     "message": "立即檢查"
   },
   "fInterval": {
-    "message": "追蹤間隔（秒）"
+    "message": "追蹤間隔"
   },
   "fIntervalRandom": {
     "message": "隨機延遲（秒）"
@@ -156,19 +156,13 @@
     "message": "動態監控延遲（秒）"
   },
   "intervalHint": {
-    "message": "瀏覽器忙碌時可能會延遲。"
+    "message": "秒數，或如 1d 2h 30m 40s 的單位組合（空格可省略、順序不限）。瀏覽器忙碌時可能會延遲。"
   },
-  "unitSeconds": {
-    "message": "秒"
+  "intervalFormatError": {
+    "message": "請輸入秒數或如 1d 2h 30m 40s 的單位組合"
   },
-  "unitMinutes": {
-    "message": "分鐘"
-  },
-  "unitHours": {
-    "message": "小時"
-  },
-  "unitDays": {
-    "message": "天"
+  "intervalParsedFmt": {
+    "message": "= $1 秒"
   },
   "randomDelayHint": {
     "message": "每次檢查前加入 0 到 N 秒的隨機延遲。"

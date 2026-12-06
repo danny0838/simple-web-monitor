@@ -147,7 +147,7 @@
     "message": "Check now"
   },
   "fInterval": {
-    "message": "Interval (seconds)"
+    "message": "Interval"
   },
   "fIntervalRandom": {
     "message": "Random delay (seconds)"
@@ -156,19 +156,13 @@
     "message": "Dynamic delay (seconds)"
   },
   "intervalHint": {
-    "message": "The firing may be delayed when busy."
+    "message": "Seconds, or units like 1d 2h 30m 40s (spaces optional, any order). Firing may be delayed when busy."
   },
-  "unitSeconds": {
-    "message": "s"
+  "intervalFormatError": {
+    "message": "Use seconds or units like 1d 2h 30m 40s"
   },
-  "unitMinutes": {
-    "message": "min"
-  },
-  "unitHours": {
-    "message": "h"
-  },
-  "unitDays": {
-    "message": "days"
+  "intervalParsedFmt": {
+    "message": "= $1 seconds"
   },
   "randomDelayHint": {
     "message": "Adds 0 to N seconds of random delay before each check."

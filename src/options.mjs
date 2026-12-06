@@ -137,18 +137,61 @@ function filterMonitors(monitors, groups, groupFilterId, includeSubgroups) {
   return monitors;
 }
 
+const INTERVAL_UNIT_SECONDS = {d: 86400, h: 3600, m: 60, s: 1};
+
 /**
  * Human-readable interval: 90 -> '1.5m', 7200 -> '2h', fallback 'Ns'.
  * @param {number} sec
  * @returns {string}
  */
 function fmtInterval(sec) {
-  for (const [size, suffix] of [[86400, 'd'], [3600, 'h'], [60, 'm']]) {
+  for (const [suffix, size] of Object.entries(INTERVAL_UNIT_SECONDS)) {
     if (sec >= size) {
       return `${Math.round(sec / size * 10) / 10}${suffix}`;
     }
   }
   return `${sec}s`;
+}
+
+/**
+ * Parse the interval input: a plain integer (seconds) or `Nd Nh Nm Ns` unit
+ * tokens in any order and quantity; whitespace is ignored entirely
+ * ('1d 2h' and '1d2h' both work).
+ * @param {string} text
+ * @returns {number|null} total seconds, or null when malformed
+ */
+function parseIntervalInput(text) {
+  const s = String(text || '').replace(/\s+/g, '');
+  if (!s) { return null; }
+  if (/^\d+$/.test(s)) { return Number(s); }
+  let total = 0;
+  let covered = 0;
+  const re = /(\d+)([dhms])/gi;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    covered += m[0].length;
+    total += Number(m[1]) * INTERVAL_UNIT_SECONDS[m[2].toLowerCase()];
+  }
+  return covered === s.length ? total : null;
+}
+
+/**
+ * Format seconds as the canonical interval input: greedy d/h/m/s breakdown,
+ * zero components omitted (90000 -> '1d 1h', 59 -> '59s').
+ * @param {number} sec
+ * @returns {string}
+ */
+function fmtIntervalInput(sec) {
+  let rest = Math.max(0, Math.floor(Number(sec) || 0));
+  const parts = [];
+  for (const [suffix, size] of Object.entries(INTERVAL_UNIT_SECONDS)) {
+    const n = Math.floor(rest / size);
+    if (n) {
+      parts.push(`${n}${suffix}`);
+      rest -= n * size;
+    }
+  }
+  return parts.join(' ') || '0s';
 }
 
 // ---- group layout / mutation ----------------------------------------------
@@ -303,10 +346,12 @@ export {
   filterMonitors,
   flattenGroups,
   fmtInterval,
+  fmtIntervalInput,
   getLogKey,
   groupComparator,
   groupPath,
   layoutEntries,
   mergeObjects,
+  parseIntervalInput,
   sortedGroups,
 };

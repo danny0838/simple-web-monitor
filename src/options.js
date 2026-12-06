@@ -11,10 +11,12 @@ import {
   filterMonitors,
   flattenGroups,
   fmtInterval,
+  fmtIntervalInput,
   groupPath,
   layoutEntries,
   getLogKey,
   mergeObjects,
+  parseIntervalInput,
   sortedGroups,
 } from './options.mjs';
 
@@ -754,6 +756,25 @@ function wireEditor(dlg) {
   });
   dlg.querySelector('#cancelBtn').addEventListener('click', closeDialog);
   dlg.querySelector('#fMode').addEventListener('change', updateModeUI);
+  const fInterval = dlg.querySelector('#fInterval');
+  const fIntervalHint = dlg.querySelector('#fIntervalHint');
+  const validateInterval = () => {
+    const sec = parseIntervalInput(fInterval.value);
+    const ok = sec != null && sec > 0;
+    fInterval.setCustomValidity(ok ? '' : t('intervalFormatError'));
+    if (!fInterval.value.trim()) {
+      fIntervalHint.textContent = t('intervalHint');
+      fIntervalHint.classList.remove('error');
+    } else if (ok) {
+      fIntervalHint.textContent = t('intervalParsedFmt', [String(sec)]);
+      fIntervalHint.classList.remove('error');
+    } else {
+      fIntervalHint.textContent = t('intervalFormatError');
+      fIntervalHint.classList.add('error');
+    }
+  };
+  fInterval.addEventListener('input', validateInterval);
+  fInterval.addEventListener('change', validateInterval);
   dlg.querySelector('#testBtn').addEventListener('click', runTest);
   dlg.querySelector('#checkNowBtn').addEventListener('click', runCheckNow);
   dlg.querySelector('#applySettingsBtn').addEventListener('click', toggleApplyRow);
@@ -780,7 +801,7 @@ function openEditor(monitor) {
   $('fMode').value = m.mode;
   $('fSelectorMode').value = m.selectorMode;
   $('fSelector').value = m.selector;
-  $('fInterval').value = m.interval;
+  $('fInterval').value = fmtIntervalInput(m.interval);
   $('fIntervalRandom').value = m.intervalRandomDelay;
   $('fDynamicDelay').value = m.dynamicDelay;
   $('fDynamicReadTimeout').value = m.dynamicReadTimeout;
@@ -830,7 +851,7 @@ function applySettingsFromMonitor() {
   $('fMode').value = s.mode;
   $('fSelectorMode').value = s.selectorMode;
   $('fSelector').value = s.selector;
-  $('fInterval').value = s.interval;
+  $('fInterval').value = fmtIntervalInput(s.interval);
   $('fIntervalRandom').value = s.intervalRandomDelay;
   $('fDynamicDelay').value = s.dynamicDelay;
   $('fDynamicReadTimeout').value = s.dynamicReadTimeout;
@@ -911,7 +932,7 @@ function collectForm() {
     mode: $('fMode').value,
     selectorMode: $('fSelectorMode').value,
     selector,
-    interval: $('fInterval').valueAsNumber,
+    interval: parseIntervalInput($('fInterval').value) || undefined,
     intervalRandomDelay: $('fIntervalRandom').valueAsNumber || undefined,
     dynamicDelay: $('fDynamicDelay').valueAsNumber || undefined,
     dynamicReadTimeout: $('fDynamicReadTimeout').valueAsNumber || undefined,

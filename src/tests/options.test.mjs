@@ -13,11 +13,13 @@ import {
   filterMonitors,
   flattenGroups,
   fmtInterval,
+  fmtIntervalInput,
   groupComparator,
   groupPath,
   layoutEntries,
   getLogKey,
   mergeObjects,
+  parseIntervalInput,
   sortedGroups,
 } from '../options.mjs';
 
@@ -163,6 +165,39 @@ describe('options.mjs', function () {
       expect(fmtInterval(86400)).to.equal('1d');
       expect(fmtInterval(90000)).to.equal('1d');
       expect(fmtInterval(259200)).to.equal('3d');
+    });
+  });
+
+  describe('parseIntervalInput()', function () {
+    it('should parse plain integers as seconds', function () {
+      expect(parseIntervalInput('3600')).to.equal(3600);
+      expect(parseIntervalInput(' 60 ')).to.equal(60);
+    });
+
+    it('should parse unit combinations in any order, spaces optional', function () {
+      expect(parseIntervalInput('1d 2h 30m')).to.equal(95400);
+      expect(parseIntervalInput('30m 2h 1d')).to.equal(95400);
+      expect(parseIntervalInput('1h30m')).to.equal(5400);
+      expect(parseIntervalInput('1d2h30m40s')).to.equal(95440);
+      expect(parseIntervalInput('1D 2H')).to.equal(93600);
+      expect(parseIntervalInput('2d 5s')).to.equal(172805);
+    });
+
+    it('should return null for malformed input', function () {
+      for (const s of ['', 'abc', '1x', '1.5h', 'd', '1d,2h', '-5', '1h -30m']) {
+        expect(parseIntervalInput(s)).to.equal(null);
+      }
+    });
+  });
+
+  describe('fmtIntervalInput()', function () {
+    it('should format seconds as greedy d/h/m/s breakdown', function () {
+      expect(fmtIntervalInput(86400)).to.equal('1d');
+      expect(fmtIntervalInput(90000)).to.equal('1d 1h');
+      expect(fmtIntervalInput(3661)).to.equal('1h 1m 1s');
+      expect(fmtIntervalInput(120)).to.equal('2m');
+      expect(fmtIntervalInput(59)).to.equal('59s');
+      expect(fmtIntervalInput(0)).to.equal('0s');
     });
   });
 
