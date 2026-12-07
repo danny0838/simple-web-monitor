@@ -1226,10 +1226,14 @@ function showIoMsg(id, key, kind = '') {
 }
 
 function exportLogs() {
-  downloadJSON(
-    {app: 'web-monitor', kind: 'logs', exportedAt: new Date().toISOString(), logs},
-    `web-monitor-log-${timestamp()}.json`,
-  );
+  const data = {
+    app: 'web-monitor',
+    kind: 'logs',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    logs,
+  };
+  downloadJSON(data, `web-monitor-log-${timestamp()}.json`);
 }
 
 async function clearLogs() {
