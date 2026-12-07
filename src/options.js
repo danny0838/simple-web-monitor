@@ -1042,7 +1042,6 @@ async function consumePendingEdit() {
   await WM.clearPendingEdit();
   const m = await WM.getMonitor(id);
   if (!m) { return; }
-  activateTab('monitorSection'); // the editor lives in the monitors tab
   openEditor(m);
 }
 
@@ -1068,9 +1067,6 @@ function setSelectorSuggestions(entries) {
 function applyPendingPick(pick) {
   const selector = pick.cssSelector || (pick.xpath ? 'xpath:' + pick.xpath : '');
   if (!selector) { return; }
-  activateTab('monitorSection'); // the editor lives in the monitors tab
-  // Always open a fresh editor: if one is already open (e.g. editing
-  // another monitor), openEditor pushes the current context onto the stack.
   openEditor(null);
   $('fSelector').value = selector;
   setSelectorSuggestions([
