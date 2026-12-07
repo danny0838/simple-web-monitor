@@ -149,7 +149,7 @@ const CRON_PREFIX = 'cron:';
 /**
  * Human-readable interval: 90 -> '1.5m', 7200 -> '2h', fallback 'Ns'.
  * Cron specs render as 'cron: <expr>'.
- * @param {number|object} spec - seconds or monitor schedule spec
+ * @param {monitorInterval} spec
  * @returns {string}
  */
 function fmtInterval(spec) {
@@ -170,7 +170,7 @@ function fmtInterval(spec) {
  * `Nd Nh Nm Ns` unit tokens in any order and quantity — whitespace is
  * ignored entirely ('1d 2h' and '1d2h' both work).
  * @param {string} text
- * @returns {number|{cron: string}|null} seconds / cron spec, null when malformed
+ * @returns {monitorInterval|null} monitorInterval or null when malformed
  */
 function parseIntervalInput(text) {
   const raw = String(text || '').trim();
@@ -193,25 +193,34 @@ function parseIntervalInput(text) {
 }
 
 /**
- * Format a schedule spec as the canonical interval input: cron specs become
+ * Format a monitorInterval as the canonical interval input: cron specs become
  * 'cron: <expr>', otherwise a greedy d/h/m/s breakdown with zero components
  * omitted (90000 -> '1d 1h', 59 -> '59s').
- * @param {number|object} spec - seconds or monitor schedule spec
+ * @param {monitorInterval} spec
  * @returns {string}
  */
 function fmtIntervalInput(spec) {
   const s = WM.parseInterval(spec);
-  if (s?.type === 'cron') { return `${CRON_PREFIX} ${s.value}`; }
-  let rest = Math.max(0, Math.floor(Number(s ? s.value : spec) || 0));
-  const parts = [];
-  for (const [suffix, size] of Object.entries(INTERVAL_UNIT_SECONDS)) {
-    const n = Math.floor(rest / size);
-    if (n) {
-      parts.push(`${n}${suffix}`);
-      rest -= n * size;
+  switch (s?.type) {
+    case 'cron': {
+      return `${CRON_PREFIX} ${s.value}`;
+    }
+    case 'interval': {
+      let rest = s.value;
+      const parts = [];
+      for (const [suffix, size] of Object.entries(INTERVAL_UNIT_SECONDS)) {
+        const n = Math.floor(rest / size);
+        if (n) {
+          parts.push(`${n}${suffix}`);
+          rest -= n * size;
+        }
+      }
+      return parts.join(' ') || '0s';
+    }
+    default: {
+      return '0s';
     }
   }
-  return parts.join(' ') || '0s';
 }
 
 /**

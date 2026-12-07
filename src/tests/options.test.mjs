@@ -218,6 +218,7 @@ describe('options.mjs', function () {
       expect(fmtIntervalInput(86400)).to.equal('1d');
       expect(fmtIntervalInput(90000)).to.equal('1d 1h');
       expect(fmtIntervalInput(3661)).to.equal('1h 1m 1s');
+      expect(fmtIntervalInput(3601)).to.equal('1h 1s');
       expect(fmtIntervalInput(120)).to.equal('2m');
       expect(fmtIntervalInput(59)).to.equal('59s');
       expect(fmtIntervalInput(0)).to.equal('0s');
@@ -226,6 +227,17 @@ describe('options.mjs', function () {
     it('should format schedule specs', function () {
       expect(fmtIntervalInput({interval: 90000})).to.equal('1d 1h');
       expect(fmtIntervalInput({cron: '0 8 * * 1'})).to.equal('cron: 0 8 * * 1');
+    });
+
+    it('should return 0s for invalid specs', function () {
+      expect(fmtIntervalInput(-1)).to.equal('0s');
+      expect(fmtIntervalInput({interval: -1})).to.equal('0s');
+      expect(fmtIntervalInput({cron: 'bad'})).to.equal('0s');
+      expect(fmtIntervalInput({})).to.equal('0s');
+    });
+
+    it('should round seconds', function () {
+      expect(fmtIntervalInput(66.5)).to.equal('1m 6s');
     });
   });
 

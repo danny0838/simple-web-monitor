@@ -115,14 +115,36 @@ function nextCronTime(cron, start) {
 }
 
 /**
- * Parse a monitor's schedule spec.
- * @param {number|{interval: number}|{cron: string}} spec - wins when both keys exist
- * @returns {{type: 'interval', value: number}|{type: 'cron', value: string}|null}
+ * The loose format for monitor.interval.
+ * @typedef {number|monitorIntervalObject} monitorInterval
+ */
+
+/**
+ * The canonical object format for monitor.interval, at least one property
+ * should exist. Cron wins when both properties exist.
+ * @typedef {Object} monitorIntervalObject
+ * @property {number} [interval]
+ * @property {string} [cron]
+ */
+
+/**
+ * @typedef {{type: 'interval', value: number}|{type: 'cron', value: string}} intervalSpec
+ */
+
+/**
+ * Parse monitorInterval and return an intervalSpec (or null when invalid).
+ * @param {monitorInterval} spec
+ * @returns {intervalSpec|null}
  */
 function parseInterval(spec) {
-  if (typeof spec?.cron === 'string') {
-    return {type: 'cron', value: spec.cron};
+  let value = spec?.cron;
+  if (typeof value === 'string') {
+    if (parseCron(value)) {
+      return {type: 'cron', value};
+    }
+    return null;
   }
+
   const seconds = Number(spec?.interval ?? spec);
   if (Number.isFinite(seconds) && seconds > 0) {
     return {type: 'interval', value: seconds};
@@ -149,7 +171,6 @@ function getNextScanTime(monitor) {
   switch (spec?.type) {
     case 'cron': {
       const job = parseCron(spec.value);
-      if (!job) { return null; }
       if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
       base = nextCronTime(job, monitor.lastScanned);
       if (base == null) { return null; } // no occurrence within the search cap
@@ -621,9 +642,7 @@ function newLog(preset) {
 function sanitizeMonitor(raw) {
   if (!raw || typeof raw !== 'object') { return null; }
   const m = newMonitor(raw);
-  const schedule = parseInterval(m.interval);
-  const validSchedule = schedule && (schedule.type !== 'cron' || !!parseCron(schedule.value));
-  if (!m.name || !m.url || !m.selector || !validSchedule) { return null; }
+  if (!m.name || !m.url || !m.selector || !parseInterval(m.interval)) { return null; }
   if (!/^https?:\/\//i.test(m.url)) { return null; }
   return m;
 }

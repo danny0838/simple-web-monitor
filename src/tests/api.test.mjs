@@ -471,6 +471,8 @@ describe('api.mjs', function () {
     it('should return null for non-http(s) urls', function () {
       expect(api.sanitizeMonitor({...valid, url: 'ftp://x'})).to.equal(null);
       expect(api.sanitizeMonitor({...valid, url: 'file:///x'})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, url: 'data:text/plain,foo'})).to.equal(null);
+      expect(api.sanitizeMonitor({...valid, url: 'about:blank'})).to.equal(null);
       expect(api.sanitizeMonitor({...valid, url: 'not a url'})).to.equal(null);
     });
 
@@ -922,13 +924,16 @@ describe('api.mjs', function () {
       expect(api.parseInterval({interval: 60, cron: '0 9 * * *'}).type).to.equal('cron');
     });
 
-    it('should return cron type for any string cron, empty included', function () {
-      expect(api.parseInterval({cron: ''})).to.deep.equal({type: 'cron', value: ''});
+    it('should return null for invalid cron', function () {
+      for (const cron of ['', 'wtf', '* * *']) {
+        expect(api.parseInterval({cron})).to.equal(null);
+      }
     });
 
     it('should return null for invalid specs', function () {
-      for (const spec of [0, -5, 'abc', {}, {interval: 0}, null, undefined]) {
+      for (const spec of [0, -5, Infinity, NaN, 'abc', {}, null, undefined]) {
         expect(api.parseInterval(spec)).to.equal(null);
+        expect(api.parseInterval({interval: spec})).to.equal(null);
       }
     });
   });
