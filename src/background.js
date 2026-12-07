@@ -313,6 +313,19 @@ async function ensureLoaderWindow() {
   return win.id;
 }
 
+async function reconcileLoaderTab(tab) {
+  const updateArgs = {
+    ...(('mutedInfo' in tab) && {muted: true}),
+    ...(('autoDiscardable' in tab) && {autoDiscardable: false}),
+  };
+  if (!Object.keys(updateArgs).length) { return; }
+  try {
+    await WM.api.tabs.update(tab.id, updateArgs);
+  } catch {
+    // best effort: the tab may already be closed again
+  }
+}
+
 /**
  * Wait until the tab finishes loading (tabs.onUpdated status 'complete'),
  * then keep watching for `delay` ms more. Rejects when the tab is closed
@@ -417,6 +430,7 @@ async function dynamicRead(monitor) {
     ? {windowId: await ensureLoaderWindow(), url: monitor.url, active: false}
     : {url: monitor.url, active: false, pinned: true};
   const tab = await WM.api.tabs.create(createArgs);
+  reconcileLoaderTab(tab); // async and do best effort
   try {
     const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
     await waitForReady(tab.id, {delay});
