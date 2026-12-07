@@ -741,16 +741,9 @@ applyToolbarPopup();
 // ---------------------------------------------------------------------------
 
 async function handleTest(monitor) {
-  // monitor may be a partial record from the editor form
-  const pseudo = {
-    url: monitor.url,
-    mode: monitor.mode === 'dynamic' ? 'dynamic' : 'static',
-    selector: monitor.selector,
-    selectorMode: monitor.selectorMode === 'all' ? 'all' : 'first',
-    dynamicDelay: Math.max(0, monitor.dynamicDelay || 0),
-    dynamicReadTimeout: Math.max(0, monitor.dynamicReadTimeout || 0),
-  };
   try {
+    // monitor may be a partial record from the editor form
+    const pseudo = WM.newMonitor(monitor);
     const result = await readMonitor(pseudo);
     if (!result || !result.found) {
       return {

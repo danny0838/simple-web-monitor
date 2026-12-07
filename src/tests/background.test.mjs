@@ -228,6 +228,87 @@ describe('background.js (integration)', function () {
       });
     });
 
+    context('testing', function () {
+      it('should test the requested new monitor (no id)', async function () {
+        const monitor = makeMonitor();
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(true);
+        expect(r.found).to.equal(true);
+        expect(r.preview).to.equal('hello');
+        expect(r.hash).to.equal(cyrb53('hello'));
+        expect(r.changed).to.equal(null);
+      });
+
+      it('should test the requested unchecked monitor', async function () {
+        const id = 'it-test-nobase';
+        const monitor = makeMonitor(id);
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(true);
+        expect(r.found).to.equal(true);
+        expect(r.preview).to.equal('hello');
+        expect(r.hash).to.equal(cyrb53('hello'));
+        expect(r.changed).to.equal(null);
+      });
+
+      it('should response change=true if content changed', async function () {
+        const id = 'it-test-changed';
+        await putMonitor(makeMonitor(id, {
+          content: 'old',
+          contentHash: cyrb53('old'),
+        }));
+
+        const monitor = makeMonitor(id, {
+          url: pageUrl('world'),
+        });
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(true);
+        expect(r.found).to.equal(true);
+        expect(r.preview).to.equal('world');
+        expect(r.hash).to.equal(cyrb53('world'));
+        expect(r.changed).to.equal(true);
+      });
+
+      it('should response change=false if content not changed', async function () {
+        const id = 'it-test-nochange';
+        await putMonitor(makeMonitor(id, {
+          content: 'hello',
+          contentHash: cyrb53('hello'),
+        }));
+
+        const monitor = makeMonitor(id);
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(true);
+        expect(r.found).to.equal(true);
+        expect(r.preview).to.equal('hello');
+        expect(r.hash).to.equal(cyrb53('hello'));
+        expect(r.changed).to.equal(false);
+      });
+
+      it('should response not ok if url not exist', async function () {
+        const id = 'it-test-badurl';
+        const monitor = makeMonitor(id, {url: 'http://nonexistent.invalid/'});
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(false);
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.not.empty;
+      });
+    });
+
     context('scheduling', function () {
       it('should run a baseline check for a newly added monitor', async function () {
         const id = 'it-new';
