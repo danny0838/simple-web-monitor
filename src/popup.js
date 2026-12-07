@@ -28,16 +28,15 @@ async function init() {
   });
   view = settings.toolbarBehavior === 'logs' ? 'logs' : 'monitors';
   if (view === 'logs') {
-    $('addMonitorBtn').hidden = true;
     $('monitorView').hidden = true;
     $('logView').hidden = false;
     monitorMap = new Map((await WM.getAllMonitors()).map((m) => [m.id, m]));
     logs = await WM.getLogs();
     renderLogs();
   } else {
-    await refreshAddButton();
     await render();
   }
+  await refreshAddButton();
   WM.api.storage.onChanged.addListener(onStorageChanged);
   document.addEventListener('click', () => {
     document.querySelectorAll('.row-menu:not([hidden])').forEach((x) => { x.hidden = true; });
