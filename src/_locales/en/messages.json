@@ -105,16 +105,16 @@
     "message": "Mode"
   },
   "modeStatic": {
-    "message": "Static (fetch HTML)"
+    "message": "Static"
   },
   "modeDynamic": {
     "message": "Dynamic"
   },
   "modeStaticHint": {
-    "message": "Fetches the page HTML in the background. Fast, but cannot run JavaScript (SPAs or login-required pages may not work)."
+    "message": "Loads the page in the background and reads the content (no JavaScript)."
   },
   "modeDynamicHint": {
-    "message": "Loads the page in the configured loader (see Settings) so JavaScript runs, then reads the element."
+    "message": "Automatically loads a temporary page to read the content (JavaScript runs)."
   },
   "fSelectorMode": {
     "message": "Selector mode"

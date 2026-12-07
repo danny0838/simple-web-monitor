@@ -105,16 +105,16 @@
     "message": "模式"
   },
   "modeStatic": {
-    "message": "靜態（抓取 HTML）"
+    "message": "靜態"
   },
   "modeDynamic": {
     "message": "動態"
   },
   "modeStaticHint": {
-    "message": "在背景抓取頁面 HTML。不需開分頁、速度快，但無法執行 JavaScript（SPA 或需登入的頁面可能無法取得內容）。"
+    "message": "在背景載入頁面及讀取內容（無法執行 JavaScript）。"
   },
   "modeDynamicHint": {
-    "message": "在設定中指定的載入器載入頁面（可執行 JavaScript），再讀取元素。"
+    "message": "自動載入臨時頁面以讀取內容（可執行 JavaScript）。"
   },
   "fSelectorMode": {
     "message": "選取模式"

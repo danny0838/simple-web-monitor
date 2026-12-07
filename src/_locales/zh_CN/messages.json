@@ -105,16 +105,16 @@
     "message": "模式"
   },
   "modeStatic": {
-    "message": "静态（抓取 HTML）"
+    "message": "静态"
   },
   "modeDynamic": {
     "message": "动态"
   },
   "modeStaticHint": {
-    "message": "在后台抓取页面 HTML。不需开标签页、速度快，但无法执行 JavaScript（SPA 或需登录的页面可能无法取得内容）。"
+    "message": "在后台加载页面及读取内容（无法执行 JavaScript）。"
   },
   "modeDynamicHint": {
-    "message": "在设置中指定的加载器加载页面（可执行 JavaScript），再读取元素。"
+    "message": "自动加载临时页面以读取内容（可执行 JavaScript）。"
   },
   "fSelectorMode": {
     "message": "选取模式"
