@@ -1294,7 +1294,7 @@ async function exportSettings() {
     settings: await WM.getSettings(),
     groups,
     monitors,
-    trash: await WM.getTrash(),
+    trash,
   };
   downloadJSON(data, `web-monitor-settings-${timestamp()}.json`);
 }
