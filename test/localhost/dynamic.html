@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dynamic fixture</title>
+</head>
+<body>
+  <script>
+    // #x exists only after JavaScript has run, so a static read finds nothing.
+    // The delay is long enough that a single read attempt (dynamicReadTimeout 0)
+    // started right after the page finishes loading still misses it.
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.id = 'x';
+      el.textContent = 'rendered';
+      document.body.appendChild(el);
+    }, 600);
+  </script>
+</body>
+</html>

@@ -3,6 +3,12 @@ import {config as chaiConfig} from './lib/chai.js';
 globalThis.__TEST_SUITE__ = null;
 globalThis.__TEST_QUEUE__ = [];
 
+// Base URL of the fixture server started by test/browser-runner.js. Tab-based
+// tests need a real web page: extensions cannot inject into their own pages and
+// Firefox refuses data: URLs in tabs.
+const fixtureBase = new URL(location.href).searchParams.get('fixtures');
+globalThis.__FIXTURE_URL__ = (name) => (fixtureBase ? new URL(name, fixtureBase).href : name);
+
 // initialize mocha and expose global methods such as describe(), it()
 mocha.setup({
   ui: 'bdd',
@@ -125,6 +131,17 @@ MochaQuery.Query = class Query {
     this.reason = reason;
   }
 };
+
+Object.defineProperties(MochaQuery, Object.getOwnPropertyDescriptors({
+  get noFixtures() {
+    const value = new MochaQuery.Query(
+      globalThis.__FIXTURE_URL__('dummy') === 'dummy',
+      'no fixtures server',
+    );
+    Object.defineProperty(this, 'noFixtures', {value});
+    return value;
+  },
+}));
 
 // expose helpers to global
 Object.assign(globalThis, {

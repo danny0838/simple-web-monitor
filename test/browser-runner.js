@@ -9,6 +9,8 @@ import {Builder} from "selenium-webdriver";
 import chrome from "selenium-webdriver/chrome.js";
 import firefox from "selenium-webdriver/firefox.js";
 
+import {startFixtureServer} from "./server.mjs";
+
 const currentFile = fileURLToPath(import.meta.url);
 const rootDir = path.dirname(currentFile);
 const srcDir = path.resolve(rootDir, path.join("..", "src"));
@@ -140,9 +142,12 @@ async function runTestSuite({browserName, exePath, headless, grep, reporter, kee
   const profileDirectory = await fs.mkdtempSync(path.join(tmpdir(), "web-monitor-tests-"));
 
   let driver = null;
+  let fixture = null;
   let failed;
 
   try {
+    fixture = await startFixtureServer();
+
     console.debug("Launching browser with profile: %s", profileDirectory);
     const {driver: newDriver, options} = await launchDriver({profileDirectory, browserName, exePath, headless});
     driver = newDriver;
@@ -151,7 +156,7 @@ async function runTestSuite({browserName, exePath, headless, grep, reporter, kee
     driver = updatedDriver;
 
     // run tests
-    context = {driver, extensionUrl, grep, reporter};
+    context = {driver, extensionUrl, grep, reporter, fixtureBase: fixture.base};
     const mocha = new Mocha({
       grep,
       reporter,
@@ -186,6 +191,9 @@ async function runTestSuite({browserName, exePath, headless, grep, reporter, kee
 
     console.debug("Removing profile directory ...");
     await fs.rmSync(profileDirectory, {recursive: true, force: true});
+    if (fixture) {
+      await fixture.close();
+    }
   }
 
   return failed;

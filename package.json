@@ -9,6 +9,7 @@
     "build": "node tools/build.js",
     "pack": "node tools/build.js --pack",
     "lint": "eslint .",
+    "fixtures": "node test/server.js",
     "test": "node test/browser-runner.js",
     "check": "npm run lint && npm run test && npm run build && npm run pack"
   },

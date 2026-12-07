@@ -70,3 +70,4 @@ Additional commands:
 - `npm run test` — run unit tests. See `npm run test -- --help` for details.
 - `npm run lint` — lint the code.
 - `npm run lint -- --fix` — automatically fix lint issues.
+- `npm run fixtures` — serve the test fixture pages (`test/localhost/*.html`) over http so one can be opened in a normal browser tab.

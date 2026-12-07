@@ -6,10 +6,11 @@ if (!testContext) {
 
 await buildAndRunTests(testContext);
 
-async function buildAndRunTests({driver, extensionUrl, grep}) {
+async function buildAndRunTests({driver, extensionUrl, grep, fixtureBase}) {
   const testPromises = new Map();
 
-  const testPath = `tests/test.html?grep=${encodeURIComponent(grep)}`;
+  const params = new URLSearchParams({grep, fixtures: fixtureBase || ""});
+  const testPath = `tests/test.html?${params}`;
   await driver.get(`${extensionUrl}${testPath}`);
   await driver.wait(async () => {
     return await driver.executeScript(() => {

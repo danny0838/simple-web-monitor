@@ -12,7 +12,7 @@
 
 import {expect} from './lib/chai.js';
 
-import {sleep, getMonitor, putMonitor, putGroup, cyrb53} from '../api.mjs';
+import {sleep, getMonitor, putMonitor, putGroup, saveSettings, cyrb53} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
@@ -54,6 +54,22 @@ const waitContent = (id) => waitFor(async () => {
   const m = await getMonitor(id);
   return m?.content != null ? m : null;
 });
+
+/**
+ * Close whatever a tab-based check may have left open: a failing test skips its
+ * own cleanup, and nothing else closes the loader window — the storage clear
+ * below only releases tracked live tabs (through the background's
+ * storage.onChanged handler). Runs first, while `wm.loaderWindow` is readable.
+ */
+async function closeLoaderTabs() {
+  for (const tab of await browser.tabs.query({pinned: true})) {
+    await browser.tabs.remove(tab.id).catch(() => {});
+  }
+  const {['wm.loaderWindow']: windowId} = await browser.storage.session.get('wm.loaderWindow');
+  if (windowId) {
+    await browser.windows.remove(windowId).catch(() => {});
+  }
+}
 
 describe('background.js (integration)', function () {
   this.timeout(20000);
@@ -306,6 +322,96 @@ describe('background.js (integration)', function () {
         expect(r.ok).to.equal(false);
         expect(r.found).to.equal(false);
         expect(r.error).to.be.not.empty;
+      });
+    });
+
+    $(context).skipIf($.noFixtures)('dynamic mode', function () {
+      // served by the runner's fixture server (see test/browser-runner.js);
+      // its #x element only exists after JavaScript has run
+      const dynamicUrl = () => globalThis.__FIXTURE_URL__('dynamic.html');
+      const pinnedTabs = () => browser.tabs.query({pinned: true});
+      // poll until the page script adds the element
+      const dynamicReadTimeout = 3;
+
+      afterEach(closeLoaderTabs);
+
+      it('should read the rendered element and close the tab again', async function () {
+        const id = 'it-dyn-read';
+        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        const m = await waitContent(id);
+
+        expect(m.content).to.equal('rendered');
+        expect(m.lastError).to.equal(undefined);
+
+        // the loader tab is closed once the check is done
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+      });
+
+      it('should record lastError on a single attempt while the element is missing', async function () {
+        const id = 'it-dyn-timeout';
+        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicReadTimeout: 0}));
+
+        await checkNow(id);
+        const m = await waitFor(async () => {
+          const cur = await getMonitor(id);
+          return cur?.lastError ? cur : null;
+        });
+
+        expect(m.lastError).to.contain('not found');
+        expect(m.content).to.equal(undefined);
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+      });
+
+      it('should read after the specified delay', async function () {
+        const id = 'it-dyn-delay';
+        const now = Date.now();
+        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicDelay: 1, dynamicReadTimeout: 0}));
+
+        await checkNow(id);
+        // a single attempt, so wait for the check to settle either way and let
+        // a miss report its lastError instead of a bare waitFor timeout
+        const m = await waitFor(async () => {
+          const cur = await getMonitor(id);
+          return cur?.content != null || cur?.lastError ? cur : null;
+        });
+
+        expect(Date.now()).to.be.above(now + 1000);
+        expect(m.lastError).to.equal(undefined);
+        expect(m.content).to.equal('rendered');
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+      });
+
+      it('should find nothing on the same page in static mode', async function () {
+        const id = 'it-dyn-static';
+        await putMonitor(makeMonitor(id, {mode: 'static', url: dynamicUrl()}));
+
+        await checkNow(id);
+        const m = await waitFor(async () => {
+          const cur = await getMonitor(id);
+          return cur?.lastError ? cur : null;
+        });
+
+        expect(m.lastError).to.contain('not found');
+        expect(m.content).to.equal(undefined);
+      });
+
+      it('should read inside the loader window when dynamicLoader is "window"', async function () {
+        const id = 'it-dyn-window';
+        await saveSettings({dynamicLoader: 'window'});
+        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        const m = await waitContent(id);
+
+        expect(m.content).to.equal('rendered');
+        expect(m.lastError).to.equal(undefined);
+
+        const {['wm.loaderWindow']: windowId} = await browser.storage.session.get('wm.loaderWindow');
+        expect(windowId).to.be.a('number');
+        // the check tab is closed again, only the placeholder page is left
+        expect(await browser.tabs.query({windowId})).to.have.lengthOf(1);
       });
     });
 
