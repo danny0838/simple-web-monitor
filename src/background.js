@@ -470,9 +470,9 @@ async function runCheck(monitor) {
   // A stored `content` is the baseline; if its hash is missing (imported or
   // older records) recompute it from the stored content so the comparison works.
   const isFirst = monitor.content == null;
-  if (!isFirst && monitor.contentHash == null) { monitor.contentHash = WM.cyrb53(monitor.content); }
-  const changed = !isFirst && hash !== monitor.contentHash;
   const prevContent = monitor.content;
+  const prevHash = (isFirst || monitor.contentHash != null) ? monitor.contentHash : WM.cyrb53(monitor.content);
+  const changed = !isFirst && hash !== prevHash;
 
   const settings = await WM.getSettings();
   const max = WM.snipLength(settings);
@@ -481,13 +481,14 @@ async function runCheck(monitor) {
   const prev = prevContent != null ? WM.snip(prevContent, prevMax) : undefined;
   monitor.lastScanned = scannedAt;
   monitor.lastError = undefined;
-  monitor.content = WM.snip(text, max);
+  monitor.content = content;
   monitor.contentHash = hash;
 
-  if (isFirst) {
+  if (isFirst || changed) {
     monitor.lastUpdated = scannedAt;
-  } else if (changed) {
-    monitor.lastUpdated = scannedAt;
+  }
+
+  if (changed) {
     for (const a of monitor.actions || []) {
       const type = a?.type;
       if (!type) { continue; }
