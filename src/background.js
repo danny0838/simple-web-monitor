@@ -337,14 +337,19 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
       WM.api.tabs.onRemoved.removeListener(onRemoved);
       fn(arg);
     };
-    const onUpdated = (id, changeInfo) => {
-      if (id !== tabId || changeInfo.status !== 'complete' || loaded) { return; }
+    const onLoaded = () => {
+      if (loaded) { return; }
       loaded = true;
       clearTimeout(timer);
       if (delay > 0) {
         delayTimer = setTimeout(() => finish(resolve), delay);
       } else {
         finish(resolve);
+      }
+    };
+    const onUpdated = (id, changeInfo) => {
+      if (id === tabId && changeInfo.status === 'complete') {
+        onLoaded();
       }
     };
     const onRemoved = (id) => {
@@ -360,7 +365,13 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
     );
     // The page may have finished loading before the listeners attached.
     WM.api.tabs.get(tabId).then((tab) => {
-      if (tab?.status === 'complete') { onUpdated(tabId, {status: 'complete'}); }
+      // Firefox: a just created tab has status=complete and no url, and soon
+      // triggers onUpdated with status=loading and url=...
+      // Chromium: a just created tab has status=loading and no url, and soon
+      // triggers onUpdated with url=...
+      if (tab?.status === 'complete' && tab.url) {
+        onLoaded();
+      }
     }).catch(() => finish(reject, new Error('tab closed during load')));
   });
 }
