@@ -280,6 +280,23 @@ async function saveSettings(settings) {
   await browser.storage.sync.set({[SETTINGS_KEY]: settings});
 }
 
+/**
+ * Whether this platform supports the dedicated dynamic loader window.
+ * @returns {boolean}
+ */
+function supportsLoaderWindow() {
+  return typeof browser.windows?.create === 'function';
+}
+
+/**
+ * Resolve the effective dynamic loader mode on this platform.
+ * @param {object} settings
+ * @returns {'window'|'tab'}
+ */
+function resolveDynamicLoader(settings) {
+  return settings.dynamicLoader === 'window' && supportsLoaderWindow() ? 'window' : 'tab';
+}
+
 function isMonitorStorageKey(key) {
   return key === IDX_KEY || key === SETTINGS_KEY || key.startsWith(MON_PREFIX);
 }
@@ -762,6 +779,8 @@ export {
   groupRateConfig,
   getSettings,
   saveSettings,
+  supportsLoaderWindow,
+  resolveDynamicLoader,
   getLogs,
   setLogs,
   addLog,

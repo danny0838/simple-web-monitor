@@ -119,7 +119,12 @@ function activateTab(id) {
 }
 
 function applySettings(settings) {
-  $('dynamicLoader').value = settings.dynamicLoader === 'window' ? 'window' : 'tab';
+  $('dynamicLoader').value = settings.dynamicLoader;
+  if ($('dynamicLoader').selectedIndex < 0) { $('dynamicLoader').value = 'tab'; }
+  const windowSupported = WM.supportsLoaderWindow();
+  $('dynamicLoader').querySelector('option[value="window"]').disabled = !windowSupported;
+  $('dynamicLoaderHint').hidden = windowSupported || $('dynamicLoader').value !== 'window';
+
   $('toolbarBehavior').value = settings.toolbarBehavior;
   if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = 'monitors'; }
   $('contentLength').value = WM.snipLength(settings);

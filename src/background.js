@@ -426,7 +426,7 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
 
 async function dynamicRead(monitor) {
   const settings = await WM.getSettings();
-  const createArgs = settings.dynamicLoader === 'window'
+  const createArgs = WM.resolveDynamicLoader(settings) === 'window'
     ? {windowId: await ensureLoaderWindow(), url: monitor.url, active: false}
     : {url: monitor.url, active: false, pinned: true};
   const tab = await browser.tabs.create(createArgs);

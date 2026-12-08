@@ -1217,6 +1217,25 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('resolveDynamicLoader()', function () {
+    it('should resolve "window" only when set and windows.create exists', function () {
+      expect(api.supportsLoaderWindow()).to.equal(true);
+      expect(api.resolveDynamicLoader({dynamicLoader: 'window'})).to.equal('window');
+    });
+
+    it('should resolve "tab" for unset or other values', function () {
+      expect(api.resolveDynamicLoader({})).to.equal('tab');
+      expect(api.resolveDynamicLoader({dynamicLoader: 'tab'})).to.equal('tab');
+      expect(api.resolveDynamicLoader({dynamicLoader: 'bogus'})).to.equal('tab');
+    });
+
+    it('should resolve "tab" when windows.create is unavailable', function () {
+      sinon.stub(browser.windows, 'create').value(undefined);
+      expect(api.supportsLoaderWindow()).to.equal(false);
+      expect(api.resolveDynamicLoader({dynamicLoader: 'window'})).to.equal('tab');
+    });
+  });
+
   describe('getLogs()', function () {
     it('should return [] when unset and the stored array otherwise', async function () {
       expect(await api.getLogs()).to.eql([]);

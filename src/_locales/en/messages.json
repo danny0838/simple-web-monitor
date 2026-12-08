@@ -335,6 +335,9 @@
   "loaderSeparateWindow": {
     "message": "Separate loader window"
   },
+  "loaderWindowUnsupported": {
+    "message": "Not supported on this platform; uses a pinned tab instead."
+  },
   "contentLength": {
     "message": "Stored content length (UTF-16 chars)"
   },

@@ -335,6 +335,9 @@
   "loaderSeparateWindow": {
     "message": "独立加载窗口"
   },
+  "loaderWindowUnsupported": {
+    "message": "平台不支持，将使用钉选标签页。"
+  },
   "contentLength": {
     "message": "保存内容长度（UTF-16 字符）"
   },

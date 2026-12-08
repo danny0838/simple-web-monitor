@@ -335,6 +335,9 @@
   "loaderSeparateWindow": {
     "message": "獨立載入視窗"
   },
+  "loaderWindowUnsupported": {
+    "message": "平台不支援，將使用釘選分頁。"
+  },
   "contentLength": {
     "message": "儲存內容長度（UTF-16 字元）"
   },
