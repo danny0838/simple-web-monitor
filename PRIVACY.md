@@ -7,7 +7,7 @@ Simple Web Monitor does not collect, transmit, or share any user data with the d
 | Storage area | Contents |
 |---|---|
 | `storage.sync` | Monitor and group definitions, settings — synced only through your browser's own sync service (Firefox Sync / Chrome Sync), which the developer cannot access |
-| `storage.local` | The change log |
+| `storage.local` | The change log and soft-deleted monitors (trash) |
 | `storage.session` | Temporary state (e.g. an in-progress element pick); cleared automatically when the browser session ends |
 
 ## Network requests
