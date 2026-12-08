@@ -1253,7 +1253,16 @@ function onImportLogsFile(e) {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      if (!data || data.app !== 'web-monitor' || !Array.isArray(data.logs)) {
+      if (data?.app !== 'web-monitor') {
+        throw new Error(`unsupported app: ${data.app}`);
+      }
+      if (data.version !== 1) {
+        throw new Error(`unsupported version: ${data.version}`);
+      }
+      if (data.kind !== 'logs') {
+        throw new Error(`unsupported kind: ${data.kind}`);
+      }
+      if (!Array.isArray(data.logs)) {
         throw new Error('bad format');
       }
       pendingImportLogs = data.logs;
@@ -1307,8 +1316,15 @@ function onImportFile(e) {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      if (!data || data.app !== 'web-monitor' || !Array.isArray(data.monitors) ||
-        (data.trash != null && !Array.isArray(data.trash))) {
+      if (data?.app !== 'web-monitor') {
+        throw new Error(`unsupported app: ${data.app}`);
+      }
+      if (data.version !== 1) {
+        throw new Error(`unsupported version: ${data.version}`);
+      }
+      if (!Array.isArray(data.monitors) ||
+          (data.groups != null && !Array.isArray(data.groups)) ||
+          (data.trash != null && !Array.isArray(data.trash))) {
         throw new Error('bad format');
       }
       pendingImport = data;
