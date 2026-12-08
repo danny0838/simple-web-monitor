@@ -266,8 +266,8 @@ async function getLoaderWindowId() {
   if (!loaderWindowLoaded) {
     loaderWindowLoaded = true;
     try {
-      const r = await WM.api.storage.session.get(LOADER_WINDOW_KEY);
-      loaderWindowId = typeof r[LOADER_WINDOW_KEY] === 'number' ? r[LOADER_WINDOW_KEY] : null;
+      const {[LOADER_WINDOW_KEY]: id} = await WM.api.storage.session.get(LOADER_WINDOW_KEY);
+      loaderWindowId = Number.isInteger(id) ? id : null;
     } catch {
       loaderWindowId = null;
     }
