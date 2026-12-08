@@ -29,6 +29,7 @@ No data is ever sent to the developer or any server operated by the developer.
 | `scripting` | Inject the element picker (`content/picker.js`) into the active tab on demand |
 | `contextMenus` | Provide the "Pick element" right-click menu item |
 | `notifications` | Show system notifications for the `notify` action |
+| `tabHide` | Firefox only: open dynamic-mode check tabs hidden (`tabs.hide`) so they do not appear in the tab strip |
 | `offscreen` | Chromium only: host a hidden DOM document so fetched HTML can be parsed in the service worker (which has no DOM) |
 | `<all_urls>` (host permission) | Fetch monitored page URLs and inject the picker into whatever page you are viewing |
 

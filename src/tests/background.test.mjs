@@ -12,7 +12,7 @@
 
 import {expect} from './lib/chai.js';
 
-import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb53} from '../api.mjs';
+import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb53, supportsHiddenTab} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
@@ -412,6 +412,33 @@ describe('background.js (integration)', function () {
         expect(windowId).to.be.a('number');
         // the check tab is closed again, only the placeholder page is left
         expect(await browser.tabs.query({windowId})).to.have.lengthOf(1);
+      });
+
+      // query({url}) needs the "tabs" permission in Firefox and silently
+      // returns nothing without it, so filter the full list by URL manually
+      const urlTabs = async () => (await browser.tabs.query({})).filter((t) => t.url === dynamicUrl());
+
+      $(it).skipIf(!supportsHiddenTab(), 'hidden tabs not supported')('should read as a hidden tab when dynamicLoader is "htab"', async function () {
+        const id = 'it-dyn-htab';
+        await saveSettings({dynamicLoader: 'htab'});
+        // the 2 s dynamic delay keeps the hidden tab open long enough to observe
+        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicDelay: 2, dynamicReadTimeout}));
+
+        await checkNow(id);
+        const tabs = await waitFor(async () => {
+          const t = await urlTabs();
+          return t.length ? t : null;
+        });
+        expect(tabs).to.have.lengthOf(1);
+        expect(tabs[0].hidden).to.equal(true);
+        expect(tabs[0].pinned).to.equal(false);
+
+        const m = await waitContent(id);
+        expect(m.content).to.equal('rendered');
+        expect(m.lastError).to.equal(undefined);
+        // no leftover tab from the check, pinned or otherwise
+        expect(await urlTabs()).to.have.lengthOf(0);
+        expect(await pinnedTabs()).to.have.lengthOf(0);
       });
 
       it('should preserve settings edited during a delayed check', async function () {

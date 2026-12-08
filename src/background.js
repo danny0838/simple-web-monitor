@@ -426,10 +426,16 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
 
 async function dynamicRead(monitor) {
   const settings = await WM.getSettings();
-  const createArgs = WM.resolveDynamicLoader(settings) === 'window'
+  const dynamicLoader = WM.resolveDynamicLoader(settings);
+  const createArgs = dynamicLoader === 'window'
     ? {windowId: await ensureLoaderWindow(), url: monitor.url, active: false}
-    : {url: monitor.url, active: false, pinned: true};
+    : dynamicLoader === 'htab'
+      ? {url: monitor.url, active: false}
+      : {url: monitor.url, active: false, pinned: true};
   const tab = await browser.tabs.create(createArgs);
+  if (dynamicLoader === 'htab') {
+    browser.tabs.hide(tab.id).catch(() => {}); // async: the tab may close again right away
+  }
   reconcileLoaderTab(tab); // async and do best effort
   try {
     const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;

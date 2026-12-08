@@ -332,10 +332,13 @@
   "loaderPinnedTab": {
     "message": "Pinned tab"
   },
+  "loaderHiddenTab": {
+    "message": "Hidden tab"
+  },
   "loaderSeparateWindow": {
     "message": "Separate loader window"
   },
-  "loaderWindowUnsupported": {
+  "loaderModeUnsupported": {
     "message": "Not supported on this platform; uses a pinned tab instead."
   },
   "contentLength": {

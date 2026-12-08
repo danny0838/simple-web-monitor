@@ -332,10 +332,13 @@
   "loaderPinnedTab": {
     "message": "釘選分頁"
   },
+  "loaderHiddenTab": {
+    "message": "隱藏分頁"
+  },
   "loaderSeparateWindow": {
     "message": "獨立載入視窗"
   },
-  "loaderWindowUnsupported": {
+  "loaderModeUnsupported": {
     "message": "平台不支援，將使用釘選分頁。"
   },
   "contentLength": {

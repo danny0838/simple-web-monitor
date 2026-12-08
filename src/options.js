@@ -119,11 +119,17 @@ function activateTab(id) {
 }
 
 function applySettings(settings) {
-  $('dynamicLoader').value = settings.dynamicLoader;
-  if ($('dynamicLoader').selectedIndex < 0) { $('dynamicLoader').value = 'tab'; }
+  const loader = $('dynamicLoader');
+  loader.value = settings.dynamicLoader;
+  if (loader.selectedIndex < 0) { loader.value = 'tab'; }
   const windowSupported = WM.supportsLoaderWindow();
-  $('dynamicLoader').querySelector('option[value="window"]').disabled = !windowSupported;
-  $('dynamicLoaderHint').hidden = windowSupported || $('dynamicLoader').value !== 'window';
+  const hiddenSupported = WM.supportsHiddenTab();
+  loader.querySelector('option[value="window"]').disabled = !windowSupported;
+  loader.querySelector('option[value="htab"]').disabled = !hiddenSupported;
+  $('dynamicLoaderHint').hidden = !(
+    (loader.value === 'window' && !windowSupported) ||
+    (loader.value === 'htab' && !hiddenSupported)
+  );
 
   $('toolbarBehavior').value = settings.toolbarBehavior;
   if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = 'monitors'; }

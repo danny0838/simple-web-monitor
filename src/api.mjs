@@ -289,12 +289,21 @@ function supportsLoaderWindow() {
 }
 
 /**
+ * Whether this platform can open hidden tabs (`tabs.hide`).
+ * @returns {boolean}
+ */
+function supportsHiddenTab() {
+  return typeof browser.tabs?.hide === 'function';
+}
+
+/**
  * Resolve the effective dynamic loader mode on this platform.
  * @param {object} settings
- * @returns {'window'|'tab'}
+ * @returns {'window'|'htab'|'tab'}
  */
 function resolveDynamicLoader(settings) {
-  return settings.dynamicLoader === 'window' && supportsLoaderWindow() ? 'window' : 'tab';
+  return settings.dynamicLoader === 'window' && supportsLoaderWindow() ? 'window' :
+    settings.dynamicLoader === 'htab' && supportsHiddenTab() ? 'htab' : 'tab';
 }
 
 function isMonitorStorageKey(key) {
@@ -780,6 +789,7 @@ export {
   getSettings,
   saveSettings,
   supportsLoaderWindow,
+  supportsHiddenTab,
   resolveDynamicLoader,
   getLogs,
   setLogs,

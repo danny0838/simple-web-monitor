@@ -332,10 +332,13 @@
   "loaderPinnedTab": {
     "message": "钉选标签页"
   },
+  "loaderHiddenTab": {
+    "message": "隐藏标签页"
+  },
   "loaderSeparateWindow": {
     "message": "独立加载窗口"
   },
-  "loaderWindowUnsupported": {
+  "loaderModeUnsupported": {
     "message": "平台不支持，将使用钉选标签页。"
   },
   "contentLength": {

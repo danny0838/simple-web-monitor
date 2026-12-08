@@ -1234,6 +1234,22 @@ describe('api.mjs', function () {
       expect(api.supportsLoaderWindow()).to.equal(false);
       expect(api.resolveDynamicLoader({dynamicLoader: 'window'})).to.equal('tab');
     });
+
+    it('should resolve "htab" only when set and tabs.hide exists', function () {
+      if (!browser?.tabs?.hide) {
+        sinon.define(browser.tabs, 'hide', () => Promise.resolve([]));
+      }
+      expect(api.supportsHiddenTab()).to.equal(true);
+      expect(api.resolveDynamicLoader({dynamicLoader: 'htab'})).to.equal('htab');
+    });
+
+    it('should resolve "tab" for "htab" when tabs.hide is unavailable', function () {
+      if (browser?.tabs?.hide) {
+        sinon.stub(browser.tabs, 'hide').value(undefined);
+      }
+      expect(api.supportsHiddenTab()).to.equal(false);
+      expect(api.resolveDynamicLoader({dynamicLoader: 'htab'})).to.equal('tab');
+    });
   });
 
   describe('getLogs()', function () {
