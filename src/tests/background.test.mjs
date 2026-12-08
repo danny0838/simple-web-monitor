@@ -12,7 +12,7 @@
 
 import {expect} from './lib/chai.js';
 
-import {sleep, getMonitor, putMonitor, putGroup, saveSettings, cyrb53} from '../api.mjs';
+import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb53} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
@@ -412,6 +412,55 @@ describe('background.js (integration)', function () {
         expect(windowId).to.be.a('number');
         // the check tab is closed again, only the placeholder page is left
         expect(await browser.tabs.query({windowId})).to.have.lengthOf(1);
+      });
+
+      it('should preserve settings edited during a delayed check', async function () {
+        const id = 'it-dyn-clobber';
+        await putMonitor(makeMonitor(id, {
+          mode: 'dynamic',
+          url: dynamicUrl(),
+          dynamicDelay: 1,
+          dynamicReadTimeout: 0,
+          name: 'before',
+          interval: 10,
+        }));
+
+        await checkNow(id);
+        // edit the settings while the delayed dynamic read is still in flight
+        await sleep(200);
+        const mid = await getMonitor(id);
+        mid.name = 'after';
+        mid.interval = 999;
+        await putMonitor(mid);
+
+        const m = await waitFor(async () => {
+          const cur = await getMonitor(id);
+          return cur?.content != null ? cur : null;
+        });
+
+        expect(m.content).to.equal('rendered');
+        // the settings changed mid-check must survive the result write-back
+        expect(m.name).to.equal('after');
+        expect(m.interval).to.equal(999);
+      });
+
+      it('should not resurrect a monitor deleted during a delayed check', async function () {
+        const id = 'it-dyn-delete';
+        await putMonitor(makeMonitor(id, {
+          mode: 'dynamic',
+          url: dynamicUrl(),
+          dynamicDelay: 1,
+          dynamicReadTimeout: 0,
+        }));
+
+        await checkNow(id);
+        await sleep(200);
+        await deleteMonitor(id);
+
+        // let the in-flight check finish so any (wrong) write-back can land
+        await sleep(2000);
+        expect(await getMonitor(id)).to.equal(null);
+        expect(await pinnedTabs()).to.have.lengthOf(0);
       });
     });
 

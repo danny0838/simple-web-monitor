@@ -473,6 +473,17 @@ WM.api.notifications.onClicked.addListener(async (id) => {
   }
 });
 
+// A check must not write back its whole start-of-check record: a dynamic
+// check can run for a long time (dynamicDelay/dynamicReadTimeout) and any
+// settings the user saved meanwhile would be clobbered. Merge only the
+// check-owned fields into the stored record instead; a record deleted
+// mid-check is skipped rather than resurrected by the write.
+async function putCheckFields(id, fields) {
+  const stored = await WM.getMonitor(id);
+  if (!stored) { return; }
+  await WM.putMonitor(Object.assign(stored, fields));
+}
+
 async function runCheck(monitor) {
   const scannedAt = Date.now();
 
@@ -483,9 +494,7 @@ async function runCheck(monitor) {
       throw new Error(result?.error || 'element not found');
     }
   } catch (e) {
-    monitor.lastError = e.message;
-    monitor.lastScanned = scannedAt;
-    await WM.putMonitor(monitor);
+    await putCheckFields(monitor.id, {lastError: e.message, lastScanned: scannedAt});
     await updateBadge();
     return;
   }
@@ -504,13 +513,15 @@ async function runCheck(monitor) {
   const prevMax = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
   const content = WM.snip(text, max);
   const prev = prevContent != null ? WM.snip(prevContent, prevMax) : undefined;
-  monitor.lastScanned = scannedAt;
-  monitor.lastError = undefined;
-  monitor.content = content;
-  monitor.contentHash = hash;
+  const fields = {
+    lastScanned: scannedAt,
+    lastError: undefined,
+    content,
+    contentHash: hash,
+  };
 
   if (isFirst || changed) {
-    monitor.lastUpdated = scannedAt;
+    fields.lastUpdated = scannedAt;
   }
 
   if (changed) {
@@ -519,7 +530,7 @@ async function runCheck(monitor) {
       if (!type) { continue; }
       switch (type) {
         case 'mark': {
-          monitor.updated = true;
+          fields.updated = true;
           break;
         }
         case 'notify': {
@@ -596,7 +607,7 @@ async function runCheck(monitor) {
     }
   }
 
-  await WM.putMonitor(monitor);
+  await putCheckFields(monitor.id, fields);
   await updateBadge();
 }
 
