@@ -100,7 +100,7 @@ async function loadRateWindows() {
   if (rateWindowsLoaded) { return; }
   rateWindowsLoaded = true;
   try {
-    const {[RATE_WINDOWS_KEY]: data} = await WM.api.storage.session.get(RATE_WINDOWS_KEY);
+    const {[RATE_WINDOWS_KEY]: data} = await browser.storage.session.get(RATE_WINDOWS_KEY);
     if (data && typeof data === 'object') {
       for (const [gid, win] of Object.entries(data)) {
         const {windowStart, count} = win || {};
@@ -116,7 +116,7 @@ async function loadRateWindows() {
 
 async function saveRateWindows() {
   try {
-    await WM.api.storage.session.set({[RATE_WINDOWS_KEY]: groupRateWindows});
+    await browser.storage.session.set({[RATE_WINDOWS_KEY]: groupRateWindows});
   } catch (e) {
     console.error('[web-monitor] rate window save failed:', e.message);
   }
@@ -235,7 +235,7 @@ async function staticRead(monitor) {
 }
 
 async function parseHtmlOffscreen(html, selector, selectorMode) {
-  const offscreen = WM.api.offscreen;
+  const offscreen = browser.offscreen;
   if (!offscreen) { throw new Error('offscreen API unavailable'); }
   if (!(await offscreen.hasDocument())) {
     await offscreen.createDocument({
@@ -244,7 +244,7 @@ async function parseHtmlOffscreen(html, selector, selectorMode) {
       justification: 'Parse fetched HTML for static-mode monitors (DOMParser is unavailable in the service worker).',
     });
   }
-  const r = await WM.api.runtime.sendMessage({
+  const r = await browser.runtime.sendMessage({
     type: 'wm:parseHTML',
     html,
     selector,
@@ -266,7 +266,7 @@ async function getLoaderWindowId() {
   if (!loaderWindowLoaded) {
     loaderWindowLoaded = true;
     try {
-      const {[LOADER_WINDOW_KEY]: id} = await WM.api.storage.session.get(LOADER_WINDOW_KEY);
+      const {[LOADER_WINDOW_KEY]: id} = await browser.storage.session.get(LOADER_WINDOW_KEY);
       loaderWindowId = Number.isInteger(id) ? id : null;
     } catch {
       loaderWindowId = null;
@@ -280,9 +280,9 @@ async function setLoaderWindowId(id) {
   loaderWindowLoaded = true;
   try {
     if (id == null) {
-      await WM.api.storage.session.remove(LOADER_WINDOW_KEY);
+      await browser.storage.session.remove(LOADER_WINDOW_KEY);
     } else {
-      await WM.api.storage.session.set({[LOADER_WINDOW_KEY]: id});
+      await browser.storage.session.set({[LOADER_WINDOW_KEY]: id});
     }
   } catch {
     // session storage unavailable; in-memory id still works this run
@@ -299,14 +299,14 @@ async function ensureLoaderWindow() {
   const id = await getLoaderWindowId();
   if (id != null) {
     try {
-      await WM.api.windows.get(id);
+      await browser.windows.get(id);
       return id;
     } catch {
       await setLoaderWindowId(null);
     }
   }
-  const win = await WM.api.windows.create({
-    url: WM.api.runtime.getURL('loader.html'),
+  const win = await browser.windows.create({
+    url: browser.runtime.getURL('loader.html'),
     state: 'minimized',
   });
   await setLoaderWindowId(win.id);
@@ -320,7 +320,7 @@ async function reconcileLoaderTab(tab) {
   };
   if (!Object.keys(updateArgs).length) { return; }
   try {
-    await WM.api.tabs.update(tab.id, updateArgs);
+    await browser.tabs.update(tab.id, updateArgs);
   } catch {
     // best effort: the tab may already be closed again
   }
@@ -346,8 +346,8 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
       settled = true;
       clearTimeout(timer);
       if (delayTimer) { clearTimeout(delayTimer); }
-      WM.api.tabs.onUpdated.removeListener(onUpdated);
-      WM.api.tabs.onRemoved.removeListener(onRemoved);
+      browser.tabs.onUpdated.removeListener(onUpdated);
+      browser.tabs.onRemoved.removeListener(onRemoved);
       fn(arg);
     };
     const onLoaded = () => {
@@ -370,14 +370,14 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
         finish(reject, new Error(loaded ? 'tab closed during delay' : 'tab closed during load'));
       }
     };
-    WM.api.tabs.onUpdated.addListener(onUpdated);
-    WM.api.tabs.onRemoved.addListener(onRemoved);
+    browser.tabs.onUpdated.addListener(onUpdated);
+    browser.tabs.onRemoved.addListener(onRemoved);
     const timer = setTimeout(
       () => finish(reject, new Error('page load timed out')),
       timeout,
     );
     // The page may have finished loading before the listeners attached.
-    WM.api.tabs.get(tabId).then((tab) => {
+    browser.tabs.get(tabId).then((tab) => {
       // Firefox: a just created tab has status=complete and no url, and soon
       // triggers onUpdated with status=loading and url=...
       // Chromium: a just created tab has status=loading and no url, and soon
@@ -402,7 +402,7 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
   let lastResult;
   for (;;) {
     try {
-      const r = await WM.api.scripting.executeScript({
+      const r = await browser.scripting.executeScript({
         target: {tabId},
         func: extractElementInPage,
         args: [monitor.selector, monitor.selectorMode],
@@ -429,7 +429,7 @@ async function dynamicRead(monitor) {
   const createArgs = settings.dynamicLoader === 'window'
     ? {windowId: await ensureLoaderWindow(), url: monitor.url, active: false}
     : {url: monitor.url, active: false, pinned: true};
-  const tab = await WM.api.tabs.create(createArgs);
+  const tab = await browser.tabs.create(createArgs);
   reconcileLoaderTab(tab); // async and do best effort
   try {
     const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
@@ -438,7 +438,7 @@ async function dynamicRead(monitor) {
     return await readTab(tab.id, monitor, {timeout});
   } finally {
     try {
-      await WM.api.tabs.remove(tab.id);
+      await browser.tabs.remove(tab.id);
     } catch {
       // tab may already be gone
     }
@@ -457,8 +457,8 @@ async function updateBadge() {
   try {
     const monitors = await WM.getAllMonitors();
     const count = monitors.filter((m) => m.updated).length;
-    await WM.api.action.setBadgeText({text: count ? String(count) : ''});
-    await WM.api.action.setBadgeBackgroundColor({color: '#e11d48'});
+    await browser.action.setBadgeText({text: count ? String(count) : ''});
+    await browser.action.setBadgeBackgroundColor({color: '#e11d48'});
   } catch (e) {
     console.error('[web-monitor] badge update failed:', e);
   }
@@ -466,10 +466,10 @@ async function updateBadge() {
 
 // Notification ids are monitor ids (see the notify action), so a click can
 // resolve the monitor and open its page.
-WM.api.notifications.onClicked.addListener(async (id) => {
+browser.notifications.onClicked.addListener(async (id) => {
   const monitor = await WM.getMonitor(id);
   if (monitor?.url && /^https?:\/\//i.test(monitor.url)) {
-    await WM.api.tabs.create({url: monitor.url});
+    await browser.tabs.create({url: monitor.url});
   }
 });
 
@@ -535,11 +535,11 @@ async function runCheck(monitor) {
         }
         case 'notify': {
           try {
-            await WM.api.notifications.create(monitor.id, {
+            await browser.notifications.create(monitor.id, {
               type: 'basic',
               title: monitor.name,
               message: content,
-              iconUrl: WM.api.runtime.getURL('icons/128.png'),
+              iconUrl: browser.runtime.getURL('icons/128.png'),
               eventTime: scannedAt,
             });
           } catch (e) {
@@ -588,7 +588,7 @@ async function runCheck(monitor) {
           // send message asynchronously to prevent blocking
           (async () => {
             try {
-              await WM.api.runtime.sendMessage(a.extensionId, {
+              await browser.runtime.sendMessage(a.extensionId, {
                 cmd: 'wm:update',
                 time: scannedAt,
                 monitorId: monitor.id,
@@ -646,7 +646,7 @@ async function reconcileSchedule(monitors, now = Date.now()) {
 
     let earliest = null;
     if (partial) {
-      const prevSchedule = (await WM.api.alarms.get(TIMER_ALARM))?.scheduledTime;
+      const prevSchedule = (await browser.alarms.get(TIMER_ALARM))?.scheduledTime;
       if (prevSchedule > now) { earliest = prevSchedule; }
     }
     for (const {at} of sched) {
@@ -658,19 +658,19 @@ async function reconcileSchedule(monitors, now = Date.now()) {
     }
 
     clearAccessoryTimer();
-    await WM.api.alarms.clear(TIMER_ALARM);
+    await browser.alarms.clear(TIMER_ALARM);
     fireTimer.elapsed = false;
 
     if (earliest == null) {
       // No future due time to arm. Keep a watchdog alarm when there are
       // schedulable monitors, so a worker restart can still recover.
       if (sched.some(({at}) => at != null)) {
-        await WM.api.alarms.create(TIMER_ALARM, {when: Date.now() + ALARM_MIN_DELAY_MS});
+        await browser.alarms.create(TIMER_ALARM, {when: Date.now() + ALARM_MIN_DELAY_MS});
       }
       return;
     }
 
-    await WM.api.alarms.create(TIMER_ALARM, {when: earliest});
+    await browser.alarms.create(TIMER_ALARM, {when: earliest});
     const delay = earliest - now;
     // Below this delay browsers may clamp alarm firing. Set up accessoryTimer to
     // cover the gap while the worker is alive. The alarm remains as a backstop.
@@ -688,12 +688,12 @@ async function fireTimer() {
   reconcileSchedule();
 }
 
-WM.api.alarms.onAlarm.addListener((alarm) => {
+browser.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== TIMER_ALARM) { return; }
   fireTimer();
 });
 
-WM.api.storage.onChanged.addListener((changes, area) => {
+browser.storage.onChanged.addListener((changes, area) => {
   if (area !== 'sync') { return; }
   if (changes[WM.SETTINGS_KEY]) { applyToolbarPopup(); }
   const keys = Object.keys(changes);
@@ -720,13 +720,12 @@ WM.api.storage.onChanged.addListener((changes, area) => {
 // Context menu: pick an element on the page -> options add-monitor flow
 // ---------------------------------------------------------------------------
 
-const menusApi = WM.api.contextMenus || WM.api.menus;
 const MENU_PICK_ID = 'wm-pick-element';
 
 async function setupContextMenu() {
-  if (!menusApi) { return; }
-  await menusApi.removeAll();
-  await menusApi.create({
+  if (!browser.contextMenus) { return; }
+  await browser.contextMenus.removeAll();
+  await browser.contextMenus.create({
     id: MENU_PICK_ID,
     title: t('menuPickElement'),
     contexts: ['all'],
@@ -734,8 +733,8 @@ async function setupContextMenu() {
   });
 }
 
-if (menusApi) {
-  menusApi.onClicked.addListener((info, tab) => {
+if (browser.contextMenus) {
+  browser.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== MENU_PICK_ID || !tab || tab.id == null) { return; }
     if (!/^https?:\/\//i.test(String(info.pageUrl || ''))) { return; }
     WM.injectPicker(tab.id).catch((e) => {
@@ -744,7 +743,7 @@ if (menusApi) {
   });
 }
 
-WM.api.runtime.onInstalled.addListener(() => {
+browser.runtime.onInstalled.addListener(() => {
   setupContextMenu().catch(() => {});
   updateBadge();
 });
@@ -756,15 +755,15 @@ WM.api.runtime.onInstalled.addListener(() => {
 async function applyToolbarPopup() {
   try {
     const settings = await WM.getSettings();
-    await WM.api.action.setPopup({popup: settings.toolbarBehavior === 'options' ? '' : 'popup.html'});
+    await browser.action.setPopup({popup: settings.toolbarBehavior === 'options' ? '' : 'popup.html'});
   } catch (e) {
     console.error('[web-monitor] toolbar popup setup failed:', e.message);
   }
 }
 
 // Only fires while the popup is disabled (toolbarBehavior === 'options').
-WM.api.action.onClicked.addListener(() => {
-  WM.api.runtime.openOptionsPage();
+browser.action.onClicked.addListener(() => {
+  browser.runtime.openOptionsPage();
 });
 
 // Top-level init runs on every worker/event-page load, so the timer and a
@@ -821,10 +820,10 @@ async function handleElementPicked(msg) {
     pageTitle: msg.pageTitle || '',
     pageUrl,
   });
-  await WM.api.runtime.openOptionsPage();
+  await browser.runtime.openOptionsPage();
 }
 
-WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') { return false; }
   switch (msg.type) {
     case 'wm:test':

@@ -732,10 +732,7 @@ function fmtTime(ts) {
 
 const i18n = {t, apply: applyI18n, fmtTime};
 
-const api = browser;
-
 export {
-  api,
   MON_PREFIX,
   IDX_KEY,
   SETTINGS_KEY,

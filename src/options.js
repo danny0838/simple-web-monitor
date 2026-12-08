@@ -49,7 +49,7 @@ async function init() {
   const settings = await WM.getSettings();
   applySettings(settings);
   await reload();
-  WM.api.storage.onChanged.addListener(onStorageChanged);
+  browser.storage.onChanged.addListener(onStorageChanged);
   await consumePendingEdit();
   await consumePendingPick();
 }
@@ -285,7 +285,7 @@ function renderMonitor(m) {
   const checkBtn = el('button', 'btn small', t('checkNow'));
   checkBtn.type = 'button';
   checkBtn.addEventListener('click', () => {
-    WM.api.runtime.sendMessage({type: 'wm:checkNow', id: m.id}).catch(() => {});
+    browser.runtime.sendMessage({type: 'wm:checkNow', id: m.id}).catch(() => {});
   });
   actions.appendChild(checkBtn);
 
@@ -404,7 +404,7 @@ function groupActions(g) {
     const ids = descendantGroupIds(groups, g.id);
     const list = monitors.filter((m) => ids.has(m.groupId)).map((m) => m.id);
     if (list.length) {
-      WM.api.runtime.sendMessage({type: 'wm:checkNow', id: list}).catch(() => {});
+      browser.runtime.sendMessage({type: 'wm:checkNow', id: list}).catch(() => {});
     }
   });
   actions.appendChild(checkBtn);
@@ -997,7 +997,7 @@ async function runTest() {
   box.textContent = '…';
   let resp;
   try {
-    resp = await WM.api.runtime.sendMessage({
+    resp = await browser.runtime.sendMessage({
       type: 'wm:test',
       monitor: Object.assign({id: $('editingId').value || null}, data),
     });
@@ -1023,7 +1023,7 @@ async function runCheckNow() {
   const btn = $('checkNowBtn');
   btn.disabled = true;
   try {
-    await WM.api.runtime.sendMessage({type: 'wm:checkNow', id: eid});
+    await browser.runtime.sendMessage({type: 'wm:checkNow', id: eid});
   } catch {
     // ignore
   } finally {

@@ -15,7 +15,7 @@ const shownMonitorIds = new Set();
 
 async function init() {
   WM.i18n.apply();
-  $('optionsBtn').addEventListener('click', () => WM.api.runtime.openOptionsPage());
+  $('optionsBtn').addEventListener('click', () => browser.runtime.openOptionsPage());
   $('addMonitorBtn').addEventListener('click', pickElementOnPage);
   const cb = $('autoClearUpdated');
   const settings = await WM.getSettings();
@@ -37,7 +37,7 @@ async function init() {
     await render();
   }
   await refreshAddButton();
-  WM.api.storage.onChanged.addListener(onStorageChanged);
+  browser.storage.onChanged.addListener(onStorageChanged);
   document.addEventListener('click', () => {
     document.querySelectorAll('.row-menu:not([hidden])').forEach((x) => { x.hidden = true; });
   });
@@ -80,7 +80,7 @@ function onStorageChanged(changes, area) {
 async function refreshAddButton() {
   const btn = $('addMonitorBtn');
   try {
-    const tabs = await WM.api.tabs.query({active: true, currentWindow: true});
+    const tabs = await browser.tabs.query({active: true, currentWindow: true});
     const tab = tabs && tabs[0];
     // tab.url is only exposed for pages the extension may access; internal
     // pages (chrome://, about:, ...) come back empty and cannot host the picker.
@@ -94,7 +94,7 @@ async function refreshAddButton() {
 
 async function pickElementOnPage() {
   try {
-    const tabs = await WM.api.tabs.query({active: true, currentWindow: true});
+    const tabs = await browser.tabs.query({active: true, currentWindow: true});
     const tab = tabs && tabs[0];
     if (tab?.id != null && /^https?:\/\//i.test(tab.url || '')) {
       await WM.injectPicker(tab.id);
@@ -143,7 +143,7 @@ function appendRowMenu(head, monitor, onDelete) {
     e.stopPropagation();
     if (!monitor) { return; }
     await WM.setPendingEdit(monitor.id);
-    await WM.api.runtime.openOptionsPage();
+    await browser.runtime.openOptionsPage();
     menu.hidden = true;
   });
 

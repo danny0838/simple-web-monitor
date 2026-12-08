@@ -1,6 +1,6 @@
 import * as WM from './api.mjs';
 
-WM.api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== 'wm:parseHTML') { return false; }
   try {
     const doc = new DOMParser().parseFromString(msg.html, 'text/html');
