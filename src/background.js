@@ -417,17 +417,6 @@ browser.notifications.onClicked.addListener(async (id) => {
   }
 });
 
-// A check must not write back its whole start-of-check record: a dynamic
-// check can run for a long time (dynamicDelay/dynamicReadTimeout) and any
-// settings the user saved meanwhile would be clobbered. Merge only the
-// check-owned fields into the stored record instead; a record deleted
-// mid-check is skipped rather than resurrected by the write.
-async function putCheckFields(id, fields) {
-  const stored = await WM.getMonitor(id);
-  if (!stored) { return; }
-  await WM.putMonitor(Object.assign(stored, fields));
-}
-
 async function runCheck(monitor) {
   const scannedAt = Date.now();
 
@@ -438,7 +427,7 @@ async function runCheck(monitor) {
       throw new Error(result?.error || 'element not found');
     }
   } catch (e) {
-    await putCheckFields(monitor.id, {lastError: e.message, lastScanned: scannedAt});
+    await WM.updateMonitor(monitor.id, {lastError: e.message, lastScanned: scannedAt});
     await updateBadge();
     return;
   }
@@ -551,7 +540,7 @@ async function runCheck(monitor) {
     }
   }
 
-  await putCheckFields(monitor.id, fields);
+  await WM.updateMonitor(monitor.id, fields);
   await updateBadge();
 }
 

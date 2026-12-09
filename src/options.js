@@ -277,7 +277,7 @@ function renderMonitor(m) {
   cb.title = t('fEnabled');
   cb.addEventListener('change', () => {
     m.enabled = cb.checked;
-    WM.putMonitor(m);
+    WM.updateMonitor(m.id, {enabled: m.enabled});
   });
 
   const name = document.createElement('a');
@@ -289,7 +289,7 @@ function renderMonitor(m) {
     name.addEventListener('click', () => {
       if (autoClearUpdated && m.updated) {
         m.updated = false;
-        WM.putMonitor(m);
+        WM.updateMonitor(m.id, {updated: m.updated});
       }
     });
   }
@@ -1175,7 +1175,7 @@ function renderLogs() {
       nameEl.addEventListener('click', () => {
         if (autoClearUpdated && isUpdated) {
           monitor.updated = false;
-          WM.putMonitor(monitor);
+          WM.updateMonitor(monitor.id, {updated: monitor.updated});
         }
       });
     } else {

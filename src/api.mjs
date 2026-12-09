@@ -51,6 +51,18 @@ async function putMonitor(monitorOrList) {
 }
 
 /**
+ * Merge props into the stored monitor record; absent, deleted, or unrelated
+ * fields are untouched (re-reads first to avoid clobbering concurrent writes).
+ * @param {string} id
+ * @param {object} props
+ */
+async function updateMonitor(id, props) {
+  const monitor = await getMonitor(id);
+  if (!monitor) { return; }
+  await putMonitor(Object.assign(monitor, props));
+}
+
+/**
  * Bulk-write the whole monitor list (used by options page / import).
  * @param {object[]} monitors
  */
@@ -815,6 +827,7 @@ export {
   getAllMonitors,
   getMonitor,
   putMonitor,
+  updateMonitor,
   saveMonitors,
   deleteMonitor,
   parseCron,

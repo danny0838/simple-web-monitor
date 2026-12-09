@@ -930,6 +930,24 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('updateMonitor()', function () {
+    it('should update specified monitor properties', async function () {
+      const m = api.newMonitor({id: 'm1', interval: 123, lastScanned: 1});
+      await api.putMonitor(m);
+      await api.updateMonitor(m.id, {lastScanned: 2, lastUpdated: 3});
+      const u = sync.data.get('wm.m.m1');
+      expect(u.interval).to.equal(123);
+      expect(u.lastScanned).to.equal(2);
+      expect(u.lastUpdated).to.equal(3);
+    });
+
+    it('should skip non-existent monitor', async function () {
+      await api.updateMonitor('m1', {p2: 'prop-2', p3: 'prop-3'});
+      expect(sync.data.get('wm.index')).to.equal(undefined);
+      expect(sync.data.get('wm.m.m1')).to.equal(undefined);
+    });
+  });
+
   describe('saveMonitors()', function () {
     it('should rewrite index and records and drop stale monitor keys', async function () {
       sync.data.set('wm.m.old', {id: 'old'});

@@ -101,7 +101,7 @@ function clearUpdated(entry) {
   const m = monitorMap.get(entry.monitorId);
   if (m?.updated) {
     m.updated = false;
-    WM.putMonitor(m);
+    WM.updateMonitor(m.id, {updated: m.updated});
   }
 }
 
@@ -123,7 +123,7 @@ function appendRowMenu(head, monitor, onDelete) {
     e.stopPropagation();
     if (!monitor) { return; }
     monitor.updated = !monitor.updated;
-    WM.putMonitor(monitor);
+    WM.updateMonitor(monitor.id, {updated: monitor.updated});
     menu.hidden = true;
   });
 
@@ -251,7 +251,7 @@ async function render() {
     row.addEventListener('click', () => {
       if (autoClearUpdated && m.updated) {
         m.updated = false;
-        WM.putMonitor(m);
+        WM.updateMonitor(m.id, {updated: m.updated});
       }
     });
     list.appendChild(row);
