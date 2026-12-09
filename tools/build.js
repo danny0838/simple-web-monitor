@@ -13,9 +13,11 @@ import {ZipWriter, BlobWriter, BlobReader} from '@zip.js/zip.js';
 
 const PACKAGES = {firefox: 'xpi', chromium: 'zip'};
 const CONTENT_DIR = path.join(SRC_DIR, 'content');
+const SNIPPET_DIR = path.join(SRC_DIR, 'snippet');
 const MANIFEST_PATH = path.join(SRC_DIR, 'manifest.json');
-// content/<name>/ holds rollup inputs; only the generated content/<name>.js ships.
-const PACK_EXCLUDE = /^(?:content\/[^/]+\/|tests\/)/;
+// content/<name>/ and snippet/<name>/ hold rollup inputs; only the generated
+// content/<name>.js and snippet/<name>.mjs ship.
+const PACK_EXCLUDE = /^(?:content\/[^/]+\/|snippet\/[^/]+\/|tests\/)/;
 
 /** Write package.json's version into src/manifest.json, keeping its formatting. */
 function syncManifestVersion() {
@@ -46,6 +48,37 @@ async function bundleContent() {
     await bundle.close();
     fs.writeFileSync(path.join(CONTENT_DIR, `${name}.js`), output[0].code);
     console.log(`bundled content/${name}.js`);
+  }
+}
+
+/**
+ * Bundle every snippet/<name>/index.js into src/snippet/<name>.mjs, embedding the
+ * rollup iife inside an exported wrapper so that executeScript({func}) serializes
+ * the whole bundle: only the function source survives serialization, no closure.
+ */
+async function bundleSnippets() {
+  const dirs = fs.readdirSync(SNIPPET_DIR, {withFileTypes: true})
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .filter((name) => fs.existsSync(path.join(SNIPPET_DIR, name, 'index.js')));
+  for (const name of dirs) {
+    const bundle = await rollup({input: path.join(SNIPPET_DIR, name, 'index.js')});
+    const {output} = await bundle.generate({
+      format: 'iife',
+      name: '__injectedBundle',
+      exports: 'default',
+    });
+    await bundle.close();
+    const code = [
+      '/* eslint-disable */',
+      'export function injectedFunction(...args) {',
+      output[0].code.trimEnd(),
+      '  return __injectedBundle(...args);',
+      '}',
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(SNIPPET_DIR, `${name}.mjs`), code);
+    console.log(`bundled snippet/${name}.mjs`);
   }
 }
 
@@ -89,9 +122,9 @@ const {values} = parseArgs({
 if (values.help) {
   console.log(`Usage: node tools/build.js [--pack] [-h|--help]
 
-  --pack     bundle content scripts, then zip src/ into both
+  --pack     bundle content scripts and snippets, then zip src/ into both
              dist/web-monitor-firefox.xpi and dist/web-monitor-chromium.zip
-             (skips the content/<name>/ bundle sources)
+             (skips the content/<name>/ and snippet/<name>/ bundle sources)
   -h, --help show this help
 
 Always syncs the package.json version into src/manifest.json.`);
@@ -100,6 +133,7 @@ Always syncs the package.json version into src/manifest.json.`);
 
 syncManifestVersion();
 await bundleContent();
+await bundleSnippets();
 checkSyntax();
 if (values.pack) {
   await packAll();

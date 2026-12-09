@@ -1,4 +1,5 @@
 import * as WM from './api.mjs';
+import {injectedFunction as extractElementInPage} from './snippet/extractor.mjs';
 
 const {t} = WM.i18n;
 
@@ -154,68 +155,6 @@ async function acquireGroupSlot(groupId) {
   win.count += 1;
   await saveRateWindows();
   return {allowed: true};
-}
-
-// ---------------------------------------------------------------------------
-// Element extraction
-// ---------------------------------------------------------------------------
-
-/**
- * Self-contained function injected into pages via scripting.executeScript.
- * Must not reference anything outside its own scope.
- * @param {string} selector
- * @param {string} selectorMode
- * @returns {{found: boolean, text?: string, error?: string}}
- */
-function extractElementInPage(selector, selectorMode) {
-  // Selector encoding: 'xpath:' prefix → XPath, otherwise CSS.
-  let type = 'css';
-  let sel = String(selector || '');
-  if (sel.startsWith('xpath:')) {
-    type = 'xpath';
-    sel = sel.slice(6).trim();
-  } else if (sel.startsWith('css:')) {
-    sel = sel.slice(4).trim();
-  }
-  function norm(s) {
-    return (s || '').replace(/\s+/g, ' ').trim();
-  }
-  function textOf(el) {
-    let text = el.textContent || '';
-    const tag = el.tagName;
-    if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
-      text += ' ' + el.value;
-    }
-    return text;
-  }
-  const all = selectorMode === 'all';
-  let els;
-  try {
-    if (type === 'xpath') {
-      // 7 === ORDERED_NODE_SNAPSHOT, 9 === FIRST_ORDERED_NODE
-      const r = document.evaluate(sel, document, null, all ? 7 : 9, null);
-      els = [];
-      if (all) {
-        for (let i = 0; ; i += 1) {
-          const n = r.snapshotItem(i);
-          if (!n) { break; }
-          els.push(n);
-        }
-      } else if (r.singleNodeValue) {
-        els.push(r.singleNodeValue);
-      }
-    } else {
-      els = all ? Array.from(document.querySelectorAll(sel)) : [];
-      if (!all) {
-        const el = document.querySelector(sel);
-        els = el ? [el] : [];
-      }
-    }
-  } catch (e) {
-    return {found: false, error: 'Invalid selector: ' + e.message};
-  }
-  if (!els.length) { return {found: false}; }
-  return {found: true, text: norm(els.map(textOf).join(', '))};
 }
 
 // ---------------------------------------------------------------------------
