@@ -60,8 +60,8 @@ async function saveMonitors(monitors) {
   for (const m of monitors) { sets[MON_PREFIX + m.id] = m; }
   await browser.storage.sync.set(sets);
   // remove stale monitor keys
-  const all = await browser.storage.sync.get(null);
-  const stale = Object.keys(all).filter(
+  const all = await browser.storage.sync.getKeys();
+  const stale = all.filter(
     (k) => k.startsWith(MON_PREFIX) && !ids.includes(k.slice(MON_PREFIX.length)),
   );
   if (stale.length) { await browser.storage.sync.remove(stale); }
@@ -237,8 +237,8 @@ async function saveGroups(groups) {
   const sets = {[GIDX_KEY]: ids};
   for (const g of groups) { sets[GRO_PREFIX + g.id] = g; }
   await browser.storage.sync.set(sets);
-  const all = await browser.storage.sync.get(null);
-  const stale = Object.keys(all).filter(
+  const all = await browser.storage.sync.getKeys();
+  const stale = all.filter(
     (k) => k.startsWith(GRO_PREFIX) && !ids.includes(k.slice(GRO_PREFIX.length)),
   );
   if (stale.length) { await browser.storage.sync.remove(stale); }

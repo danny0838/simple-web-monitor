@@ -3,7 +3,7 @@
 
 ## Structure
 - Node package (`"type": "module"`); extension source in `src/` (loadable directly once content and snippet bundles exist), 3rd libraries in `src/lib/`, unit + integration tests in `src/tests/` (`background.test.mjs` drives the live background via storage/messages and requires a clean profile; mocha/chai/sinon bundles in `src/tests/lib/`, excluded from packages) + `test/` (selenium runner + fixture server at repo root, with the served fixture pages in `test/localhost/`), build tools in `tools/*.js`; `dist/` (gitignored) holds only packaged `.xpi`/`.zip`.
-- Cross-browser Manifest V3: single shared `src/manifest.json` — `background` declares both `page` (Firefox event page via `background.html`) and `service_worker` + `type: module` (Chromium); each browser ignores the other's keys. `minimum_chrome_version: 148`, gecko `strict_min_version: 121.0`.
+- Cross-browser Manifest V3: single shared `src/manifest.json` — `background` declares both `page` (Firefox event page via `background.html`) and `service_worker` + `type: module` (Chromium); each browser ignores the other's keys. `minimum_chrome_version: 148`, gecko `strict_min_version: 143.0` (gecko_android likewise 143.0).
 - Shared helpers: `src/api.mjs` has named exports consumed via `import * as WM` (`WM.i18n = {t, apply, fmtTime}`, `WM.extractFromDocument`; DOM helpers `$`/`el` and import validators `sanitizeMonitor`/`sanitizeGroup`/`sanitizeLog` also live here — page scripts destructure them, e.g. `const {t, fmtTime} = WM.i18n; const {$, el} = WM;`). Code uses the `browser` namespace on both platforms — Chromium provides it natively from Chrome 148.
 - i18n via `_locales/{en,zh_TW,zh_CN}`; UI strings use `__MSG_*__` placeholders in HTML text/attributes, applied by `WM.i18n.apply`.
 

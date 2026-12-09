@@ -55,7 +55,7 @@ jobs:
           - browser: firefox
             version: 'latest'
           - browser: firefox
-            version: '140.0'
+            version: '143.0'
 
     steps:
       - name: Checkout code
