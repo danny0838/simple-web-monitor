@@ -1126,15 +1126,13 @@ function populateLogFilter() {
 function renderLogs() {
   const filter = $('logFilter').value;
   const items = logs.filter((l) => !filter || l.monitorId === filter);
-  const updatedIds = new Set();
-  for (const m of monitors) {
-    if (m.updated) { updatedIds.add(m.id); }
-  }
+  const monitorsMap = new Map(monitors.map(m => [m.id, m]));
   const list = $('logList');
   list.textContent = '';
   $('logsEmpty').hidden = items.length > 0;
   for (const entry of items) {
-    const isUpdated = updatedIds.has(entry?.monitorId);
+    const monitor = monitorsMap.get(entry?.monitorId);
+    const isUpdated = !!monitor?.updated;
     const row = el('div', 'log-entry' + (isUpdated ? ' updated' : ''));
     const head = el('div', 'log-head');
     const timeEl = el('span', 'log-time muted', fmtTime(entry.time));
@@ -1149,11 +1147,8 @@ function renderLogs() {
       nameEl.rel = 'noopener';
       nameEl.addEventListener('click', () => {
         if (autoClearUpdated && isUpdated) {
-          const m = monitors.find(m => m.id === entry.monitorId);
-          if (m) {
-            m.updated = false;
-            WM.putMonitor(m);
-          }
+          monitor.updated = false;
+          WM.putMonitor(monitor);
         }
       });
     } else {
@@ -1161,6 +1156,12 @@ function renderLogs() {
     }
     nameEl.textContent = entry.name || entry.monitorId || '';
     head.appendChild(nameEl);
+    const actions = el('div', 'actions');
+    const editBtn = el('button', 'btn small', t('editMonitor'));
+    editBtn.type = 'button';
+    editBtn.addEventListener('click', () => openEditor(monitor));
+    editBtn.disabled = !monitor;
+    actions.appendChild(editBtn);
     const delBtn = el('button', 'btn small danger', t('delete'));
     delBtn.type = 'button';
     delBtn.addEventListener('click', async () => {
@@ -1171,7 +1172,8 @@ function renderLogs() {
       populateLogFilter();
       renderLogs();
     });
-    head.appendChild(delBtn);
+    actions.appendChild(delBtn);
+    head.appendChild(actions);
     row.appendChild(head);
     if (entry.message) {
       row.appendChild(el('div', 'log-message', entry.message));
