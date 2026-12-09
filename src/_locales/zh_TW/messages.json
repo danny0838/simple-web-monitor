@@ -14,8 +14,8 @@
   "noUpdates": {
     "message": "目前沒有更新。"
   },
-  "popupAutoMark": {
-    "message": "自動取消更新標示"
+  "autoClearUpdated": {
+    "message": "點選連結時自動取消更新標示"
   },
   "moreActions": {
     "message": "更多動作"

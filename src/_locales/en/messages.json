@@ -14,8 +14,8 @@
   "noUpdates": {
     "message": "No updates."
   },
-  "popupAutoMark": {
-    "message": "Auto-clear update mark"
+  "autoClearUpdated": {
+    "message": "Auto-clear update mark when opening a link"
   },
   "moreActions": {
     "message": "More actions"

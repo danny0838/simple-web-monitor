@@ -138,15 +138,3 @@ body {
 
 .muted { color: #6b7280; }
 .empty, #empty { padding: 16px; text-align: center; color: #6b7280; }
-
-.option {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  font-size: 12px;
-  color: #374151;
-  border-top: 1px solid #e5e7eb;
-  background: #fff;
-  cursor: pointer;
-}

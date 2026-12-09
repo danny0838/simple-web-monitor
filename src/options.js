@@ -94,6 +94,10 @@ function bindEvents() {
     const s = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, s, {toolbarBehavior: e.target.value}));
   });
+  $('autoClearUpdated').addEventListener('change', async (e) => {
+    const s = await WM.getSettings();
+    await WM.saveSettings(Object.assign({}, s, {autoClearUpdated: e.target.checked}));
+  });
   for (const key of ['contentLength', 'prevLength']) {
     $(key).addEventListener('change', async (e) => {
       const n = e.target.valueAsNumber;
@@ -120,7 +124,7 @@ function activateTab(id) {
 }
 
 function applySettings(settings) {
-  autoClearUpdated = settings.autoClearUpdated !== false;
+  $('autoClearUpdated').checked = autoClearUpdated = settings.autoClearUpdated !== false;
 
   const loader = $('dynamicLoader');
   loader.value = settings.dynamicLoader;

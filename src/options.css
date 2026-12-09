@@ -60,7 +60,7 @@ main {
   flex-wrap: wrap;
 }
 
-.head-actions .check { align-items: center; gap: 4px; }
+.head-actions .check { align-items: center; gap: 4px; font-size: 13px; }
 .head-actions .check input { margin-top: 0; }
 
 .tabs {
@@ -293,10 +293,11 @@ main {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13px;
 }
 
-.check input { margin-top: 3px; }
+.grid .check { font-size: 13px; }
+
+.grid .check input { margin-top: 3px; }
 .check small { display: block; }
 
 .grid label.check { flex-direction: row; gap: 8px; }
@@ -382,6 +383,54 @@ main {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.settings-row label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.settings-row label.check input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  margin: 0;
+  width: 40px;
+  height: 24px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #e5e7eb;
+  transition: background .15s, border-color .15s;
+}
+
+.settings-row label.check input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  transition: inset-inline-start .15s;
+}
+
+.settings-row label.check input[type="checkbox"]:checked {
+  background: #4f46e5;
+  border-color: #4f46e5;
+}
+
+.settings-row label.check input[type="checkbox"]:checked::before {
+  inset-inline-start: 18px;
+}
+
+.settings-row label.check input[type="checkbox"]:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 1px;
 }
 
 .settings-options {

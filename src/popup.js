@@ -17,15 +17,8 @@ async function init() {
   WM.i18n.apply();
   $('optionsBtn').addEventListener('click', () => browser.runtime.openOptionsPage());
   $('addMonitorBtn').addEventListener('click', pickElementOnPage);
-  const cb = $('autoClearUpdated');
   const settings = await WM.getSettings();
   autoClearUpdated = settings.autoClearUpdated !== false;
-  cb.checked = autoClearUpdated;
-  cb.addEventListener('change', async () => {
-    autoClearUpdated = cb.checked;
-    const s = await WM.getSettings();
-    await WM.saveSettings(Object.assign({}, s, {autoClearUpdated}));
-  });
   view = settings.toolbarBehavior === 'logs' ? 'logs' : 'monitors';
   if (view === 'logs') {
     $('monitorView').hidden = true;
@@ -60,7 +53,6 @@ function onStorageChanged(changes, area) {
     case 'sync':
       if (changes[WM.SETTINGS_KEY]) {
         autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).autoClearUpdated !== false;
-        $('autoClearUpdated').checked = autoClearUpdated;
       }
       if (view === 'logs') {
         const updatedChanged = Object.keys(changes).some((k) =>
