@@ -689,7 +689,6 @@ if (browser.contextMenus) {
 
 browser.runtime.onInstalled.addListener(() => {
   setupContextMenu().catch(() => {});
-  updateBadge();
 });
 
 // ---------------------------------------------------------------------------
@@ -710,10 +709,25 @@ browser.action.onClicked.addListener(() => {
   browser.runtime.openOptionsPage();
 });
 
+const TOOLBAR_INIT_KEY = 'wm.toolbarInited';
+
+// Chromium: The toolbar button configs (e.g., popup, badge) is reset on worker
+// session start (e.g., install, re-enable, and browser restart) but not on an
+// awake after shutdown.
+// Firefox: The toolbar button configs are persistent. Currently do the same
+// for simplicity.
+async function initToolbar() {
+  const {[TOOLBAR_INIT_KEY]: inited} = await browser.storage.session.get(TOOLBAR_INIT_KEY);
+  if (inited) { return; }
+  browser.storage.session.set({[TOOLBAR_INIT_KEY]: true});
+  applyToolbarPopup();
+  updateBadge();
+}
+
 // Top-level init runs on every worker/event-page load, so the timer and a
 // catch-up scan are re-established even after an unexpected teardown.
 fireTimer();
-applyToolbarPopup();
+initToolbar();
 
 // ---------------------------------------------------------------------------
 // Messages
