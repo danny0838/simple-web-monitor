@@ -4,7 +4,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== 'wm:parseHTML') { return false; }
   try {
     const doc = new DOMParser().parseFromString(msg.html, 'text/html');
-    sendResponse(WM.extractFromDocument(doc, msg.selector, msg.selectorMode));
+    sendResponse(WM.extractFromDocument(doc, msg.selector));
   } catch (e) {
     sendResponse({found: false, error: e.message});
   }

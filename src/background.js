@@ -167,13 +167,13 @@ async function staticRead(monitor) {
   const html = await res.text();
   if (typeof DOMParser === 'undefined') {
     // Chromium service worker has no DOM — parse in an offscreen document.
-    return parseHtmlOffscreen(html, monitor.selector, monitor.selectorMode);
+    return parseHtmlOffscreen(html, monitor.selector);
   }
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  return WM.extractFromDocument(doc, monitor.selector, monitor.selectorMode);
+  return WM.extractFromDocument(doc, monitor.selector);
 }
 
-async function parseHtmlOffscreen(html, selector, selectorMode) {
+async function parseHtmlOffscreen(html, selector) {
   const offscreen = browser.offscreen;
   if (!offscreen) { throw new Error('offscreen API unavailable'); }
   if (!(await offscreen.hasDocument())) {
@@ -187,7 +187,6 @@ async function parseHtmlOffscreen(html, selector, selectorMode) {
     type: 'wm:parseHTML',
     html,
     selector,
-    selectorMode,
   });
   if (!r) { throw new Error('offscreen parse failed'); }
   return r;
@@ -344,7 +343,7 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
       const r = await browser.scripting.executeScript({
         target: {tabId},
         func: extractElementInPage,
-        args: [monitor.selector, monitor.selectorMode],
+        args: [monitor.selector],
         injectImmediately: true,
       });
       lastResult = r?.[0]?.result ?? null;

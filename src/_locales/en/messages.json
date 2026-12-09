@@ -122,6 +122,9 @@
   "selModeFirst": {
     "message": "First element"
   },
+  "selModeLast": {
+    "message": "Last element"
+  },
   "selModeAll": {
     "message": "All elements"
   },

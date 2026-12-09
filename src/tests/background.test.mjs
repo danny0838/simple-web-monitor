@@ -25,7 +25,6 @@ function makeMonitor(id, over = {}) {
     name: 'test-' + id,
     url: pageUrl('hello'),
     mode: 'static',
-    selectorMode: 'first',
     selector: '#x',
     interval: 86400,
     enabled: true,

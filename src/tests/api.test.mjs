@@ -103,7 +103,6 @@ describe('api.mjs', function () {
             name: '',
             url: '',
             mode: 'static',
-            selectorMode: 'first',
             selector: '',
             interval: 86400,
             intervalRandomDelay: undefined,
@@ -180,14 +179,6 @@ describe('api.mjs', function () {
         expect(api.newMonitor({mode: 'dynamic'}).mode).to.equal('dynamic');
         expect(api.newMonitor({mode: 'bogus'}).mode).to.equal('bogus');
         expect(api.newMonitor({}).mode).to.equal('static');
-      });
-    });
-
-    context('.selectorMode', function () {
-      it('should keep the provided value and default to first', function () {
-        expect(api.newMonitor({selectorMode: 'all'}).selectorMode).to.equal('all');
-        expect(api.newMonitor({selectorMode: 'bogus'}).selectorMode).to.equal('bogus');
-        expect(api.newMonitor({}).selectorMode).to.equal('first');
       });
     });
 
@@ -659,20 +650,18 @@ describe('api.mjs', function () {
   });
 
   describe('parseSelector()', function () {
-    it('should strip xpath: prefix', function () {
-      expect(api.parseSelector('xpath://div/span')).to.eql({type: 'xpath', selector: '//div/span'});
-      expect(api.parseSelector('xpath:  //a  ')).to.eql({type: 'xpath', selector: '//a'});
+    it('should return an input string as expr', function () {
+      expect(api.parseSelector('html p')).to.eql({expr: 'html p'});
     });
 
-    it('should strip css: prefix', function () {
-      expect(api.parseSelector('css:.cls')).to.eql({type: 'css', selector: '.cls'});
-      expect(api.parseSelector('css:  .cls  ')).to.eql({type: 'css', selector: '.cls'});
+    it('should return the input object', function () {
+      expect(api.parseSelector({type: 'css', expr: 'html p'})).to.eql({type: 'css', expr: 'html p'});
     });
 
-    it('should default to css without prefix', function () {
-      expect(api.parseSelector('.cls')).to.eql({type: 'css', selector: '.cls'});
-      expect(api.parseSelector('')).to.eql({type: 'css', selector: ''});
-      expect(api.parseSelector(null)).to.eql({type: 'css', selector: ''});
+    it('should return a dummy object for a bad input type', function () {
+      for (const bad of [123, true, null, undefined]) {
+        expect(api.parseSelector(bad)).to.eql({expr: ''});
+      }
     });
   });
 
@@ -681,43 +670,163 @@ describe('api.mjs', function () {
       return new DOMParser().parseFromString(html, 'text/html');
     }
 
-    it('should extract css first match normalized', function () {
-      const d = doc('<div class="a">  hello   <b>world</b> </div><div class="a">other</div>');
-      expect(api.extractFromDocument(d, '.a', 'first'))
-        .to.eql({found: true, text: 'hello world'});
+    context('.type', function () {
+      const d = doc('<div>hello</div><p class="a">world</p>');
+
+      it('should select with css if type not specified', function () {
+        expect(api.extractFromDocument(d, {expr: 'div'}))
+          .to.eql({found: true, text: 'hello'});
+        expect(api.extractFromDocument(d, '.a'))
+          .to.eql({found: true, text: 'world'});
+      });
+
+      it('should select with css if type = css', function () {
+        expect(api.extractFromDocument(d, {type: 'css', expr: 'div'}))
+          .to.eql({found: true, text: 'hello'});
+        expect(api.extractFromDocument(d, {type: 'css', expr: '.a'}))
+          .to.eql({found: true, text: 'world'});
+      });
+
+      it('should select with xpath if type = xpath', function () {
+        expect(api.extractFromDocument(d, {type: 'xpath', expr: '//div'}))
+          .to.eql({found: true, text: 'hello'});
+        expect(api.extractFromDocument(d, {type: 'xpath', expr: '//*[@class="a"]'}))
+          .to.eql({found: true, text: 'world'});
+      });
+
+      it('should select with css for unknown type', function () {
+        expect(api.extractFromDocument(d, {type: 'bogus', expr: 'div'}))
+          .to.eql({found: true, text: 'hello'});
+      });
     });
 
-    it('should extract css all matches joined with comma', function () {
-      const d = doc('<p class="x">one</p><p class="x">two</p>');
-      expect(api.extractFromDocument(d, '.x', 'all'))
-        .to.eql({found: true, text: 'one, two'});
+    context('.query', function () {
+      const d = doc('<div>hello</div><div>hello2</div><div>hello3</div>');
+
+      it('should select first element if query not specified', function () {
+        expect(api.extractFromDocument(d, {expr: 'div'}))
+          .to.eql({found: true, text: 'hello'});
+        expect(api.extractFromDocument(d, {type: 'xpath', expr: '//div'}))
+          .to.eql({found: true, text: 'hello'});
+      });
+
+      it('should select first element if query = first', function () {
+        expect(api.extractFromDocument(d, {expr: 'div', query: 'first'}))
+          .to.eql({found: true, text: 'hello'});
+        expect(api.extractFromDocument(d, {type: 'xpath', expr: '//div', query: 'first'}))
+          .to.eql({found: true, text: 'hello'});
+      });
+
+      it('should select last element if query = last', function () {
+        expect(api.extractFromDocument(d, {expr: 'div', query: 'last'}))
+          .to.eql({found: true, text: 'hello3'});
+        expect(api.extractFromDocument(d, {type: 'xpath', expr: '//div', query: 'last'}))
+          .to.eql({found: true, text: 'hello3'});
+      });
+
+      it('should select all elements if query = all', function () {
+        expect(api.extractFromDocument(d, {expr: 'div', query: 'all'}))
+          .to.eql({found: true, text: 'hello, hello2, hello3'});
+        expect(api.extractFromDocument(d, {type: 'xpath', expr: '//div', query: 'all'}))
+          .to.eql({found: true, text: 'hello, hello2, hello3'});
+      });
+
+      it('should select all elements with the specified join string', function () {
+        expect(api.extractFromDocument(d, {expr: 'div', query: 'all', join: '-'}))
+          .to.eql({found: true, text: 'hello-hello2-hello3'});
+        expect(api.extractFromDocument(d, {type: 'xpath', expr: '//div', query: 'all', join: '-'}))
+          .to.eql({found: true, text: 'hello-hello2-hello3'});
+      });
     });
 
-    it('should extract xpath matches', function () {
-      const d = doc('<ul><li>i1</li><li>i2</li></ul>');
-      expect(api.extractFromDocument(d, 'xpath://li', 'all'))
-        .to.eql({found: true, text: 'i1, i2'});
-      expect(api.extractFromDocument(d, 'xpath://li', 'first'))
-        .to.eql({found: true, text: 'i1'});
+    context('.normalize', function () {
+      const d = doc('<div class="a">  hello   <b>world</b> </div><div class="a">  other  </div>');
+
+      it('should normalize the extracted text if normalize not specified', function () {
+        expect(api.extractFromDocument(d, {expr: '.a'}))
+          .to.eql({found: true, text: 'hello world'});
+      });
+
+      it('should normalize the extracted text if normalize = true', function () {
+        expect(api.extractFromDocument(d, {expr: '.a', normalize: true}))
+          .to.eql({found: true, text: 'hello world'});
+      });
+
+      it('should return the original extracted text if normalize = false', function () {
+        expect(api.extractFromDocument(d, {expr: '.a', normalize: false}))
+          .to.eql({found: true, text: '  hello   world '});
+      });
+
+      it('should normalize the overall every extracted text when query = all', function () {
+        expect(api.extractFromDocument(d, {expr: '.a', query: 'all'}))
+          .to.eql({found: true, text: 'hello world , other'});
+      });
+    });
+
+    context('.field', function () {
+      const d = doc('<a href="https://example.com/x" data-v="7">Link</a><span>Other</span>');
+
+      it('should extract the specified property', function () {
+        expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'property', value: 'href'}}))
+          .to.eql({found: true, text: 'https://example.com/x'});
+      });
+
+      it('should keep the raw output for a missing property', function () {
+        expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'property', value: 'nope'}}))
+          .to.eql({found: true, text: ''});
+        expect(api.extractFromDocument(d, {expr: 'a, span', query: 'all', field: {type: 'property', value: 'nope'}}))
+          .to.eql({found: true, text: ','});
+      });
+
+      it('should extract the innerText property for a property field without value', function () {
+        expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'property'}}))
+          .to.eql({found: true, text: 'Link'});
+      });
+
+      it('should extract the specified attribute', function () {
+        expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'attribute', value: 'data-v'}}))
+          .to.eql({found: true, text: '7'});
+      });
+
+      it('should extract empty strings for missing attributes', function () {
+        expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'attribute', value: 'nope'}}))
+          .to.eql({found: true, text: ''});
+        expect(api.extractFromDocument(d, {expr: 'a, span', query: 'all', field: {type: 'attribute', value: 'data-v'}}))
+          .to.eql({found: true, text: '7,'});
+      });
+
+      it('should extract the innerText property for unknown field type', function () {
+        expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'foo', value: 'bar'}}))
+          .to.eql({found: true, text: 'Link'});
+      });
+
+      it('should extract the innerText property if field not specified', function () {
+        expect(api.extractFromDocument(d, {expr: 'a'}))
+          .to.eql({found: true, text: 'Link'});
+      });
+
+      it('should extract the innerText property if field is an invalid type', function () {
+        for (const field of [undefined, null, false, true, 123]) {
+          expect(api.extractFromDocument(d, {expr: 'a', field}))
+            .to.eql({found: true, text: 'Link'});
+        }
+      });
     });
 
     it('should return found:false for no match', function () {
       const d = doc('<div>nothing</div>');
-      expect(api.extractFromDocument(d, '.missing', 'first')).to.eql({found: false});
-      expect(api.extractFromDocument(d, 'xpath://missing', 'all')).to.eql({found: false});
+      expect(api.extractFromDocument(d, {expr: '.missing', query: 'first'})).to.eql({found: false});
+      expect(api.extractFromDocument(d, {type: 'xpath', expr: '//missing', query: 'all'})).to.eql({found: false});
     });
 
     it('should return an error for invalid selector', function () {
       const d = doc('<div>x</div>');
-      const r = api.extractFromDocument(d, 'css:[[[', 'first');
+      const r = api.extractFromDocument(d, {expr: '[[[', query: 'first'});
       expect(r.found).to.equal(false);
       expect(r.error).to.be.a('string').and.contain('Invalid selector');
-    });
-
-    it('should include form control values', function () {
-      const d = doc('<input class="f" value="typed text">');
-      expect(api.extractFromDocument(d, '.f', 'first'))
-        .to.eql({found: true, text: 'typed text'});
+      const r2 = api.extractFromDocument(d, {type: 'xpath', expr: '[', query: 'first'});
+      expect(r2.found).to.equal(false);
+      expect(r2.error).to.be.a('string').and.contain('Invalid selector');
     });
   });
 

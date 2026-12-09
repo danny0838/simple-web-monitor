@@ -371,84 +371,130 @@ async function emptyTrash() {
   await browser.storage.local.set({[TRASH_KEY]: []});
 }
 
-// XPathResult type constants (avoid relying on the globals).
-const XPATH_FIRST_ORDERED_NODE = 9;
-const XPATH_ORDERED_NODE_SNAPSHOT = 7;
-
 /**
- * Text of one element: textContent, plus `value` for form controls.
- * @param {Element} el
- * @returns {string}
+ * A field descriptor inside a monitor selector object.
+ * @typedef {Object} monitorSelectorField
+ * @property {string} type "property", "attribute"; unknown (incl. missing) values read innerText
+ * @property {string} value
  */
-function elementText(el) {
-  let text = el.textContent || '';
-  const tag = el.tagName;
-  if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && el.value) {
-    text += ' ' + el.value;
-  }
-  return text;
-}
 
 /**
- * Selector encoding: `xpath:...` selects XPath, `css:...` (or no recognized
- * prefix) selects CSS.
- * @param {string} raw
- * @returns {{type: string, selector: string}} with the prefix stripped
+ * The loose format for monitor.selector.
+ * @typedef {string|monitorSelectorObject} monitorSelector
+ */
+
+/**
+ * The canonical object format for monitor.selector.
+ * @typedef {Object} monitorSelectorObject
+ * @property {string} [type="css"] "css", "xpath"; unknown values behave as css
+ * @property {string} [expr]
+ * @property {string} [query="first"] "first", "last", "all"; unknown values behave as first
+ * @property {monitorSelectorField} [field] missing, non-object, or unknown-type values read the innerText property
+ * @property {string} [join=", "]
+ * @property {boolean} [normalize=true]
+ */
+
+/**
+ * Normalize a monitorSelector to the monitorSelectorObject shape: a string is
+ * a bare CSS expression; an object is passed through (field/join/normalize
+ * are import-only fields the options UI does not edit).
+ * @param {monitorSelector} raw
+ * @returns {monitorSelectorObject}
  */
 function parseSelector(raw) {
-  const s = String(raw || '');
-  if (s.startsWith('xpath:')) {
-    return {type: 'xpath', selector: s.slice(6).trim()};
+  if (typeof raw === 'string') {
+    return {expr: raw};
   }
-  if (s.startsWith('css:')) {
-    return {type: 'css', selector: s.slice(4).trim()};
+  if (!(raw && typeof raw === 'object')) {
+    return {expr: ''};
   }
-  return {type: 'css', selector: s};
+  return raw;
 }
 
 /**
- * Extract normalized text from a parsed HTML document. With
- * `selectorMode === 'all'` every match is collected and joined with ", ".
+ * Extract text from a document according to a monitorSelector, normalizing
+ * whitespace unless the selector sets `normalize: false`.
  * @param {Document} doc
- * @param {string} selector
- * @param {string} selectorMode
- * @returns {string}
+ * @param {monitorSelector} selector
+ * @returns {{found: boolean, text?: string, error?: string}}
  */
-function extractFromDocument(doc, selector, selectorMode) {
-  const {type, selector: sel} = parseSelector(selector);
-  const all = selectorMode === 'all';
-  let els;
+function extractFromDocument(doc, selector) {
+  const {
+    type = 'css',
+    expr,
+    query = 'first',
+    field,
+    join = ', ',
+    normalize = true,
+  } = parseSelector(selector);
   try {
-    if (type === 'xpath') {
-      const r = doc.evaluate(
-        sel,
-        doc,
-        null,
-        all ? XPATH_ORDERED_NODE_SNAPSHOT : XPATH_FIRST_ORDERED_NODE,
-        null,
-      );
-      els = [];
-      if (all) {
-        for (let i = 0; ; i += 1) {
-          const n = r.snapshotItem(i);
-          if (!n) { break; }
-          els.push(n);
+    let result;
+    switch (type) {
+      case 'css':
+      default: {
+        switch (query) {
+          case 'first':
+          default: {
+            result = doc.querySelector(expr);
+            break;
+          }
+          case 'last': {
+            result = Array.prototype.at.call(doc.querySelectorAll(expr), -1);
+            break;
+          }
+          case 'all': {
+            result = Array.from(doc.querySelectorAll(expr));
+            break;
+          }
         }
-      } else if (r.singleNodeValue) {
-        els.push(r.singleNodeValue);
+        break;
       }
-    } else {
-      els = all ? Array.from(doc.querySelectorAll(sel)) : [];
-      if (!all) {
-        const el = doc.querySelector(sel);
-        els = el ? [el] : [];
+      case 'xpath': {
+        // 5 === ORDERED_NODE_ITERATOR_TYPE
+        const r = doc.evaluate(expr, doc, null, 5, null);
+        switch (query) {
+          case 'first':
+          default: {
+            result = r.iterateNext();
+            break;
+          }
+          case 'last': {
+            let node;
+            while ((node = r.iterateNext())) {
+              result = node;
+            }
+            break;
+          }
+          case 'all': {
+            result = [];
+            let node;
+            while ((node = r.iterateNext())) {
+              result.push(node);
+            }
+            break;
+          }
+        }
+        break;
       }
     }
+    if (!Array.isArray(result)) { result = result ? [result] : []; }
+    if (!result.length) { return {found: false}; }
+    const {type: fieldType, value: fieldValue} = field || {};
+    let text = result.map((elem) => {
+      switch (fieldType) {
+        case 'property':
+          return elem[fieldValue ?? 'innerText'];
+        case 'attribute':
+          return elem.getAttribute(fieldValue);
+        default:
+          return elem.innerText;
+      }
+    }).join(join);
+    if (normalize) { text = normalizeText(text); }
+    return {found: true, text};
   } catch (e) {
     return {found: false, error: 'Invalid selector: ' + e.message};
   }
-  if (!els.length) { return {found: false}; }
-  return {found: true, text: normalizeText(els.map(elementText).join(', '))};
 }
 
 // ---- pending element pick ------------------------------------------------
@@ -598,7 +644,6 @@ function newMonitor(preset) {
     name: p.name ?? '',
     url: p.url ?? '',
     mode: p.mode ?? 'static',
-    selectorMode: p.selectorMode ?? 'first',
     selector: p.selector ?? '',
     interval: p.interval ?? 86400,
     intervalRandomDelay: p.intervalRandomDelay ?? undefined,

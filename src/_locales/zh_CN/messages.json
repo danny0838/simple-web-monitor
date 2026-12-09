@@ -122,6 +122,9 @@
   "selModeFirst": {
     "message": "第一个元素"
   },
+  "selModeLast": {
+    "message": "最后一个元素"
+  },
   "selModeAll": {
     "message": "所有元素"
   },

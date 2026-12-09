@@ -4,12 +4,11 @@
  * the rollup bundle (api.mjs and its deps included) inside the exported wrapper
  * because executeScript serializes only the function source, not any closure
  * variable. The page's live `document` is supplied here, not via args.
- * @param {string} selector
- * @param {string} selectorMode
+ * @param {monitorSelector} selector
  * @returns {{found: boolean, text?: string, error?: string}}
  */
 import {extractFromDocument} from '../../api.mjs';
 
-export default function extractElementInPage(selector, selectorMode) {
-  return extractFromDocument(document, selector, selectorMode);
+export default function extractElementInPage(selector) {
+  return extractFromDocument(document, selector);
 }

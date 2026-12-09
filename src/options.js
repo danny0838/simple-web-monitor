@@ -12,12 +12,14 @@ import {
   flattenGroups,
   fmtInterval,
   fmtIntervalInput,
+  fmtSelectorInput,
   groupPath,
   layoutEntries,
   getLogKey,
   cronRunPreview,
   mergeObjects,
   parseIntervalInput,
+  parseSelectorInput,
   sortedGroups,
 } from './options.mjs';
 
@@ -833,8 +835,10 @@ function openEditor(monitor) {
   $('fName').value = m.name;
   $('fUrl').value = m.url;
   $('fMode').value = m.mode;
-  $('fSelectorMode').value = m.selectorMode;
-  $('fSelector').value = m.selector;
+  ({
+    selector: $('fSelector').value,
+    selectorMode: $('fSelectorMode').value,
+  } = fmtSelectorInput(WM.parseSelector(m.selector)));
   $('fInterval').value = fmtIntervalInput(m.interval);
   $('fIntervalRandom').value = m.intervalRandomDelay;
   $('fDynamicDelay').value = m.dynamicDelay;
@@ -883,8 +887,10 @@ function applySettingsFromMonitor() {
   if (!src) { return; }
   const s = WM.newMonitor(src);
   $('fMode').value = s.mode;
-  $('fSelectorMode').value = s.selectorMode;
-  $('fSelector').value = s.selector;
+  ({
+    selector: $('fSelector').value,
+    selectorMode: $('fSelectorMode').value,
+  } = fmtSelectorInput(WM.parseSelector(s.selector)));
   $('fInterval').value = fmtIntervalInput(s.interval);
   $('fIntervalRandom').value = s.intervalRandomDelay;
   $('fDynamicDelay').value = s.dynamicDelay;
@@ -920,7 +926,6 @@ function updateModeUI() {
 function collectForm() {
   const name = $('fName').value.trim();
   const url = $('fUrl').value.trim();
-  const selector = $('fSelector').value.trim();
   // Format checks (required, url/selector patterns, numeric min/step) are
   // enforced by native constraint validation; `|| undefined` maps blank
   // optional fields to absent.
@@ -964,8 +969,7 @@ function collectForm() {
     name,
     url,
     mode: $('fMode').value,
-    selectorMode: $('fSelectorMode').value,
-    selector,
+    selector: parseSelectorInput($('fSelector').value, $('fSelectorMode').value),
     interval: parseIntervalInput($('fInterval').value) || undefined,
     intervalRandomDelay: $('fIntervalRandom').valueAsNumber || undefined,
     dynamicDelay: $('fDynamicDelay').valueAsNumber || undefined,

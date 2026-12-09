@@ -139,6 +139,50 @@ function filterMonitors(monitors, groups, groupFilterId, includeSubgroups) {
   return monitors;
 }
 
+/**
+ * Parse the selector input and return a simplified monitorSelector.
+ * @param {string} expr
+ * @param {string} [query]
+ * @returns {monitorSelector}
+ */
+function parseSelectorInput(expr, query) {
+  let type = 'css';
+  expr = expr.trim();
+  const m = expr.match(/^(xpath|css):(.*)$/);
+  if (m) {
+    type = m[1];
+    expr = m[2].trim();
+  }
+  const result = {
+    type: type && type !== 'css' ? type : undefined,
+    expr,
+    query: query && query !== 'first' ? query : undefined,
+  };
+  return (result.type == null && result.query == null) ? expr : result;
+}
+
+/**
+ * Format a monitorSelector as the canonical input.
+ * @param {monitorSelectorObject} spec
+ * @returns {{selector: string, selectorMode: string}}
+ */
+function fmtSelectorInput(spec) {
+  const {type, expr, query = 'first'} = spec;
+  switch (type) {
+    case 'xpath':
+      return {
+        selector: `xpath: ${expr}`,
+        selectorMode: query,
+      };
+    case 'css':
+    default:
+      return {
+        selector: expr.match(/^\w+:/) ? `css: ${expr}` : expr,
+        selectorMode: query,
+      };
+  }
+}
+
 const INTERVAL_UNIT_SECONDS = {d: 86400, h: 3600, m: 60, s: 1};
 
 // A `cron:` prefix on the interval input distinguishes a cron expression
@@ -412,6 +456,8 @@ export {
   groupPath,
   layoutEntries,
   mergeObjects,
+  parseSelectorInput,
+  fmtSelectorInput,
   parseIntervalInput,
   sortedGroups,
 };

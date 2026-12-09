@@ -16,12 +16,14 @@ import {
   fmtInterval,
   fmtIntervalInput,
   fmtLocalTs,
+  fmtSelectorInput,
   groupComparator,
   groupPath,
   layoutEntries,
   getLogKey,
   mergeObjects,
   parseIntervalInput,
+  parseSelectorInput,
   sortedGroups,
 } from '../options.mjs';
 
@@ -250,6 +252,51 @@ describe('options.mjs', function () {
     it('should accept a numeric timestamp', function () {
       expect(fmtLocalTs(new Date(2026, 11, 7, 8, 0, 0).getTime()))
         .to.equal('2026-12-07 08:00:00');
+    });
+  });
+
+  describe('parseSelectorInput()', function () {
+    it('should keep a bare css expr as a plain string', function () {
+      expect(parseSelectorInput('#a')).to.equal('#a');
+      expect(parseSelectorInput('  input:not(:disabled) ')).to.equal('input:not(:disabled)');
+    });
+
+    it('should strip only the xpath:/css: prefixes into type', function () {
+      expect(parseSelectorInput('xpath://div')).to.eql({type: 'xpath', expr: '//div', query: undefined});
+      expect(parseSelectorInput('css:#a')).to.equal('#a');
+    });
+
+    it('should include query only when not first', function () {
+      expect(parseSelectorInput('#a', 'all')).to.eql({type: undefined, expr: '#a', query: 'all'});
+      expect(parseSelectorInput('#a', 'first')).to.equal('#a');
+      expect(parseSelectorInput('xpath://div', 'last')).to.eql({type: 'xpath', expr: '//div', query: 'last'});
+    });
+  });
+
+  describe('fmtSelectorInput()', function () {
+    it('should format the canonical spec as the editor input', function () {
+      expect(fmtSelectorInput({expr: '#a'})).to.eql({selector: '#a', selectorMode: 'first'});
+      expect(fmtSelectorInput({expr: '#a', query: 'all'})).to.eql({selector: '#a', selectorMode: 'all'});
+      expect(fmtSelectorInput({type: 'xpath', expr: '//div'})).to.eql({selector: 'xpath: //div', selectorMode: 'first'});
+    });
+
+    it('should prefix a css expr that could read as a type prefix', function () {
+      expect(fmtSelectorInput({expr: 'foo:bar'})).to.eql({selector: 'css: foo:bar', selectorMode: 'first'});
+    });
+
+    it('should round-trip through parseSelectorInput', function () {
+      for (const spec of [
+        {expr: '#a'},
+        {expr: 'input:not(:disabled)'},
+        {expr: 'foo:bar', query: 'last'},
+        {type: 'xpath', expr: '//div'},
+        {type: 'xpath', expr: '//div', query: 'all'},
+      ]) {
+        const {selector, selectorMode} = fmtSelectorInput(spec);
+        const back = parseSelectorInput(selector, selectorMode);
+        const canon = typeof back === 'string' ? {type: undefined, expr: back, query: undefined} : back;
+        expect(canon).to.eql({type: spec.type, expr: spec.expr, query: spec.query});
+      }
     });
   });
 
