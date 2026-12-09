@@ -7,7 +7,7 @@ const LOG_POPUP_LIMIT = 200;
 
 document.addEventListener('DOMContentLoaded', init);
 
-let autoClearUpdated = false;
+let autoClearUpdated = true;
 let view = 'monitors';
 let logs = [];
 let monitorMap = new Map();

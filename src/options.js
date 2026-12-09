@@ -31,6 +31,7 @@ let groups = [];
 let logs = [];
 let trash = [];
 const dialogStack = [];
+let autoClearUpdated = true;
 
 function getActiveDialog() {
   return document.querySelector('dialog:modal');
@@ -119,6 +120,8 @@ function activateTab(id) {
 }
 
 function applySettings(settings) {
+  autoClearUpdated = settings.autoClearUpdated !== false;
+
   const loader = $('dynamicLoader');
   loader.value = settings.dynamicLoader;
   if (loader.selectedIndex < 0) { loader.value = 'tab'; }
@@ -277,6 +280,12 @@ function renderMonitor(m) {
     name.href = m.url;
     name.target = '_blank';
     name.rel = 'noopener';
+    name.addEventListener('click', () => {
+      if (autoClearUpdated && m.updated) {
+        m.updated = false;
+        WM.putMonitor(m);
+      }
+    });
   }
   name.textContent = m.name || '(unnamed)';
   if (m.updated) { name.title = t('updatedTitle'); }
@@ -1138,6 +1147,15 @@ function renderLogs() {
       nameEl.href = entry.url;
       nameEl.target = '_blank';
       nameEl.rel = 'noopener';
+      nameEl.addEventListener('click', () => {
+        if (autoClearUpdated && isUpdated) {
+          const m = monitors.find(m => m.id === entry.monitorId);
+          if (m) {
+            m.updated = false;
+            WM.putMonitor(m);
+          }
+        }
+      });
     } else {
       nameEl = el('span', 'log-name', '');
     }
