@@ -739,16 +739,10 @@ function actionRow(action) {
     sel.appendChild(opt);
   }
   sel.value = String(type);
+  sel.dataset.orig = JSON.stringify(action);
   row.appendChild(sel);
   const extra = actionExtraInput(type, action);
   if (extra) { row.appendChild(extra); }
-  if (!ACTIONS.has(type)) {
-    const data = document.createElement('input');
-    data.type = 'hidden';
-    data.className = 'action-data';
-    data.value = JSON.stringify(action);
-    row.appendChild(data);
-  }
   return row;
 }
 
@@ -971,13 +965,11 @@ function collectForm() {
       }
       return action;
     }
-    const raw = row.querySelector('.action-data')?.value;
+    const raw = row.querySelector('.action-type').dataset.orig;
     try {
       const orig = raw && JSON.parse(raw);
-      if (orig && typeof orig === 'object') {
-        orig.type = type;
-        return orig;
-      }
+      if (orig?.type !== type) { throw new Error('no original data'); }
+      return orig;
     } catch {
       // fall through to a plain {type} below
     }
