@@ -839,6 +839,7 @@ function openEditor(monitor) {
     selector: $('fSelector').value,
     selectorMode: $('fSelectorMode').value,
   } = fmtSelectorInput(WM.parseSelector(m.selector)));
+  $('fSelector').dataset.orig = JSON.stringify(m.selector);
   $('fInterval').value = fmtIntervalInput(m.interval);
   $('fIntervalRandom').value = m.intervalRandomDelay;
   $('fDynamicDelay').value = m.dynamicDelay;
@@ -891,6 +892,7 @@ function applySettingsFromMonitor() {
     selector: $('fSelector').value,
     selectorMode: $('fSelectorMode').value,
   } = fmtSelectorInput(WM.parseSelector(s.selector)));
+  $('fSelector').dataset.orig = JSON.stringify(s.selector);
   $('fInterval').value = fmtIntervalInput(s.interval);
   $('fIntervalRandom').value = s.intervalRandomDelay;
   $('fDynamicDelay').value = s.dynamicDelay;
@@ -926,6 +928,23 @@ function updateModeUI() {
 function collectForm() {
   const name = $('fName').value.trim();
   const url = $('fUrl').value.trim();
+
+  const selector = (() => {
+    const el = $('fSelector');
+    try {
+      const orig = JSON.parse(el.dataset.orig || 'null');
+      if (orig != null) {
+        const fmt = fmtSelectorInput(WM.parseSelector(orig));
+        if (el.value === fmt.selector && $('fSelectorMode').value === fmt.selectorMode) {
+          return orig;
+        }
+      }
+    } catch {
+      // dirty orig — rebuild from the form inputs below
+    }
+    return parseSelectorInput(el.value, $('fSelectorMode').value);
+  })();
+
   // Format checks (required, url/selector patterns, numeric min/step) are
   // enforced by native constraint validation; `|| undefined` maps blank
   // optional fields to absent.
@@ -969,7 +988,7 @@ function collectForm() {
     name,
     url,
     mode: $('fMode').value,
-    selector: parseSelectorInput($('fSelector').value, $('fSelectorMode').value),
+    selector,
     interval: parseIntervalInput($('fInterval').value) || undefined,
     intervalRandomDelay: $('fIntervalRandom').valueAsNumber || undefined,
     dynamicDelay: $('fDynamicDelay').valueAsNumber || undefined,
