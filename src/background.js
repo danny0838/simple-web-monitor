@@ -268,13 +268,14 @@ async function reconcileLoaderTab(tab) {
  * Wait until the tab finishes loading (tabs.onUpdated status 'complete'),
  * then keep watching for `delay` ms more. Rejects when the tab is closed
  * (tabs.onRemoved) at any point or the load timeout elapses.
- * @param {number} tabId
+ * @param {Tab} tab - The just created tab.
  * @param {object} [opts]
  * @param {number} [opts.timeout]
  * @param {number} [opts.delay]
  * @returns {Promise<void>}
  */
-function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
+function waitForReady(tab, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
+  const tabId = tab.id;
   return new Promise((resolve, reject) => {
     let settled = false;
     let loaded = false;
@@ -315,15 +316,13 @@ function waitForReady(tabId, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
       timeout,
     );
     // The page may have finished loading before the listeners attached.
-    browser.tabs.get(tabId).then((tab) => {
-      // Firefox: a just created tab has status=complete and no url, and soon
-      // triggers onUpdated with status=loading and url=...
-      // Chromium: a just created tab has status=loading and no url, and soon
-      // triggers onUpdated with url=...
-      if (tab?.status === 'complete' && tab.url) {
-        onLoaded();
-      }
-    }).catch(() => finish(reject, new Error('tab closed during load')));
+    // Firefox: a just created tab has status=complete and no url, and soon
+    // triggers onUpdated with status=loading and url=...
+    // Chromium: a just created tab has status=loading and no url, and soon
+    // triggers onUpdated with url=...
+    if (tab.status === 'complete' && tab.url) {
+      onLoaded();
+    }
   });
 }
 
@@ -377,7 +376,7 @@ async function dynamicRead(monitor) {
   reconcileLoaderTab(tab); // async and do best effort
   try {
     const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
-    await waitForReady(tab.id, {delay});
+    await waitForReady(tab, {delay});
     const timeout = Math.max(0, Number(monitor.dynamicReadTimeout) || 0) * 1000;
     return await readTab(tab.id, monitor, {timeout});
   } finally {
