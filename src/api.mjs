@@ -182,8 +182,8 @@ function getNextScanTime(monitor) {
   let base;
   switch (spec?.type) {
     case 'cron': {
-      const job = parseCron(spec.value);
       if (!monitor.lastScanned) { return 0; } // never scanned → due immediately
+      const job = parseCron(spec.value);
       base = nextCronTime(job, monitor.lastScanned);
       if (base == null) { return null; } // no occurrence within the search cap
       break;
