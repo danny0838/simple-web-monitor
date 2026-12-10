@@ -415,6 +415,13 @@ browser.notifications.onClicked.addListener(async (id) => {
   if (monitor?.url && /^https?:\/\//i.test(monitor.url)) {
     await browser.tabs.create({url: monitor.url});
   }
+  if (monitor?.updated) {
+    const settings = await WM.getSettings();
+    if (settings.autoClearUpdated !== false) {
+      await WM.updateMonitor(id, {updated: false});
+      await updateBadge();
+    }
+  }
 });
 
 async function runCheck(monitor) {
