@@ -28,9 +28,9 @@ ${items}
 }
 
 /**
- * Serve test/localhost/*.html over http so tab-based tests (dynamic mode) get
- * a real web page — the extension cannot inject into its own pages, and
- * Firefox refuses data: URLs in tabs.
+ * Serve test/localhost/*.html over http so tab-based tests (dynamic and live
+ * modes) get a real web page — the extension cannot inject into its own pages,
+ * and Firefox refuses data: URLs in tabs.
  * @param {object} [opts]
  * @param {number} [opts.port] 0 lets the OS pick a free port
  * @param {string} [opts.host]

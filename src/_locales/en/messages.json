@@ -110,11 +110,17 @@
   "modeDynamic": {
     "message": "Dynamic"
   },
+  "modeLive": {
+    "message": "Live"
+  },
   "modeStaticHint": {
     "message": "Loads the page in the background and reads the content (no JavaScript)."
   },
   "modeDynamicHint": {
     "message": "Automatically loads a temporary page to read the content (JavaScript runs)."
+  },
+  "modeLiveHint": {
+    "message": "Automatically loads a permanent page, reads the content from it on every check, and closes the related tab automatically when the monitor is disabled, deleted, or its mode changes. Note: a browser or extension restart may lose the tracking information and leave the tab behind, so a separate loader window is recommended to keep leftovers together."
   },
   "fSelectorMode": {
     "message": "Selector mode"

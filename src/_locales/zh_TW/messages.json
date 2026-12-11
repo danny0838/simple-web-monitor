@@ -110,11 +110,17 @@
   "modeDynamic": {
     "message": "動態"
   },
+  "modeLive": {
+    "message": "即時"
+  },
   "modeStaticHint": {
     "message": "在背景載入頁面及讀取內容（無法執行 JavaScript）。"
   },
   "modeDynamicHint": {
     "message": "自動載入臨時頁面以讀取內容（可執行 JavaScript）。"
+  },
+  "modeLiveHint": {
+    "message": "自動載入常駐頁面，每次檢查皆從中讀取內容，監控器停用、刪除、或更改模式時會自動關閉相關分頁。注意：瀏覽器或擴充套件重新啟動時可能遺失追蹤資訊而造成分頁遺留，建議使用獨立載入視窗以利集中整理。"
   },
   "fSelectorMode": {
     "message": "選取模式"

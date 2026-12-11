@@ -915,8 +915,9 @@ function populateMonitorGroupSelect(currentId) {
 }
 
 function updateModeUI() {
-  const isDynamic = $('fMode').value === 'dynamic';
-  $('modeHint').textContent = t(isDynamic ? 'modeDynamicHint' : 'modeStaticHint');
+  const mode = $('fMode').value;
+  const key = mode === 'live' ? 'modeLiveHint' : mode === 'dynamic' ? 'modeDynamicHint' : 'modeStaticHint';
+  $('modeHint').textContent = t(key);
 }
 
 function collectForm() {

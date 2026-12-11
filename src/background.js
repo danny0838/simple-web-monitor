@@ -267,19 +267,25 @@ async function reconcileLoaderTab(tab) {
 /**
  * Wait until the tab finishes loading (tabs.onUpdated status 'complete'),
  * then keep watching for `delay` ms more. Rejects when the tab is closed
- * (tabs.onRemoved) at any point or the load timeout elapses.
- * @param {Tab} tab - The just created tab.
+ * (tabs.onRemoved) at any point, the reloader fails, or the load timeout
+ * elapses.
+ * @param {Tab} tab - a tab just created, or an existing live tab to keep
  * @param {object} [opts]
  * @param {number} [opts.timeout]
  * @param {number} [opts.delay]
+ * @param {Function} [opts.reloader] - starts a navigation on this tab; it runs
+ *   after the listeners are attached and until that navigation has begun no
+ *   completion counts, because both browsers report extra ones while they
+ *   restore a discarded tab
  * @returns {Promise<void>}
  */
-function waitForReady(tab, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
+function waitForReady(tab, {timeout = LOAD_TIMEOUT_MS, delay = 0, reloader} = {}) {
   const tabId = tab.id;
   return new Promise((resolve, reject) => {
     let settled = false;
     let loaded = false;
     let delayTimer = null;
+    let reloading = typeof reloader === 'function';
     const finish = (fn, arg) => {
       if (settled) { return; }
       settled = true;
@@ -299,8 +305,23 @@ function waitForReady(tab, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
         finish(resolve);
       }
     };
+    // When reloading a discarded tab:
+    // Firefox: {status=complete,url=undefined}
+    // (=> {status=complete,url=...})
+    // (=> {status=loading})
+    // (=> {status=complete})
+    // => {status=loading,url=...}
+    // => {status=complete}
+    // Chromium: {status=unloaded,url=undefined}
+    // => {status=loading}
+    // => {status=complete}
     const onUpdated = (id, changeInfo) => {
-      if (id === tabId && changeInfo.status === 'complete') {
+      if (id !== tabId) { return; }
+      if (changeInfo.status === 'loading' && reloading && (changeInfo.url || tab.status === 'unloaded')) {
+        reloading = false;
+        return;
+      }
+      if (changeInfo.status === 'complete' && !reloading) {
         onLoaded();
       }
     };
@@ -315,12 +336,16 @@ function waitForReady(tab, {timeout = LOAD_TIMEOUT_MS, delay = 0} = {}) {
       () => finish(reject, new Error('page load timed out')),
       timeout,
     );
+
+    if (reloading) {
+      Promise.resolve(reloader(tab)).catch((e) => finish(reject, e));
+    }
     // The page may have finished loading before the listeners attached.
     // Firefox: a just created tab has status=complete and no url, and soon
     // triggers onUpdated with status=loading and url=...
     // Chromium: a just created tab has status=loading and no url, and soon
     // triggers onUpdated with url=...
-    if (tab.status === 'complete' && tab.url) {
+    else if (tab.status === 'complete' && tab.url) {
       onLoaded();
     }
   });
@@ -388,8 +413,208 @@ async function dynamicRead(monitor) {
   }
 }
 
-async function readMonitor(monitor) {
-  return monitor.mode === 'dynamic' ? dynamicRead(monitor) : staticRead(monitor);
+// ---------------------------------------------------------------------------
+// Live tabs (mode 'live': the tab stays open and is re-read on every check)
+// ---------------------------------------------------------------------------
+
+// Tab ids only live as long as the browser session, so the mapping lives in
+// storage.session. After a browser restart the restored pinned tabs are
+// adopted again by URL (see adoptLiveTab).
+const LIVE_TABS_KEY = 'wm.liveTabs';
+const liveTabs = Object.create(null); // monitorId -> {tabId, url}
+let liveTabsLoaded = false;
+
+async function loadLiveTabs() {
+  if (liveTabsLoaded) { return; }
+  liveTabsLoaded = true;
+  try {
+    const {[LIVE_TABS_KEY]: data} = await browser.storage.session.get(LIVE_TABS_KEY);
+    for (const [id, entry] of Object.entries(data || {})) {
+      if (Number.isInteger(entry?.tabId) && typeof entry.url === 'string') {
+        liveTabs[id] = entry;
+      }
+    }
+  } catch (e) {
+    console.error('[web-monitor] live tab load failed:', e.message);
+  }
+}
+
+async function setLiveTab(monitorId, entry) {
+  if (entry) {
+    liveTabs[monitorId] = entry;
+  } else {
+    delete liveTabs[monitorId];
+  }
+  try {
+    await browser.storage.session.set({[LIVE_TABS_KEY]: liveTabs});
+  } catch (e) {
+    console.error('[web-monitor] live tab save failed:', e.message);
+  }
+}
+
+function wantsLiveTab(monitor) {
+  return monitor?.mode === 'live' && !!monitor.enabled;
+}
+
+/**
+ * Re-adopt a live tab that outlived its stored id: pinned/hidden tabs are
+ * restored with the browser session, so without this every restart would leave
+ * an untracked tab behind and open a duplicate.
+ * @param {object} monitor
+ * @param {Set<number>} trackedTabIds tabs already owned by another monitor
+ * @returns {Promise<object|null>} the matching tab, if any
+ */
+async function adoptLiveTab(monitor, trackedTabIds) {
+  if (!/^https?:\/\//i.test(String(monitor.url || ''))) { return null; }
+  try {
+    // `tabs.query({url})` compares match patterns, which cannot carry a port,
+    // so match the URL here instead (the extension has no `tabs` permission,
+    // but `<all_urls>` exposes `tab.url`).
+    const tabs = await browser.tabs.query({url: ["https://*/*", "http://*/*"]});
+    // Match extensionId, hidden, mute, and autoDiscardable for better
+    // specificity. They are not mandatory since they may not be restored by
+    // the browser from the previous session, or may be tweaked by the user.
+    const weight = (tab) =>
+      (tab.mutedInfo?.extensionId === browser.runtime.id ? 8 : 0) +
+      (tab.hidden === true ? 4 : 0) +
+      (tab.mutedInfo?.muted === true ? 2 : 0) +
+      (tab.autoDiscardable === false ? 1 : 0);
+    const candidates = tabs
+      .filter(({id, url, pinned, hidden}) => (pinned || hidden)
+        && url === monitor.url && !trackedTabIds.has(id))
+      .sort((a, b) => weight(b) - weight(a));
+    return candidates[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The monitor's live tab, opening or navigating it only when needed — an
+ * ordinary check never reloads the page, it reads whatever the page currently
+ * shows. A `temporary` tab is untracked (dry runs, disabled monitors) and must
+ * be closed by the caller; a dry run previews another URL in such a tab, so it
+ * never moves the monitor's own tab.
+ * @param {object} monitor
+ * @param {object} [opts]
+ * @param {boolean} [opts.keep]
+ * @returns {Promise<{tabId: number, temporary?: boolean}>}
+ */
+async function ensureLiveTab(monitor, {keep = true} = {}) {
+  await loadLiveTabs();
+  const delay = Math.max(0, monitor.dynamicDelay || 0) * 1000;
+  let entry = liveTabs[monitor.id];
+  let owned = null;
+  if (entry) {
+    try {
+      owned = await browser.tabs.get(entry.tabId);
+    } catch {
+      // closed by the user: forget it and open a fresh tab below
+      await setLiveTab(monitor.id, null);
+      entry = null;
+    }
+  }
+  // A browser restart clears the stored ids while the pinned live tabs are
+  // restored, so adopt such a tab instead of opening a duplicate.
+  let adopted = null;
+  if (!entry && keep) {
+    const tracked = new Set(Object.values(liveTabs).map((e) => e.tabId));
+    adopted = await adoptLiveTab(monitor, tracked);
+  }
+  // A dry run previews the URL it was given: when the monitor's tab is on
+  // another page, read a temporary tab instead of navigating the live tab away.
+  const previewElsewhere = !keep && !!entry && entry.url !== monitor.url;
+  if ((entry || adopted) && !previewElsewhere) {
+    const liveTab = adopted || owned;
+    const tabId = liveTab.id;
+    const loadUrl = !adopted && entry.url !== monitor.url ? monitor.url : null;
+    const suspended = !loadUrl && !!liveTab.discarded;
+    const reloader = loadUrl
+      // the monitor URL was edited: point the same tab at the new page
+      ? (tab) => browser.tabs.update(tab.id, {url: loadUrl})
+      : suspended
+        // a suspended tab has no document yet, so it has to be loaded before reading
+        ? (tab) => browser.tabs.reload(tab.id)
+        : null;
+    if (loadUrl || suspended || adopted) {
+      await Promise.all([
+        waitForReady(liveTab, {delay, reloader}),
+        setLiveTab(monitor.id, {tabId, url: monitor.url}),
+        ...(adopted ? [reconcileLoaderTab(liveTab)] : []),
+      ]);
+    }
+    return {tabId};
+  }
+  const settings = await WM.getSettings();
+  const dynamicLoader = WM.resolveDynamicLoader(settings);
+  const createArgs = dynamicLoader === 'window'
+    ? {windowId: await ensureLoaderWindow(), url: monitor.url, active: false}
+    : dynamicLoader === 'htab'
+      ? {url: monitor.url, active: false}
+      : {url: monitor.url, active: false, pinned: true};
+  const tab = await browser.tabs.create(createArgs);
+  if (dynamicLoader === 'htab') {
+    browser.tabs.hide(tab.id).catch(() => {}); // async: the tab may close again right away
+  }
+  reconcileLoaderTab(tab); // async and do best effort
+  await Promise.all([
+    waitForReady(tab, {delay}),
+    ...(keep ? [setLiveTab(monitor.id, {tabId: tab.id, url: monitor.url})] : []),
+  ]);
+  return {tabId: tab.id, temporary: !keep};
+}
+
+async function closeLiveTab(monitorId) {
+  await loadLiveTabs();
+  const entry = liveTabs[monitorId];
+  if (!entry) { return; }
+  await setLiveTab(monitorId, null);
+  try {
+    await browser.tabs.remove(entry.tabId);
+  } catch {
+    // tab may already be gone
+  }
+}
+
+/**
+ * Read the monitor's live tab — nothing is reloaded, only what the page
+ * currently shows is read. `keep` (default: enabled monitors only) decides
+ * whether a tab opened here stays open; a tab the monitor already owns is never
+ * closed by this call.
+ * @param {object} monitor
+ * @param {object} [opts]
+ * @param {boolean} [opts.keep]
+ * @returns {Promise<{found: boolean, text?: string, error?: string}>}
+ */
+async function liveRead(monitor, {keep = !!monitor.enabled} = {}) {
+  const {tabId, temporary} = await ensureLiveTab(monitor, {keep});
+  try {
+    const timeout = Math.max(0, Number(monitor.dynamicReadTimeout) || 0) * 1000;
+    return await readTab(tabId, monitor, {timeout});
+  } finally {
+    if (temporary) {
+      try {
+        await browser.tabs.remove(tabId);
+      } catch {
+        // tab may already be gone
+      }
+    }
+  }
+}
+
+// The user can close a live tab at any time; dropping the entry here lets the
+// next check open (or adopt) a new one instead of failing on a dead id.
+browser.tabs.onRemoved.addListener((tabId) => {
+  if (!liveTabsLoaded) { return; }
+  const monitorId = Object.keys(liveTabs).find((id) => liveTabs[id].tabId === tabId);
+  if (monitorId) { setLiveTab(monitorId, null); }
+});
+
+async function readMonitor(monitor, opts) {
+  // `opts` carries the live-mode read options (see liveRead); other modes ignore it.
+  if (monitor.mode === 'dynamic') { return dynamicRead(monitor); }
+  if (monitor.mode === 'live') { return liveRead(monitor, opts); }
+  return staticRead(monitor);
 }
 
 // ---------------------------------------------------------------------------
@@ -650,6 +875,12 @@ browser.storage.onChanged.addListener((changes, area) => {
       }
       return list;
     }, []);
+    // Leaving live mode (or disabling/deleting the monitor) releases its tab.
+    for (const [key, {oldValue, newValue}] of Object.entries(changes)) {
+      if (key.startsWith(WM.MON_PREFIX) && oldValue?.mode === 'live' && !wantsLiveTab(newValue)) {
+        closeLiveTab(newValue?.id || key.slice(WM.MON_PREFIX.length));
+      }
+    }
     reconcileSchedule(monitors);
     updateBadge();
   }
@@ -732,7 +963,9 @@ async function handleTest(monitor) {
   try {
     // monitor may be a partial record from the editor form
     const pseudo = WM.newMonitor(monitor);
-    const result = await readMonitor(pseudo);
+    // A dry run never keeps a live tab open, but it does reuse the monitor's
+    // existing one when there is any.
+    const result = await readMonitor(pseudo, {keep: false});
     if (!result || !result.found) {
       return {
         ok: false,
@@ -783,8 +1016,8 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       handleTest(msg.monitor || {}).then(sendResponse);
       return true;
     case 'wm:checkNow': {
-      // fire-and-forget: the check may take a while (dynamic mode); UI refreshes
-      // via storage.onChanged when the monitor record is written.
+      // fire-and-forget: the check may take a while (dynamic/live modes); UI
+      // refreshes via storage.onChanged when the monitor record is written.
       // `id` accepts a single id or an array of ids.
       const ids = Array.isArray(msg.id) ? msg.id : [msg.id];
       for (const id of ids) { enqueueCheck(id); }
@@ -799,4 +1032,8 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     default:
       return false;
   }
+});
+
+browser.runtime.onSuspend.addListener(() => {
+  browser.storage.local.set({'wm.suspend': {time: Date.now(), message: 'wtf'}});
 });

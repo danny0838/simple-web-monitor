@@ -110,11 +110,17 @@
   "modeDynamic": {
     "message": "动态"
   },
+  "modeLive": {
+    "message": "实时"
+  },
   "modeStaticHint": {
     "message": "在后台加载页面及读取内容（无法执行 JavaScript）。"
   },
   "modeDynamicHint": {
     "message": "自动加载临时页面以读取内容（可执行 JavaScript）。"
+  },
+  "modeLiveHint": {
+    "message": "自动加载常驻页面，每次检查都从中读取内容，监控器停用、删除、或更改模式时会自动关闭相关标签页。注意：浏览器或扩展重新启动时可能丢失追踪信息而造成标签页遗留，建议使用独立加载窗口以利集中整理。"
   },
   "fSelectorMode": {
     "message": "选取模式"

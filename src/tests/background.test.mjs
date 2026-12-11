@@ -59,10 +59,16 @@ const waitContent = (id) => waitFor(async () => {
  * own cleanup, and nothing else closes the loader window — the storage clear
  * below only releases tracked live tabs (through the background's
  * storage.onChanged handler). Runs first, while `wm.loaderWindow` is readable.
+ * A live tab is pinned, or hidden in `htab` mode (`hidden` is undefined where
+ * the platform has no hidden tabs).
  */
 async function closeLoaderTabs() {
-  for (const tab of await browser.tabs.query({pinned: true})) {
-    await browser.tabs.remove(tab.id).catch(() => {});
+  const tabIds = (await browser.tabs.query({}))
+    .filter(({pinned, hidden}) => pinned || hidden)
+    .map(({id}) => id);
+  if (tabIds.length) {
+    // a tab closed in the meantime fails the batch, but the others still close
+    await browser.tabs.remove(tabIds).catch(() => {});
   }
   const {['wm.loaderWindow']: windowId} = await browser.storage.session.get('wm.loaderWindow');
   if (windowId) {
@@ -344,8 +350,10 @@ describe('background.js (integration)', function () {
         expect(m.content).to.equal('rendered');
         expect(m.lastError).to.equal(undefined);
 
-        // the loader tab is closed once the check is done
+        // the loader tab is closed once the check is done and never tracked
         expect(await pinnedTabs()).to.have.lengthOf(0);
+        const {['wm.liveTabs']: liveTabs} = await browser.storage.session.get('wm.liveTabs');
+        expect(liveTabs?.[id]).to.equal(undefined);
       });
 
       it('should record lastError on a single attempt while the element is missing', async function () {
@@ -487,6 +495,412 @@ describe('background.js (integration)', function () {
         await sleep(2000);
         expect(await getMonitor(id)).to.equal(null);
         expect(await pinnedTabs()).to.have.lengthOf(0);
+      });
+    });
+
+    $(context).skipIf($.noFixtures)('live mode', function () {
+      // served by the runner's fixture server (see test/browser-runner.js)
+      const urlA = () => globalThis.__FIXTURE_URL__('live-a.html');
+      const urlB = () => globalThis.__FIXTURE_URL__('live-b.html');
+      const pinnedTabs = () => browser.tabs.query({pinned: true});
+      // poll a little so a check that catches the tab mid-load recovers
+      const dynamicReadTimeout = 3;
+
+      // tabs.query({url}) treats the value as a match pattern, which cannot
+      // carry the fixture server's port, so filter by hand
+      const tabsOnUrl = async (url) => (await browser.tabs.query({})).filter((tab) => tab.url === url);
+
+      // waitContent only proves the first read; a later round has to wait for the
+      // next check to complete, because content is already set
+      const recheck = async (id, prev) => {
+        await checkNow(id);
+        return waitFor(async () => {
+          const m = await getMonitor(id);
+          return m.lastScanned > prev.lastScanned ? m : null;
+        });
+      };
+
+      afterEach(closeLoaderTabs);
+
+      it('should not keep a tab open for a dry run', async function () {
+        const id = 'it-live-test';
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor: makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}),
+        });
+
+        expect(r.ok).to.equal(true);
+        expect(r.preview).to.equal('live A');
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+        const {['wm.liveTabs']: liveTabs} = await browser.storage.session.get('wm.liveTabs');
+        expect(liveTabs?.[id]).to.equal(undefined);
+      });
+
+      it('should reuse an existing live tab for a dry run without closing it', async function () {
+        const id = 'it-live-test-keep';
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        const first = await waitContent(id);
+
+        expect(first.content).to.equal('live A');
+        const {['wm.liveTabs']: before} = await browser.storage.session.get('wm.liveTabs');
+        const tabId = before?.[id]?.tabId;
+        expect(tabId).to.be.a('number');
+
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor: makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}),
+        });
+
+        expect(r.ok).to.equal(true);
+        expect(r.preview).to.equal('live A');
+
+        // the dry run reads the tab the monitor already owns and leaves it open
+        expect(await pinnedTabs()).to.have.lengthOf(1);
+        const {['wm.liveTabs']: after} = await browser.storage.session.get('wm.liveTabs');
+        expect(after?.[id]?.tabId).to.equal(tabId);
+      });
+
+      it('should preview another URL in a temporary tab', async function () {
+        const id = 'it-live-test-temp';
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        const first = await waitContent(id);
+
+        expect(first.content).to.equal('live A');
+        const {['wm.liveTabs']: before} = await browser.storage.session.get('wm.liveTabs');
+        const tabId = before?.[id]?.tabId;
+        expect(tabId).to.be.a('number');
+
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor: makeMonitor(id, {mode: 'live', url: urlB(), dynamicReadTimeout}),
+        });
+
+        expect(r.ok).to.equal(true);
+        expect(r.preview).to.equal('live B');
+
+        // the monitor's own tab was not navigated and the temporary one is gone
+        expect((await browser.tabs.get(tabId)).url).to.equal(urlA());
+        expect(await pinnedTabs()).to.have.lengthOf(1);
+        const {['wm.liveTabs']: after} = await browser.storage.session.get('wm.liveTabs');
+        expect(after?.[id]?.tabId).to.equal(tabId);
+        expect(after?.[id]?.url).to.equal(urlA());
+
+        // the next check still reads the live page
+        await browser.scripting.executeScript({
+          target: {tabId},
+          func: () => document.getElementById('x').textContent = 'live A mod',
+          injectImmediately: true,
+        });
+        await checkNow(id);
+        const again = await waitFor(async () => {
+          const c = await getMonitor(id);
+          return c.lastScanned > first.lastScanned ? c : null;
+        });
+
+        expect(again.content).to.equal('live A mod');
+        expect(again.lastError).to.equal(undefined);
+      });
+
+      it('should not keep a tab open when the monitor is disabled', async function () {
+        const id = 'it-live-off';
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout, enabled: false}));
+
+        await checkNow(id);
+        const m = await waitContent(id);
+
+        expect(m.content).to.equal('live A');
+        expect(m.lastError).to.equal(undefined);
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+        const {['wm.liveTabs']: liveTabs} = await browser.storage.session.get('wm.liveTabs');
+        expect(liveTabs?.[id]).to.equal(undefined);
+      });
+
+      it('should keep the tab open, re-read it, and close it when leaving live mode', async function () {
+        const id = 'it-live';
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        const first = await waitContent(id);
+        expect(first.content).to.equal('live A');
+        expect(first.lastError).to.equal(undefined);
+
+        // the tab stays open after the check and is tracked in session storage
+        const {['wm.liveTabs']: liveTabs} = await browser.storage.session.get('wm.liveTabs');
+        const tabId = liveTabs?.[id]?.tabId;
+        expect(tabId).to.be.a('number');
+        expect(await pinnedTabs()).to.have.lengthOf(1);
+
+        // the next check reads the same tab without reloading it
+        await browser.scripting.executeScript({
+          target: {tabId},
+          func: () => document.getElementById('x').textContent = 'live A mod',
+          injectImmediately: true,
+        });
+        await checkNow(id);
+        const again = await waitFor(async () => {
+          const c = await getMonitor(id);
+          return c.lastScanned > first.lastScanned ? c : null;
+        });
+        expect(again.content).to.equal('live A mod');
+        expect(again.lastError).to.equal(undefined);
+
+        // an edited URL navigates the same tab instead of opening another one
+        await putMonitor(Object.assign({}, again, {url: urlB()}));
+        await checkNow(id);
+        const moved = await waitFor(async () => {
+          const c = await getMonitor(id);
+          return c.content === 'live B' ? c : null;
+        });
+        expect(moved.lastError).to.equal(undefined);
+        expect(await pinnedTabs()).to.have.lengthOf(1);
+
+        // a tab the user closed is forgotten and opened again on the next check
+        await browser.tabs.remove(tabId);
+        await checkNow(id);
+        const reopened = await waitFor(async () => {
+          const c = await getMonitor(id);
+          return c.lastScanned > moved.lastScanned ? c : null;
+        });
+        expect(reopened.content).to.equal('live B');
+        expect(reopened.lastError).to.equal(undefined);
+        expect(await pinnedTabs()).to.have.lengthOf(1);
+
+        // switching the monitor out of live mode releases its tab
+        await putMonitor(Object.assign({}, reopened, {mode: 'static'}));
+        await waitFor(async () => ((await pinnedTabs()).length === 0 ? true : null));
+        const {['wm.liveTabs']: releasedTabs} = await browser.storage.session.get('wm.liveTabs');
+        expect(releasedTabs?.[id]).to.equal(undefined);
+      });
+
+      it('should reload a discarded live tab before reading it', async function () {
+        const id = 'it-live-discarded';
+        // one read attempt, so the check only passes once the reload has settled
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout: 0}));
+
+        await checkNow(id);
+        const first = await waitContent(id);
+
+        expect(first.content).to.equal('live A');
+        const {['wm.liveTabs']: tracked} = await browser.storage.session.get('wm.liveTabs');
+        expect(tracked?.[id]?.tabId).to.be.a('number');
+        // the check must not have left a second tab on the page behind
+        expect(await tabsOnUrl(urlA())).to.have.lengthOf(1);
+
+        // the browser can suspend the tab between checks
+        await browser.tabs.discard(tracked[id].tabId);
+
+        await checkNow(id);
+        const again = await waitFor(async () => {
+          const c = await getMonitor(id);
+          return c.lastScanned > first.lastScanned ? c : null;
+        });
+
+        expect(again.lastError).to.equal(undefined);
+        expect(again.content).to.equal('live A');
+
+        // still exactly one tab for that page, reloaded and still tracked
+        const onUrl = await tabsOnUrl(urlA());
+        expect(onUrl).to.have.lengthOf(1);
+        expect(onUrl[0].discarded).to.equal(false);
+        const {['wm.liveTabs']: after} = await browser.storage.session.get('wm.liveTabs');
+        expect(after?.[id]?.tabId).to.equal(onUrl[0].id);
+      });
+
+      it('should adopt a pinned tab using priority extensionId > muted > autoDiscardable', async function () {
+        const id = 'it-live-adopt';
+
+        const tabs = await Promise.all([
+          (async () => {
+            const tab = await browser.tabs.create({url: urlA(), pinned: true, active: false});
+            await browser.tabs.update(tab.id, {muted: true, autoDiscardable: false});
+            return tab;
+          })(),
+          (async () => {
+            const tab = await browser.tabs.create({url: urlA(), pinned: true, active: false});
+            await browser.tabs.update(tab.id, {muted: true});
+            await browser.tabs.update(tab.id, {muted: false});
+            return tab;
+          })(),
+          (async () => {
+            const tab = await browser.tabs.create({url: urlA(), pinned: true, active: false});
+            await browser.tabs.update(tab.id, {autoDiscardable: false});
+            return tab;
+          })(),
+          (async () => {
+            const tab = await browser.tabs.create({url: urlA(), pinned: true, active: false});
+            return tab;
+          })(),
+        ]);
+        await sleep(300);
+        await Promise.all(tabs.map((tab, i) => {
+          return browser.scripting.executeScript({
+            target: {tabId: tab.id},
+            func: (label) => { document.getElementById('x').textContent = label; },
+            args: [`tab${i}`],
+            injectImmediately: true,
+          });
+        }));
+
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        let prev = await waitContent(id);
+        expect(prev.content).to.equal('tab0');
+        await browser.tabs.remove(tabs[0].id);
+
+        prev = await recheck(id, prev);
+        expect(prev.content).to.equal('tab1');
+        await browser.tabs.remove(tabs[1].id);
+
+        prev = await recheck(id, prev);
+        expect(prev.content).to.equal('tab2');
+        await browser.tabs.remove(tabs[2].id);
+
+        prev = await recheck(id, prev);
+        expect(prev.content).to.equal('tab3');
+        await browser.tabs.remove(tabs[3].id);
+
+        // no tab for that page
+        const onUrl = await tabsOnUrl(urlA());
+        expect(onUrl).to.have.lengthOf(0);
+      });
+
+      $(it).skipIf(!supportsHiddenTab(), 'hidden tabs not supported')('should adopt a hidden tab using priority extensionId > hidden > autoDiscardable', async function () {
+        const id = 'it-live-adopt-hidden';
+        // the hidden (htab) tab outranks a pinned tab that only opts out of auto
+        // discard, but not a pinned tab this extension has muted
+        const tabExt = await browser.tabs.create({url: urlA(), pinned: true, active: false});
+        await browser.tabs.update(tabExt.id, {muted: true});
+        const tabHidden = await browser.tabs.create({url: urlA(), active: false});
+        await browser.tabs.hide(tabHidden.id);
+        const tabAd = await browser.tabs.create({url: urlA(), pinned: true, active: false});
+        await browser.tabs.update(tabAd.id, {autoDiscardable: false});
+        const tabs = [tabExt, tabHidden, tabAd];
+
+        await waitFor(async () => {
+          const loaded = await Promise.all(tabs.map((tab) => browser.tabs.get(tab.id)));
+          return loaded.every((tab) => tab.status === 'complete') ? true : null;
+        });
+        await Promise.all(tabs.map((tab, i) => {
+          return browser.scripting.executeScript({
+            target: {tabId: tab.id},
+            func: (label) => { document.getElementById('x').textContent = label; },
+            args: [`tab${i}`],
+            injectImmediately: true,
+          });
+        }));
+
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        let prev = await waitContent(id);
+        expect(prev.content).to.equal('tab0');
+        await browser.tabs.remove(tabExt.id);
+
+        prev = await recheck(id, prev);
+        expect(prev.content).to.equal('tab1');
+        // the hidden tab was adopted and stays hidden
+        const {['wm.liveTabs']: tracked} = await browser.storage.session.get('wm.liveTabs');
+        expect(tracked?.[id]?.tabId).to.equal(tabHidden.id);
+        const adopted = await browser.tabs.get(tabHidden.id);
+        expect(adopted.pinned).to.equal(false);
+        expect(adopted.hidden).to.equal(true);
+        await browser.tabs.remove(tabHidden.id);
+
+        prev = await recheck(id, prev);
+        expect(prev.content).to.equal('tab2');
+        await browser.tabs.remove(tabAd.id);
+
+        // no tab for that page
+        expect(await tabsOnUrl(urlA())).to.have.lengthOf(0);
+      });
+
+      it('should keep the tab in the loader window when dynamicLoader is "window"', async function () {
+        const id = 'it-live-window';
+        await saveSettings({dynamicLoader: 'window'});
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        const first = await waitContent(id);
+
+        expect(first.content).to.equal('live A');
+        expect(first.lastError).to.equal(undefined);
+
+        const {['wm.loaderWindow']: windowId} = await browser.storage.session.get('wm.loaderWindow');
+        const {['wm.liveTabs']: liveTabs} = await browser.storage.session.get('wm.liveTabs');
+        const tabId = liveTabs?.[id]?.tabId;
+        expect(windowId).to.be.a('number');
+        expect(tabId).to.be.a('number');
+
+        // the live tab stays open inside the loader window instead of as a pinned tab
+        expect((await browser.tabs.get(tabId)).windowId).to.equal(windowId);
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+
+        // the next check reads the same tab again
+        await browser.scripting.executeScript({
+          target: {tabId},
+          func: () => document.getElementById('x').textContent = 'live A mod',
+          injectImmediately: true,
+        });
+        await checkNow(id);
+        const again = await waitFor(async () => {
+          const c = await getMonitor(id);
+          return c.lastScanned > first.lastScanned ? c : null;
+        });
+
+        expect(again.content).to.equal('live A mod');
+        expect(again.lastError).to.equal(undefined);
+        const {['wm.liveTabs']: sameTabs} = await browser.storage.session.get('wm.liveTabs');
+        expect(sameTabs?.[id]?.tabId).to.equal(tabId);
+      });
+
+      $(it).skipIf(!supportsHiddenTab(), 'hidden tabs not supported')('should keep a hidden tab open when dynamicLoader is "htab"', async function () {
+        const id = 'it-live-htab';
+        await saveSettings({dynamicLoader: 'htab'});
+        await putMonitor(makeMonitor(id, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+
+        await checkNow(id);
+        const first = await waitContent(id);
+
+        expect(first.content).to.equal('live A');
+        expect(first.lastError).to.equal(undefined);
+
+        const {['wm.liveTabs']: liveTabs} = await browser.storage.session.get('wm.liveTabs');
+        const tabId = liveTabs?.[id]?.tabId;
+        expect(tabId).to.be.a('number');
+
+        // hidden instead of pinned, and tabs.hide() is fired best effort
+        const tab = await waitFor(async () => {
+          const t = await browser.tabs.get(tabId);
+          return t.hidden ? t : null;
+        });
+        expect(tab.pinned).to.equal(false);
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+        // the check must not have left a second tab on the page behind
+        expect(await tabsOnUrl(urlA())).to.have.lengthOf(1);
+
+        // the next check reads the same hidden tab again
+        await browser.scripting.executeScript({
+          target: {tabId},
+          func: () => document.getElementById('x').textContent = 'live A mod',
+          injectImmediately: true,
+        });
+        await checkNow(id);
+        const again = await waitFor(async () => {
+          const c = await getMonitor(id);
+          return c.lastScanned > first.lastScanned ? c : null;
+        });
+
+        expect(again.content).to.equal('live A mod');
+        expect(again.lastError).to.equal(undefined);
+        const {['wm.liveTabs']: sameTabs} = await browser.storage.session.get('wm.liveTabs');
+        expect(sameTabs?.[id]?.tabId).to.equal(tabId);
+        // still only the live tab on the page, which afterEach recycles
+        expect(await tabsOnUrl(urlA())).to.have.lengthOf(1);
       });
     });
 

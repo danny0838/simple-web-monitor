@@ -14,6 +14,7 @@ An open-source, ad-free, fully local browser extension that monitors web page el
 
 - Element picker with CSS selector and XPath support
 - JavaScript-rendered (dynamic) pages — load pages in a pinned tab or a dedicated window
+- Live mode — keeps a background tab open on the page and re-reads its current content every interval, without reloading
 - Per-monitor intervals or cron schedules (`cron: 0 8 * * 1`) with optional random delay
 - Dynamic read timeout and retry for slow pages
 - Hierarchical monitor groups with per-group rate limiting
@@ -43,7 +44,7 @@ Yes — static-mode checks reuse your browser session (`credentials: 'include'`)
 
 ### Does it work on single-page apps?
 
-Use dynamic mode. The page is loaded fresh in a background tab or window for each check, so client-side rendered content is captured.
+Use dynamic mode. The page is loaded fresh in a background tab or window for each check, so client-side rendered content is captured. If the page updates itself (a dashboard, a live score, a feed), use live mode instead: the tab stays open and each check reads whatever it currently shows, so nothing is reloaded.
 
 ### Does it run when the browser is closed?
 
@@ -53,8 +54,9 @@ No. Checks are scheduled using browser alarms and only run while the browser is 
 
 It depends on the mode.
 * **Dynamic mode**: Pages are loaded in a real browser tab, so passive JavaScript challenges may resolve automatically. Increase the read timeout if needed.
+* **Live mode**: Same real tab, but it stays open and is never reloaded, so a solved challenge stays solved.
 * **Static mode**: Uses plain `fetch` and cannot solve JavaScript challenges.
-* **Interactive challenges**: CAPTCHAs, image puzzles, and "verify you are human" widgets will block either mode.
+* **Interactive challenges**: CAPTCHAs, image puzzles, and "verify you are human" widgets will block every mode.
 
 Use random delays and group rate limiting to reduce request frequency and avoid triggering bot protection in the first place.
 
