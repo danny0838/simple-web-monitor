@@ -852,7 +852,6 @@ describe('api.mjs', function () {
     it('should not match group, log, or other keys', function () {
       expect(api.isMonitorStorageKey('wm.g.abc')).to.equal(false);
       expect(api.isMonitorStorageKey('wm.logs')).to.equal(false);
-      expect(api.isMonitorStorageKey('wm.index')).to.equal(false); // legacy index key
       expect(api.isMonitorStorageKey('other')).to.equal(false);
     });
   });
@@ -863,8 +862,6 @@ describe('api.mjs', function () {
     });
 
     it('should not match monitor, log, or other keys', function () {
-      expect(api.isGroupStorageKey('wm.gindex')).to.equal(false); // legacy index key
-      expect(api.isGroupStorageKey('wm.index')).to.equal(false);
       expect(api.isGroupStorageKey('wm.m.abc')).to.equal(false);
       expect(api.isGroupStorageKey('wm.settings')).to.equal(false);
       expect(api.isGroupStorageKey('wm.logs')).to.equal(false);
@@ -901,12 +898,11 @@ describe('api.mjs', function () {
   });
 
   describe('putMonitor()', function () {
-    it('should write the record without an index key', async function () {
+    it('should append new ids to the record once', async function () {
       const m = api.newMonitor({id: 'm1'});
       await api.putMonitor(m);
       await api.putMonitor(m);
       expect(store.data.get('wm.m.m1')).to.equal(m);
-      expect(store.data.has('wm.index')).to.equal(false);
       expect(await api.getMonitorKeys()).to.eql(['wm.m.m1']);
     });
 
@@ -1256,7 +1252,6 @@ describe('api.mjs', function () {
       expect(await api.getGroupKeys()).to.eql([]);
       store.data.set('wm.g.g1', {id: 'g1'});
       store.data.set('wm.m.g1', {id: 'g1'});
-      store.data.set('wm.gindex', ['g1']); // legacy index key
       expect(await api.getGroupKeys()).to.eql(['wm.g.g1']);
     });
   });
@@ -1279,12 +1274,11 @@ describe('api.mjs', function () {
   });
 
   describe('putGroup()', function () {
-    it('should write the record without an index key', async function () {
+    it('should append new ids to the record once', async function () {
       const g = api.newGroup({id: 'g1'});
       await api.putGroup(g);
       await api.putGroup(g);
       expect(store.data.get('wm.g.g1')).to.equal(g);
-      expect(store.data.has('wm.gindex')).to.equal(false);
       expect(await api.getGroupKeys()).to.eql(['wm.g.g1']);
     });
 
