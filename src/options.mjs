@@ -112,6 +112,7 @@ function compareMonitors(sortValue, a, b) {
     case 'url': c = (a.url || '').localeCompare(b.url || ''); break;
     case 'lastUpdated': c = (a.lastUpdated || 0) - (b.lastUpdated || 0); break;
     case 'lastScanned': c = (a.lastScanned || 0) - (b.lastScanned || 0); break;
+    case 'createdAt': c = (a.createdAt || 0) - (b.createdAt || 0); break;
     default: return 0;
   }
   return dir === 'desc' ? -c : c;

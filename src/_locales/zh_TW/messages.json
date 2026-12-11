@@ -281,6 +281,9 @@
   "lastUpdated": {
     "message": "上次更新"
   },
+  "createdAt": {
+    "message": "建立時間"
+  },
   "never": {
     "message": "從未"
   },

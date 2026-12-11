@@ -112,8 +112,8 @@ describe('options.mjs', function () {
   });
 
   describe('compareMonitors()', function () {
-    const a = {name: 'alpha', url: 'https://a', lastUpdated: 10, lastScanned: 100};
-    const b = {name: 'beta', url: 'https://b', lastUpdated: 20, lastScanned: 50};
+    const a = {name: 'alpha', url: 'https://a', createdAt: 5, lastUpdated: 10, lastScanned: 100};
+    const b = {name: 'beta', url: 'https://b', createdAt: 15, lastUpdated: 20, lastScanned: 50};
 
     it('should compare name/url ascending and descending', function () {
       expect(compareMonitors('name:asc', a, b)).to.be.below(0);
@@ -123,6 +123,8 @@ describe('options.mjs', function () {
     });
 
     it('should compare timestamps with desc default direction', function () {
+      expect(compareMonitors('createdAt:asc', a, b)).to.be.below(0);
+      expect(compareMonitors('createdAt:desc', a, b)).to.be.above(0);
       expect(compareMonitors('lastUpdated:asc', a, b)).to.be.below(0);
       expect(compareMonitors('lastUpdated:desc', a, b)).to.be.above(0);
       expect(compareMonitors('lastScanned:desc', a, b)).to.be.below(0); // a(100) before b(50)
@@ -131,6 +133,7 @@ describe('options.mjs', function () {
     it('should return 0 for unknown keys and handle missing fields', function () {
       expect(compareMonitors('bogus', a, b)).to.equal(0);
       expect(compareMonitors('name:asc', {}, {name: 'x'})).to.be.below(0);
+      expect(compareMonitors('createdAt:asc', {}, {createdAt: 1})).to.be.below(0);
     });
   });
 

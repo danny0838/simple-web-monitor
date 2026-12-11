@@ -207,6 +207,7 @@ function onStorageChanged(changes, area) {
 const SORT_LABELS = {
   name: 'sortName',
   url: 'sortUrl',
+  createdAt: 'createdAt',
   lastUpdated: 'lastUpdated',
   lastScanned: 'lastScanned',
 };
@@ -214,7 +215,7 @@ const SORT_LABELS = {
 function populateSortSelect() {
   const sel = $('sortMonitors');
   sel.textContent = '';
-  const dirs = {name: ['asc', 'desc'], url: ['asc', 'desc'], lastUpdated: ['desc', 'asc'], lastScanned: ['desc', 'asc']};
+  const dirs = {name: ['asc', 'desc'], url: ['asc', 'desc'], createdAt: ['desc', 'asc'], lastUpdated: ['desc', 'asc'], lastScanned: ['desc', 'asc']};
   const addOption = (value, text) => {
     const opt = document.createElement('option');
     opt.value = value;
@@ -222,7 +223,7 @@ function populateSortSelect() {
     sel.appendChild(opt);
   };
   addOption('default', t('sortDefault'));
-  for (const key of ['name', 'url', 'lastUpdated', 'lastScanned']) {
+  for (const key of Object.keys(SORT_LABELS)) {
     for (const dir of dirs[key]) {
       addOption(
         key + ':' + dir,
