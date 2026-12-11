@@ -323,8 +323,8 @@
   "importLogsReplace": {
     "message": "覆蓋全部紀錄"
   },
-  "confirmImportLogs": {
-    "message": "確定匯入紀錄？"
+  "confirmImportLogsReplace": {
+    "message": "確定要用匯入的內容取代所有紀錄？"
   },
   "importLogsBad": {
     "message": "紀錄檔格式不正確"
@@ -389,11 +389,8 @@
   "importReplace": {
     "message": "覆蓋全部監控器"
   },
-  "doImport": {
-    "message": "匯入"
-  },
-  "confirmImport": {
-    "message": "確定匯入設定？"
+  "confirmImportReplace": {
+    "message": "確定要用匯入的內容取代所有監控器、群組與垃圾桶？"
   },
   "resetAll": {
     "message": "全部重設"

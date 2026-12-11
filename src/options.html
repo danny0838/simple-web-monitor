@@ -142,9 +142,8 @@
           <input type="file" id="importLogsFile" accept=".json,application/json" hidden>
           <button id="importLogsBtn" class="btn" type="button">__MSG_importLogs__</button>
           <span id="importLogsOptions" hidden>
-            <label class="check"><input type="radio" name="importLogsMode" value="merge" checked> <span>__MSG_importLogsMerge__</span></label>
-            <label class="check"><input type="radio" name="importLogsMode" value="replace"> <span>__MSG_importLogsReplace__</span></label>
-            <button id="doImportLogsBtn" class="btn primary" type="button">__MSG_doImport__</button>
+            <button id="importLogsMergeBtn" class="btn" type="button">__MSG_importLogsMerge__</button>
+            <button id="importLogsReplaceBtn" class="btn danger" type="button">__MSG_importLogsReplace__</button>
           </span>
           <button id="clearLogsBtn" class="btn" type="button">__MSG_clearLogs__</button>
         </div>
@@ -204,9 +203,8 @@
         <input type="file" id="importFile" accept=".json,application/json" hidden>
         <button id="importBtn" class="btn" type="button">__MSG_importSettings__</button>
         <span id="importOptions" hidden>
-          <label class="check"><input type="radio" name="importMode" value="merge" checked> <span>__MSG_importMerge__</span></label>
-          <label class="check"><input type="radio" name="importMode" value="replace"> <span>__MSG_importReplace__</span></label>
-          <button id="doImportBtn" class="btn primary" type="button">__MSG_doImport__</button>
+          <button id="importMergeBtn" class="btn" type="button">__MSG_importMerge__</button>
+          <button id="importReplaceBtn" class="btn danger" type="button">__MSG_importReplace__</button>
         </span>
         <button id="resetBtn" class="btn danger" type="button">__MSG_resetAll__</button>
       </div>

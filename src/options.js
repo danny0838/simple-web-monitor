@@ -84,7 +84,8 @@ function bindEvents() {
   $('exportLogsBtn').addEventListener('click', exportLogs);
   $('importLogsBtn').addEventListener('click', () => $('importLogsFile').click());
   $('importLogsFile').addEventListener('change', onImportLogsFile);
-  $('doImportLogsBtn').addEventListener('click', doImportLogs);
+  $('importLogsMergeBtn').addEventListener('click', () => doImportLogs('merge'));
+  $('importLogsReplaceBtn').addEventListener('click', () => doImportLogs('replace'));
   $('clearLogsBtn').addEventListener('click', clearLogs);
   $('logFilter').addEventListener('change', renderLogs);
 
@@ -111,7 +112,8 @@ function bindEvents() {
   $('exportBtn').addEventListener('click', exportSettings);
   $('importBtn').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', onImportFile);
-  $('doImportBtn').addEventListener('click', doImport);
+  $('importMergeBtn').addEventListener('click', () => doImport('merge'));
+  $('importReplaceBtn').addEventListener('click', () => doImport('replace'));
   $('resetBtn').addEventListener('click', resetAll);
   $('emptyTrashBtn').addEventListener('click', emptyTrash);
 }
@@ -1318,7 +1320,6 @@ function onImportLogsFile(e) {
       }
       pendingImportLogs = data.logs;
       $('importLogsOptions').hidden = false;
-      showIoMsg('logIoMsg', 'confirmImportLogs');
     } catch {
       showIoMsg('logIoMsg', 'importLogsBad', 'bad');
     }
@@ -1326,10 +1327,10 @@ function onImportLogsFile(e) {
   reader.readAsText(file);
 }
 
-async function doImportLogs() {
+async function doImportLogs(mode) {
   if (!pendingImportLogs) { return; }
-  if (!window.confirm(t('confirmImportLogs'))) { return; }
-  const mode = document.querySelector('input[name="importLogsMode"]:checked').value;
+  // the button already chose the mode, so only the destructive one asks again
+  if (mode === 'replace' && !window.confirm(t('confirmImportLogsReplace'))) { return; }
   const incoming = pendingImportLogs.map(sanitizeLog).filter(Boolean);
 
   const list = mergeObjects(logs, incoming, getLogKey, mode)
@@ -1380,7 +1381,6 @@ function onImportFile(e) {
       }
       pendingImport = data;
       $('importOptions').hidden = false;
-      showIoMsg('ioMsg', 'confirmImport');
     } catch {
       showIoMsg('ioMsg', 'importBad', 'bad');
     }
@@ -1388,10 +1388,10 @@ function onImportFile(e) {
   reader.readAsText(file);
 }
 
-async function doImport() {
+async function doImport(mode) {
   if (!pendingImport) { return; }
-  if (!window.confirm(t('confirmImport'))) { return; }
-  const mode = document.querySelector('input[name="importMode"]:checked').value;
+  // the button already chose the mode, so only the destructive one asks again
+  if (mode === 'replace' && !window.confirm(t('confirmImportReplace'))) { return; }
   const incoming = dedupeById(
     (pendingImport.monitors || []).map(sanitizeMonitor).filter(Boolean),
   );

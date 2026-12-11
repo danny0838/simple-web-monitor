@@ -323,8 +323,8 @@
   "importLogsReplace": {
     "message": "覆盖全部记录"
   },
-  "confirmImportLogs": {
-    "message": "确定导入记录？"
+  "confirmImportLogsReplace": {
+    "message": "确定要用导入的内容替换所有记录？"
   },
   "importLogsBad": {
     "message": "记录文件格式不正确"
@@ -389,11 +389,8 @@
   "importReplace": {
     "message": "覆盖全部监控器"
   },
-  "doImport": {
-    "message": "导入"
-  },
-  "confirmImport": {
-    "message": "确定导入设置？"
+  "confirmImportReplace": {
+    "message": "确定要用导入的内容替换所有监控器、群组与回收站？"
   },
   "resetAll": {
     "message": "全部重置"

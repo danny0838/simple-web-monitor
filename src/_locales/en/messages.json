@@ -323,8 +323,8 @@
   "importLogsReplace": {
     "message": "Replace all entries"
   },
-  "confirmImportLogs": {
-    "message": "Import log now?"
+  "confirmImportLogsReplace": {
+    "message": "Replace all log entries with the imported ones?"
   },
   "importLogsBad": {
     "message": "Invalid log file"
@@ -389,11 +389,8 @@
   "importReplace": {
     "message": "Replace all monitors"
   },
-  "doImport": {
-    "message": "Import"
-  },
-  "confirmImport": {
-    "message": "Import settings now?"
+  "confirmImportReplace": {
+    "message": "Replace all monitors, groups and trash with the imported ones?"
   },
   "resetAll": {
     "message": "Reset everything"
