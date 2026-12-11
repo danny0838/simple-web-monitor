@@ -844,12 +844,12 @@ describe('api.mjs', function () {
   });
 
   describe('isMonitorStorageKey()', function () {
-    it('should match settings and monitor keys', function () {
-      expect(api.isMonitorStorageKey('wm.settings')).to.equal(true);
+    it('should match monitor keys', function () {
       expect(api.isMonitorStorageKey('wm.m.abc')).to.equal(true);
     });
 
-    it('should not match group, log, or other keys', function () {
+    it('should not match settings, group, log, or other keys', function () {
+      expect(api.isMonitorStorageKey('wm.settings')).to.equal(false);
       expect(api.isMonitorStorageKey('wm.g.abc')).to.equal(false);
       expect(api.isMonitorStorageKey('wm.logs')).to.equal(false);
       expect(api.isMonitorStorageKey('other')).to.equal(false);

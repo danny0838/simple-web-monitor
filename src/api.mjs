@@ -286,7 +286,7 @@ function resolveDynamicLoader(settings) {
 }
 
 function isMonitorStorageKey(key) {
-  return key === SETTINGS_KEY || key.startsWith(MON_PREFIX);
+  return key.startsWith(MON_PREFIX);
 }
 
 // ---- logs ---------------------------------------------------------------
