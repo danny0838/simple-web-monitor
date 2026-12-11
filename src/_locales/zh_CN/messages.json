@@ -29,9 +29,6 @@
   "sectionMonitors": {
     "message": "监控器"
   },
-  "sortDefault": {
-    "message": "默认排序"
-  },
   "sortName": {
     "message": "名称"
   },

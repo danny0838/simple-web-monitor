@@ -40,7 +40,7 @@ function getActiveDialog() {
 }
 let pendingImport = null;
 let pendingImportLogs = null;
-let sortValue = 'default';
+let sortValue = 'createdAt:asc';
 let groupFilterId = '';
 let includeSubgroups = false;
 let dragGroupId = null;
@@ -220,7 +220,6 @@ function populateSortSelect() {
     opt.textContent = text;
     sel.appendChild(opt);
   };
-  addOption('default', t('sortDefault'));
   for (const key of Object.keys(SORT_LABELS)) {
     for (const dir of dirs[key]) {
       addOption(
@@ -229,6 +228,7 @@ function populateSortSelect() {
       );
     }
   }
+  sel.value = sortValue;
 }
 
 function populateGroupFilter() {
@@ -261,7 +261,7 @@ function renderMonitors() {
   const list = $('monitorList');
   list.textContent = '';
   const filtered = filterMonitors(monitors, groups, groupFilterId, includeSubgroups);
-  const sorted = sortValue === 'default' ? filtered : filtered.slice().sort((a, b) => compareMonitors(sortValue, a, b));
+  const sorted = filtered.slice().sort((a, b) => compareMonitors(sortValue, a, b));
   for (const m of sorted) { list.appendChild(renderMonitor(m)); }
   $('emptyHint').hidden = filtered.length > 0;
 }

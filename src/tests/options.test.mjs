@@ -135,6 +135,16 @@ describe('options.mjs', function () {
       expect(compareMonitors('name:asc', {}, {name: 'x'})).to.be.below(0);
       expect(compareMonitors('createdAt:asc', {}, {createdAt: 1})).to.be.below(0);
     });
+
+    it('should break equal values by createdAt then id, regardless of direction', function () {
+      const x = {id: 'x', name: 'same', createdAt: 1};
+      const y = {id: 'y', name: 'same', createdAt: 2};
+      expect(compareMonitors('name:asc', x, y)).to.be.below(0);
+      expect(compareMonitors('name:desc', x, y)).to.be.below(0); // the tiebreak never flips
+      const p = {id: 'p', name: 'same', createdAt: 1};
+      const q = {id: 'q', name: 'same', createdAt: 1};
+      expect(compareMonitors('createdAt:desc', p, q)).to.be.below(0); // id breaks the tie
+    });
   });
 
   describe('filterMonitors()', function () {

@@ -29,9 +29,6 @@
   "sectionMonitors": {
     "message": "Monitors"
   },
-  "sortDefault": {
-    "message": "Default order"
-  },
   "sortName": {
     "message": "Name"
   },

@@ -98,7 +98,9 @@ function flattenGroups(groups) {
 const UNGROUPED_FILTER = '__none__';
 
 /**
- * Comparator for the monitor sort select ('key:dir' values).
+ * Comparator for the monitor sort select ('key:dir' values). Equal values fall
+ * back to creation time and id, because records are enumerated by storage key
+ * and have no inherent order.
  * @param {string} sortValue
  * @param {object} a
  * @param {object} b
@@ -115,7 +117,8 @@ function compareMonitors(sortValue, a, b) {
     case 'createdAt': c = (a.createdAt || 0) - (b.createdAt || 0); break;
     default: return 0;
   }
-  return dir === 'desc' ? -c : c;
+  if (c) { return dir === 'desc' ? -c : c; }
+  return (a.createdAt || 0) - (b.createdAt || 0) || (a.id || '').localeCompare(b.id || '');
 }
 
 /**
