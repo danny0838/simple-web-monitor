@@ -172,7 +172,7 @@ const scheduleLogsRefresh = WM.debounce(() => {
 
 function onStorageChanged(changes, area) {
   switch (area) {
-    case 'sync':
+    case 'local':
       if (changes[WM.SETTINGS_KEY]) {
         applySettings(changes[WM.SETTINGS_KEY].newValue || {});
       }
@@ -181,8 +181,6 @@ function onStorageChanged(changes, area) {
       )) {
         scheduleReload();
       }
-      break;
-    case 'local':
       if (changes[WM.LOGS_KEY]) { scheduleLogsRefresh(); }
       if (changes[WM.TRASH_KEY]) {
         WM.getTrash().then((x) => {

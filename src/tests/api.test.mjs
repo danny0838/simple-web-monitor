@@ -70,13 +70,11 @@ class StubStorageArea {
 }
 
 describe('api.mjs', function () {
-  let sync, local;
+  let store;
 
   beforeEach(function () {
-    sync = new StubStorageArea();
-    local = new StubStorageArea();
-    sinon.stub(browser.storage, 'sync').value(sync);
-    sinon.stub(browser.storage, 'local').value(local);
+    store = new StubStorageArea();
+    sinon.stub(browser.storage, 'local').value(store);
   });
 
   afterEach(function () {
@@ -878,7 +876,7 @@ describe('api.mjs', function () {
   describe('getIndex()', function () {
     it('should return [] when unset and the stored array otherwise', async function () {
       expect(await api.getIndex()).to.eql([]);
-      sync.data.set('wm.index', ['a', 'b']);
+      store.data.set('wm.index', ['a', 'b']);
       expect(await api.getIndex()).to.eql(['a', 'b']);
     });
   });
@@ -886,9 +884,9 @@ describe('api.mjs', function () {
   describe('getAllMonitors()', function () {
     it('should map index ids to records in order', async function () {
       expect(await api.getAllMonitors()).to.eql([]);
-      sync.data.set('wm.index', ['a', 'b', 'missing']);
-      sync.data.set('wm.m.a', {id: 'a'});
-      sync.data.set('wm.m.b', {id: 'b'});
+      store.data.set('wm.index', ['a', 'b', 'missing']);
+      store.data.set('wm.m.a', {id: 'a'});
+      store.data.set('wm.m.b', {id: 'b'});
       expect(await api.getAllMonitors()).to.eql([{id: 'a'}, {id: 'b'}]);
     });
   });
@@ -896,7 +894,7 @@ describe('api.mjs', function () {
   describe('getMonitor()', function () {
     it('should return the record or null', async function () {
       expect(await api.getMonitor('x')).to.equal(null);
-      sync.data.set('wm.m.x', {id: 'x', name: 'n'});
+      store.data.set('wm.m.x', {id: 'x', name: 'n'});
       expect(await api.getMonitor('x')).to.eql({id: 'x', name: 'n'});
     });
   });
@@ -906,27 +904,27 @@ describe('api.mjs', function () {
       const m = api.newMonitor({id: 'm1'});
       await api.putMonitor(m);
       await api.putMonitor(m);
-      expect(sync.data.get('wm.index')).to.eql(['m1']);
-      expect(sync.data.get('wm.m.m1')).to.equal(m);
+      expect(store.data.get('wm.index')).to.eql(['m1']);
+      expect(store.data.get('wm.m.m1')).to.equal(m);
     });
 
     it('should accept an array and append only new ids in order', async function () {
-      sync.data.set('wm.index', ['old']);
-      sync.data.set('wm.m.old', {id: 'old'});
+      store.data.set('wm.index', ['old']);
+      store.data.set('wm.m.old', {id: 'old'});
       await api.putMonitor([
         api.newMonitor({id: 'old', name: 'updated'}),
         api.newMonitor({id: 'n1'}),
         api.newMonitor({id: 'n2'}),
       ]);
-      expect(sync.data.get('wm.index')).to.eql(['old', 'n1', 'n2']);
-      expect(sync.data.get('wm.m.old').name).to.equal('updated');
-      expect(sync.data.get('wm.m.n1').id).to.equal('n1');
-      expect(sync.data.get('wm.m.n2').id).to.equal('n2');
+      expect(store.data.get('wm.index')).to.eql(['old', 'n1', 'n2']);
+      expect(store.data.get('wm.m.old').name).to.equal('updated');
+      expect(store.data.get('wm.m.n1').id).to.equal('n1');
+      expect(store.data.get('wm.m.n2').id).to.equal('n2');
     });
 
     it('should do nothing for an empty array', async function () {
       await api.putMonitor([]);
-      expect(sync.data.has('wm.index')).to.equal(false);
+      expect(store.data.has('wm.index')).to.equal(false);
     });
   });
 
@@ -935,7 +933,7 @@ describe('api.mjs', function () {
       const m = api.newMonitor({id: 'm1', interval: 123, lastScanned: 1});
       await api.putMonitor(m);
       await api.updateMonitor(m.id, {lastScanned: 2, lastUpdated: 3});
-      const u = sync.data.get('wm.m.m1');
+      const u = store.data.get('wm.m.m1');
       expect(u.interval).to.equal(123);
       expect(u.lastScanned).to.equal(2);
       expect(u.lastUpdated).to.equal(3);
@@ -943,42 +941,42 @@ describe('api.mjs', function () {
 
     it('should skip non-existent monitor', async function () {
       await api.updateMonitor('m1', {p2: 'prop-2', p3: 'prop-3'});
-      expect(sync.data.get('wm.index')).to.equal(undefined);
-      expect(sync.data.get('wm.m.m1')).to.equal(undefined);
+      expect(store.data.get('wm.index')).to.equal(undefined);
+      expect(store.data.get('wm.m.m1')).to.equal(undefined);
     });
   });
 
   describe('saveMonitors()', function () {
     it('should rewrite index and records and drop stale monitor keys', async function () {
-      sync.data.set('wm.m.old', {id: 'old'});
-      sync.data.set('wm.g.keep', {id: 'keep'});
-      sync.data.set('wm.settings', {k: 1});
+      store.data.set('wm.m.old', {id: 'old'});
+      store.data.set('wm.g.keep', {id: 'keep'});
+      store.data.set('wm.settings', {k: 1});
       await api.saveMonitors([api.newMonitor({id: 'n1'}), api.newMonitor({id: 'n2'})]);
-      expect(sync.data.get('wm.index')).to.eql(['n1', 'n2']);
-      expect(sync.data.get('wm.m.n1').id).to.equal('n1');
-      expect(sync.data.get('wm.m.n2').id).to.equal('n2');
-      expect(sync.data.has('wm.m.old')).to.equal(false);
-      expect(sync.data.get('wm.g.keep')).to.eql({id: 'keep'});
-      expect(sync.data.get('wm.settings')).to.eql({k: 1});
+      expect(store.data.get('wm.index')).to.eql(['n1', 'n2']);
+      expect(store.data.get('wm.m.n1').id).to.equal('n1');
+      expect(store.data.get('wm.m.n2').id).to.equal('n2');
+      expect(store.data.has('wm.m.old')).to.equal(false);
+      expect(store.data.get('wm.g.keep')).to.eql({id: 'keep'});
+      expect(store.data.get('wm.settings')).to.eql({k: 1});
     });
   });
 
   describe('deleteMonitor()', function () {
     it('should remove the id and its record', async function () {
-      sync.data.set('wm.index', ['a', 'b']);
-      sync.data.set('wm.m.a', {id: 'a'});
-      sync.data.set('wm.m.b', {id: 'b'});
+      store.data.set('wm.index', ['a', 'b']);
+      store.data.set('wm.m.a', {id: 'a'});
+      store.data.set('wm.m.b', {id: 'b'});
       await api.deleteMonitor('a');
-      expect(sync.data.get('wm.index')).to.eql(['b']);
-      expect(sync.data.has('wm.m.a')).to.equal(false);
-      expect(sync.data.get('wm.m.b')).to.eql({id: 'b'});
+      expect(store.data.get('wm.index')).to.eql(['b']);
+      expect(store.data.has('wm.m.a')).to.equal(false);
+      expect(store.data.get('wm.m.b')).to.eql({id: 'b'});
     });
   });
 
   describe('trash', function () {
     it('should move a deleted monitor into the trash', async function () {
-      sync.data.set('wm.index', ['a']);
-      sync.data.set('wm.m.a', {id: 'a', name: 'A'});
+      store.data.set('wm.index', ['a']);
+      store.data.set('wm.m.a', {id: 'a', name: 'A'});
       await api.deleteMonitor('a');
       const trash = await api.getTrash();
       expect(trash).to.have.length(1);
@@ -988,8 +986,8 @@ describe('api.mjs', function () {
     });
 
     it('should restore a trashed monitor without deletedAt', async function () {
-      sync.data.set('wm.index', ['a']);
-      sync.data.set('wm.m.a', {id: 'a', name: 'A'});
+      store.data.set('wm.index', ['a']);
+      store.data.set('wm.m.a', {id: 'a', name: 'A'});
       await api.deleteMonitor('a');
       await api.restoreMonitor('a');
       expect(await api.getMonitor('a')).to.eql({id: 'a', name: 'A'});
@@ -1002,8 +1000,8 @@ describe('api.mjs', function () {
     });
 
     it('should purge a trashed monitor permanently', async function () {
-      sync.data.set('wm.index', ['a']);
-      sync.data.set('wm.m.a', {id: 'a'});
+      store.data.set('wm.index', ['a']);
+      store.data.set('wm.m.a', {id: 'a'});
       await api.deleteMonitor('a');
       await api.purgeMonitor('a');
       expect(await api.getTrash()).to.eql([]);
@@ -1011,7 +1009,7 @@ describe('api.mjs', function () {
     });
 
     it('should empty the trash', async function () {
-      local.data.set('wm.trash', [{id: 'x'}]);
+      store.data.set('wm.trash', [{id: 'x'}]);
       await api.emptyTrash();
       expect(await api.getTrash()).to.eql([]);
     });
@@ -1025,9 +1023,9 @@ describe('api.mjs', function () {
     });
 
     it('should cap the trash at 1000 entries, dropping the oldest', async function () {
-      local.data.set('wm.trash', Array.from({length: 1000}, (_, i) => ({id: 't' + i})));
-      sync.data.set('wm.index', ['a']);
-      sync.data.set('wm.m.a', {id: 'a'});
+      store.data.set('wm.trash', Array.from({length: 1000}, (_, i) => ({id: 't' + i})));
+      store.data.set('wm.index', ['a']);
+      store.data.set('wm.m.a', {id: 'a'});
       await api.deleteMonitor('a');
       const trash = await api.getTrash();
       expect(trash).to.have.length(1000);
@@ -1254,7 +1252,7 @@ describe('api.mjs', function () {
   describe('getGroupIndex()', function () {
     it('should return [] when unset and the stored array otherwise', async function () {
       expect(await api.getGroupIndex()).to.eql([]);
-      sync.data.set('wm.gindex', ['g1']);
+      store.data.set('wm.gindex', ['g1']);
       expect(await api.getGroupIndex()).to.eql(['g1']);
     });
   });
@@ -1262,8 +1260,8 @@ describe('api.mjs', function () {
   describe('getAllGroups()', function () {
     it('should map index ids to records in order', async function () {
       expect(await api.getAllGroups()).to.eql([]);
-      sync.data.set('wm.gindex', ['g1', 'missing']);
-      sync.data.set('wm.g.g1', {id: 'g1', name: 'G'});
+      store.data.set('wm.gindex', ['g1', 'missing']);
+      store.data.set('wm.g.g1', {id: 'g1', name: 'G'});
       expect(await api.getAllGroups()).to.eql([{id: 'g1', name: 'G'}]);
     });
   });
@@ -1271,7 +1269,7 @@ describe('api.mjs', function () {
   describe('getGroup()', function () {
     it('should return the record or null', async function () {
       expect(await api.getGroup('g1')).to.equal(null);
-      sync.data.set('wm.g.g1', {id: 'g1', name: 'G'});
+      store.data.set('wm.g.g1', {id: 'g1', name: 'G'});
       expect(await api.getGroup('g1')).to.eql({id: 'g1', name: 'G'});
     });
   });
@@ -1281,58 +1279,58 @@ describe('api.mjs', function () {
       const g = api.newGroup({id: 'g1'});
       await api.putGroup(g);
       await api.putGroup(g);
-      expect(sync.data.get('wm.gindex')).to.eql(['g1']);
-      expect(sync.data.get('wm.g.g1')).to.equal(g);
+      expect(store.data.get('wm.gindex')).to.eql(['g1']);
+      expect(store.data.get('wm.g.g1')).to.equal(g);
     });
 
     it('should accept an array and append only new ids in order', async function () {
-      sync.data.set('wm.gindex', ['old']);
-      sync.data.set('wm.g.old', {id: 'old'});
+      store.data.set('wm.gindex', ['old']);
+      store.data.set('wm.g.old', {id: 'old'});
       await api.putGroup([
         api.newGroup({id: 'old', name: 'updated'}),
         api.newGroup({id: 'n1'}),
         api.newGroup({id: 'n2'}),
       ]);
-      expect(sync.data.get('wm.gindex')).to.eql(['old', 'n1', 'n2']);
-      expect(sync.data.get('wm.g.old').name).to.equal('updated');
-      expect(sync.data.get('wm.g.n1').id).to.equal('n1');
-      expect(sync.data.get('wm.g.n2').id).to.equal('n2');
+      expect(store.data.get('wm.gindex')).to.eql(['old', 'n1', 'n2']);
+      expect(store.data.get('wm.g.old').name).to.equal('updated');
+      expect(store.data.get('wm.g.n1').id).to.equal('n1');
+      expect(store.data.get('wm.g.n2').id).to.equal('n2');
     });
 
     it('should do nothing for an empty array', async function () {
       await api.putGroup([]);
-      expect(sync.data.has('wm.gindex')).to.equal(false);
+      expect(store.data.has('wm.gindex')).to.equal(false);
     });
   });
 
   describe('saveGroups()', function () {
     it('should rewrite index and records and drop stale group keys', async function () {
-      sync.data.set('wm.g.old', {id: 'old'});
-      sync.data.set('wm.m.keep', {id: 'keep'});
+      store.data.set('wm.g.old', {id: 'old'});
+      store.data.set('wm.m.keep', {id: 'keep'});
       await api.saveGroups([api.newGroup({id: 'n1'})]);
-      expect(sync.data.get('wm.gindex')).to.eql(['n1']);
-      expect(sync.data.get('wm.g.n1').id).to.equal('n1');
-      expect(sync.data.has('wm.g.old')).to.equal(false);
-      expect(sync.data.get('wm.m.keep')).to.eql({id: 'keep'});
+      expect(store.data.get('wm.gindex')).to.eql(['n1']);
+      expect(store.data.get('wm.g.n1').id).to.equal('n1');
+      expect(store.data.has('wm.g.old')).to.equal(false);
+      expect(store.data.get('wm.m.keep')).to.eql({id: 'keep'});
     });
   });
 
   describe('deleteGroup()', function () {
     it('should remove the id and its record', async function () {
-      sync.data.set('wm.gindex', ['a', 'b']);
-      sync.data.set('wm.g.a', {id: 'a'});
-      sync.data.set('wm.g.b', {id: 'b'});
+      store.data.set('wm.gindex', ['a', 'b']);
+      store.data.set('wm.g.a', {id: 'a'});
+      store.data.set('wm.g.b', {id: 'b'});
       await api.deleteGroup('a');
-      expect(sync.data.get('wm.gindex')).to.eql(['b']);
-      expect(sync.data.has('wm.g.a')).to.equal(false);
-      expect(sync.data.get('wm.g.b')).to.eql({id: 'b'});
+      expect(store.data.get('wm.gindex')).to.eql(['b']);
+      expect(store.data.has('wm.g.a')).to.equal(false);
+      expect(store.data.get('wm.g.b')).to.eql({id: 'b'});
     });
   });
 
   describe('getSettings()', function () {
     it('should return {} when unset and the stored object otherwise', async function () {
       expect(await api.getSettings()).to.eql({});
-      sync.data.set('wm.settings', {dynamicLoader: 'window'});
+      store.data.set('wm.settings', {dynamicLoader: 'window'});
       expect(await api.getSettings()).to.eql({dynamicLoader: 'window'});
     });
   });
@@ -1340,7 +1338,7 @@ describe('api.mjs', function () {
   describe('saveSettings()', function () {
     it('should store the object under wm.settings', async function () {
       await api.saveSettings({contentLength: 100});
-      expect(sync.data.get('wm.settings')).to.eql({contentLength: 100});
+      expect(store.data.get('wm.settings')).to.eql({contentLength: 100});
     });
   });
 
@@ -1382,7 +1380,7 @@ describe('api.mjs', function () {
   describe('getLogs()', function () {
     it('should return [] when unset and the stored array otherwise', async function () {
       expect(await api.getLogs()).to.eql([]);
-      local.data.set('wm.logs', [{time: 1}]);
+      store.data.set('wm.logs', [{time: 1}]);
       expect(await api.getLogs()).to.eql([{time: 1}]);
     });
   });
@@ -1391,16 +1389,16 @@ describe('api.mjs', function () {
     it('should cap entries at LOG_CAP', async function () {
       const logs = Array.from({length: api.LOG_CAP + 5}, (_, i) => ({i}));
       await api.setLogs(logs);
-      expect(local.data.get('wm.logs')).to.have.lengthOf(api.LOG_CAP);
-      expect(local.data.get('wm.logs')[0]).to.eql({i: 0});
+      expect(store.data.get('wm.logs')).to.have.lengthOf(api.LOG_CAP);
+      expect(store.data.get('wm.logs')[0]).to.eql({i: 0});
     });
   });
 
   describe('addLog()', function () {
     it('should prepend a normalized entry and respect the cap', async function () {
-      local.data.set('wm.logs', [{time: 1, marker: true}]);
+      store.data.set('wm.logs', [{time: 1, marker: true}]);
       await api.addLog({monitorId: 'm1', content: 'new'});
-      const logs = local.data.get('wm.logs');
+      const logs = store.data.get('wm.logs');
       expect(logs).to.have.lengthOf(2);
       expect(logs[0]).to.include({monitorId: 'm1', content: 'new'});
       expect(logs[1]).to.eql({time: 1, marker: true});

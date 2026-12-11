@@ -81,11 +81,11 @@ describe('background.js (integration)', function () {
   this.slow(10000);
 
   afterEach(async () => {
-    // Clear the alarm before storage: the sync.clear() onChanged reconcile
-    // carries the armed scheduledTime over as a candidate, so clearing
-    // afterwards could leave a re-armed alarm behind for the next test.
+    // Clear the alarm before storage: the storageArea.clear() triggers an
+    // onChanged reconcile that carries the armed scheduledTime over as a
+    // candidate, so clearing afterwards could leave a re-armed alarm behind
+    // for the next test.
     await browser.alarms.clear('wm-timer');
-    await browser.storage.sync.clear();
     await browser.storage.local.clear();
     await browser.storage.session.clear();
   });

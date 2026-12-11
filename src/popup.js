@@ -50,7 +50,7 @@ const scheduleRefresh = WM.debounce(() => {
 
 function onStorageChanged(changes, area) {
   switch (area) {
-    case 'sync':
+    case 'local':
       if (changes[WM.SETTINGS_KEY]) {
         autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).autoClearUpdated !== false;
       }
@@ -58,13 +58,10 @@ function onStorageChanged(changes, area) {
         const updatedChanged = Object.keys(changes).some((k) =>
           k.startsWith(WM.MON_PREFIX) &&
           changes[k].oldValue?.updated !== changes[k].newValue?.updated);
-        if (updatedChanged) { scheduleRefresh(); }
+        if (updatedChanged || changes[WM.LOGS_KEY]) { scheduleRefresh(); }
       } else if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
         scheduleRefresh();
       }
-      break;
-    case 'local':
-      if (view === 'logs' && changes[WM.LOGS_KEY]) { scheduleRefresh(); }
       break;
   }
 }

@@ -1,11 +1,10 @@
 import {Cron} from './lib/croner.js';
 
 // ---- storage keys -------------------------------------------------------
-// storage.sync (small, cross-device):
+// storage.local:
 //   wm.index            -> string[] of monitor ids (ordered)
 //   wm.m.<id>           -> monitor record
 //   wm.settings         -> arbitrary settings object
-// storage.local:
 //   wm.logs             -> change log entries (capped)
 const MON_PREFIX = 'wm.m.';
 const IDX_KEY = 'wm.index';
@@ -17,19 +16,19 @@ const PREV_SNIPPET = 200;
 
 // ---- monitor store ------------------------------------------------------
 async function getIndex() {
-  const r = await browser.storage.sync.get(IDX_KEY);
+  const r = await browser.storage.local.get(IDX_KEY);
   return Array.isArray(r[IDX_KEY]) ? r[IDX_KEY] : [];
 }
 
 async function getAllMonitors() {
   const ids = await getIndex();
   if (!ids.length) { return []; }
-  const data = await browser.storage.sync.get(ids.map((id) => MON_PREFIX + id));
+  const data = await browser.storage.local.get(ids.map((id) => MON_PREFIX + id));
   return ids.map((id) => data[MON_PREFIX + id]).filter(Boolean);
 }
 
 async function getMonitor(id) {
-  const data = await browser.storage.sync.get(MON_PREFIX + id);
+  const data = await browser.storage.local.get(MON_PREFIX + id);
   return data[MON_PREFIX + id] || null;
 }
 
@@ -47,7 +46,7 @@ async function putMonitor(monitorOrList) {
     }
   }
   if (indexChanged) { sets[IDX_KEY] = index; }
-  await browser.storage.sync.set(sets);
+  await browser.storage.local.set(sets);
 }
 
 /**
@@ -70,13 +69,13 @@ async function saveMonitors(monitors) {
   const ids = monitors.map((m) => m.id);
   const sets = {[IDX_KEY]: ids};
   for (const m of monitors) { sets[MON_PREFIX + m.id] = m; }
-  await browser.storage.sync.set(sets);
+  await browser.storage.local.set(sets);
   // remove stale monitor keys
-  const all = await browser.storage.sync.getKeys();
+  const all = await browser.storage.local.getKeys();
   const stale = all.filter(
     (k) => k.startsWith(MON_PREFIX) && !ids.includes(k.slice(MON_PREFIX.length)),
   );
-  if (stale.length) { await browser.storage.sync.remove(stale); }
+  if (stale.length) { await browser.storage.local.remove(stale); }
 }
 
 async function deleteMonitor(id) {
@@ -84,8 +83,8 @@ async function deleteMonitor(id) {
   if (monitor) { await addToTrash(monitor); }
   const index = await getIndex();
   const next = index.filter((x) => x !== id);
-  await browser.storage.sync.set({[IDX_KEY]: next});
-  await browser.storage.sync.remove(MON_PREFIX + id);
+  await browser.storage.local.set({[IDX_KEY]: next});
+  await browser.storage.local.remove(MON_PREFIX + id);
 }
 
 // ---- scheduling ----------------------------------------------------------
@@ -202,24 +201,24 @@ function getNextScanTime(monitor) {
 }
 
 // ---- group store ---------------------------------------------------------
-// storage.sync: wm.gindex (id array) + wm.g.<id> (group record)
+// storage.local: wm.gindex (id array) + wm.g.<id> (group record)
 const GRO_PREFIX = 'wm.g.';
 const GIDX_KEY = 'wm.gindex';
 
 async function getGroupIndex() {
-  const r = await browser.storage.sync.get(GIDX_KEY);
+  const r = await browser.storage.local.get(GIDX_KEY);
   return Array.isArray(r[GIDX_KEY]) ? r[GIDX_KEY] : [];
 }
 
 async function getAllGroups() {
   const ids = await getGroupIndex();
   if (!ids.length) { return []; }
-  const data = await browser.storage.sync.get(ids.map((id) => GRO_PREFIX + id));
+  const data = await browser.storage.local.get(ids.map((id) => GRO_PREFIX + id));
   return ids.map((id) => data[GRO_PREFIX + id]).filter(Boolean);
 }
 
 async function getGroup(id) {
-  const data = await browser.storage.sync.get(GRO_PREFIX + id);
+  const data = await browser.storage.local.get(GRO_PREFIX + id);
   return data[GRO_PREFIX + id] || null;
 }
 
@@ -237,7 +236,7 @@ async function putGroup(groupOrList) {
     }
   }
   if (indexChanged) { sets[GIDX_KEY] = index; }
-  await browser.storage.sync.set(sets);
+  await browser.storage.local.set(sets);
 }
 
 /**
@@ -248,19 +247,19 @@ async function saveGroups(groups) {
   const ids = groups.map((g) => g.id);
   const sets = {[GIDX_KEY]: ids};
   for (const g of groups) { sets[GRO_PREFIX + g.id] = g; }
-  await browser.storage.sync.set(sets);
-  const all = await browser.storage.sync.getKeys();
+  await browser.storage.local.set(sets);
+  const all = await browser.storage.local.getKeys();
   const stale = all.filter(
     (k) => k.startsWith(GRO_PREFIX) && !ids.includes(k.slice(GRO_PREFIX.length)),
   );
-  if (stale.length) { await browser.storage.sync.remove(stale); }
+  if (stale.length) { await browser.storage.local.remove(stale); }
 }
 
 async function deleteGroup(id) {
   const index = await getGroupIndex();
   const next = index.filter((x) => x !== id);
-  await browser.storage.sync.set({[GIDX_KEY]: next});
-  await browser.storage.sync.remove(GRO_PREFIX + id);
+  await browser.storage.local.set({[GIDX_KEY]: next});
+  await browser.storage.local.remove(GRO_PREFIX + id);
 }
 
 function isGroupStorageKey(key) {
@@ -284,12 +283,12 @@ function groupRateConfig(group) {
 
 // ---- settings -----------------------------------------------------------
 async function getSettings() {
-  const r = await browser.storage.sync.get(SETTINGS_KEY);
+  const r = await browser.storage.local.get(SETTINGS_KEY);
   return r[SETTINGS_KEY] || {};
 }
 
 async function saveSettings(settings) {
-  await browser.storage.sync.set({[SETTINGS_KEY]: settings});
+  await browser.storage.local.set({[SETTINGS_KEY]: settings});
 }
 
 /**

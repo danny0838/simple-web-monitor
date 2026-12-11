@@ -869,7 +869,7 @@ browser.alarms.onAlarm.addListener((alarm) => {
 });
 
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'sync') { return; }
+  if (area !== 'local') { return; }
   if (changes[WM.SETTINGS_KEY]) { applyToolbarPopup(); }
   const keys = Object.keys(changes);
   // Group edits (rate limits, deletion) can unblock checks parked on a

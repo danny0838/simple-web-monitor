@@ -34,7 +34,6 @@ An open-source, ad-free, fully local browser extension that monitors web page el
 
 - Fully local — no account, no telemetry, no server
 - Settings, monitors, and logs import/export as JSON
-- Syncs via the browser's built-in storage sync
 
 ## FAQ
 
