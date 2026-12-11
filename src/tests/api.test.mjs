@@ -852,6 +852,7 @@ describe('api.mjs', function () {
       expect(api.isMonitorStorageKey('wm.settings')).to.equal(false);
       expect(api.isMonitorStorageKey('wm.g.abc')).to.equal(false);
       expect(api.isMonitorStorageKey('wm.logs')).to.equal(false);
+      expect(api.isMonitorStorageKey('wm.l.0000000000000001.1a2b3c4d')).to.equal(false);
       expect(api.isMonitorStorageKey('other')).to.equal(false);
     });
   });
@@ -865,7 +866,22 @@ describe('api.mjs', function () {
       expect(api.isGroupStorageKey('wm.m.abc')).to.equal(false);
       expect(api.isGroupStorageKey('wm.settings')).to.equal(false);
       expect(api.isGroupStorageKey('wm.logs')).to.equal(false);
+      expect(api.isGroupStorageKey('wm.l.0000000000000001.1a2b3c4d')).to.equal(false);
       expect(api.isGroupStorageKey('other')).to.equal(false);
+    });
+  });
+
+  describe('isLogStorageKey()', function () {
+    it('should match log keys', function () {
+      expect(api.isLogStorageKey('wm.l.0000000000000001.1a2b3c4d')).to.equal(true);
+    });
+
+    it('should not match the legacy blob, monitor, group, or other keys', function () {
+      expect(api.isLogStorageKey('wm.logs')).to.equal(false);
+      expect(api.isLogStorageKey('wm.m.abc')).to.equal(false);
+      expect(api.isLogStorageKey('wm.g.abc')).to.equal(false);
+      expect(api.isLogStorageKey('wm.settings')).to.equal(false);
+      expect(api.isLogStorageKey('other')).to.equal(false);
     });
   });
 
@@ -1380,31 +1396,75 @@ describe('api.mjs', function () {
     });
   });
 
+  function storedLogKeys() {
+    return Array.from(store.data.keys()).filter((k) => k.startsWith('wm.l.')).sort();
+  }
+
   describe('getLogs()', function () {
-    it('should return [] when unset and the stored array otherwise', async function () {
+    it('should return [] when unset and entries newest-first otherwise', async function () {
       expect(await api.getLogs()).to.eql([]);
-      store.data.set('wm.logs', [{time: 1}]);
-      expect(await api.getLogs()).to.eql([{time: 1}]);
+      store.data.set('wm.l.0000000000000001.aaaaaaaa', {time: 1, marker: 'old'});
+      store.data.set('wm.l.0000000000000002.bbbbbbbb', {time: 2, marker: 'new'});
+      expect((await api.getLogs()).map((l) => l.marker)).to.eql(['new', 'old']);
+    });
+
+    it('should order by the padded time, not by key insertion order', async function () {
+      store.data.set('wm.l.0000000000000010.aaaaaaaa', {time: 10});
+      store.data.set('wm.l.0000000000000002.bbbbbbbb', {time: 2});
+      expect((await api.getLogs()).map((l) => l.time)).to.eql([10, 2]);
+    });
+
+    it('should ignore the legacy wm.logs blob and unrelated keys', async function () {
+      store.data.set('wm.logs', [{time: 99}]);
+      store.data.set('wm.l.0000000000000002.bbbbbbbb', {time: 2});
+      expect((await api.getLogs()).map((l) => l.time)).to.eql([2]);
     });
   });
 
   describe('setLogs()', function () {
-    it('should cap entries at LOG_CAP', async function () {
-      const logs = Array.from({length: api.LOG_CAP + 5}, (_, i) => ({i}));
+    it('should write one key per entry, cap at LOG_CAP and drop stale keys', async function () {
+      store.data.set('wm.l.0000000000000001.dddddddd', {time: 1, marker: 'stale'});
+      store.data.set('wm.logs', [{time: 99}]);
+      const logs = Array.from({length: api.LOG_CAP + 5}, (_, i) => ({time: 100000 - i, i}));
       await api.setLogs(logs);
-      expect(store.data.get('wm.logs')).to.have.lengthOf(api.LOG_CAP);
-      expect(store.data.get('wm.logs')[0]).to.eql({i: 0});
+      const keys = storedLogKeys();
+      expect(keys).to.have.lengthOf(api.LOG_CAP);
+      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-f]{8}$/);
+      expect(store.data.has('wm.logs')).to.equal(false);
+      const kept = await api.getLogs();
+      expect(kept.map((l) => l.i)).to.eql(Array.from({length: api.LOG_CAP}, (_, i) => i));
+    });
+
+    it('should clear every log key when given an empty list', async function () {
+      store.data.set('wm.l.0000000000000001.dddddddd', {time: 1});
+      await api.setLogs([]);
+      expect(storedLogKeys()).to.eql([]);
+      expect(store.data.has('wm.logs')).to.equal(false);
     });
   });
 
   describe('addLog()', function () {
-    it('should prepend a normalized entry and respect the cap', async function () {
-      store.data.set('wm.logs', [{time: 1, marker: true}]);
+    it('should write one normalized entry under its own key', async function () {
+      store.data.set('wm.l.0000000000000001.dddddddd', {time: 1, marker: 'old'});
       await api.addLog({monitorId: 'm1', content: 'new'});
-      const logs = store.data.get('wm.logs');
+      const keys = storedLogKeys();
+      expect(keys).to.have.lengthOf(2);
+      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-f]{8}$/);
+      const logs = await api.getLogs();
       expect(logs).to.have.lengthOf(2);
       expect(logs[0]).to.include({monitorId: 'm1', content: 'new'});
-      expect(logs[1]).to.eql({time: 1, marker: true});
+      expect(logs[1]).to.eql({time: 1, marker: 'old'});
+    });
+
+    it('should respect the cap by dropping the oldest entries', async function () {
+      for (let i = 1; i <= api.LOG_CAP; i++) {
+        store.data.set('wm.l.' + String(i).padStart(16, '0') + '.dddddddd', {time: i});
+      }
+      await api.addLog({time: api.LOG_CAP + 1, monitorId: 'm1', content: 'new'});
+      const logs = await api.getLogs();
+      expect(logs).to.have.lengthOf(api.LOG_CAP);
+      expect(logs[0].time).to.equal(api.LOG_CAP + 1);
+      expect(logs[api.LOG_CAP - 1].time).to.equal(2);
     });
   });
 

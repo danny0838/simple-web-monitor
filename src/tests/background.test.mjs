@@ -12,7 +12,7 @@
 
 import {expect} from './lib/chai.js';
 
-import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb53, supportsHiddenTab} from '../api.mjs';
+import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb53, supportsHiddenTab, getLogs} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
@@ -127,8 +127,7 @@ describe('background.js (integration)', function () {
         expect(m.lastError).to.equal(undefined);
         expect(m.updated).to.equal(undefined);
 
-        const {['wm.logs']: logs} = await browser.storage.local.get('wm.logs');
-        expect(logs).to.equal(undefined);
+        expect(await getLogs()).to.eql([]);
       });
 
       it('should run actions if content changed', async function () {
@@ -154,8 +153,7 @@ describe('background.js (integration)', function () {
         expect(m.lastError).to.equal(undefined);
         expect(m.updated).to.equal(true);
 
-        const {['wm.logs']: logs} = await browser.storage.local.get('wm.logs');
-        const entry = (logs || []).find((l) => l.monitorId === id);
+        const entry = (await getLogs()).find((l) => l.monitorId === id);
         expect(entry.name).to.equal(m.name);
         expect(entry.url).to.equal(m.url);
         expect(entry.content).to.equal('world');

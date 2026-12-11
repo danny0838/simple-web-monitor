@@ -58,7 +58,7 @@ function onStorageChanged(changes, area) {
         const updatedChanged = Object.keys(changes).some((k) =>
           k.startsWith(WM.MON_PREFIX) &&
           changes[k].oldValue?.updated !== changes[k].newValue?.updated);
-        if (updatedChanged || changes[WM.LOGS_KEY]) { scheduleRefresh(); }
+        if (updatedChanged || Object.keys(changes).some((k) => WM.isLogStorageKey(k))) { scheduleRefresh(); }
       } else if (Object.keys(changes).some((k) => WM.isMonitorStorageKey(k))) {
         scheduleRefresh();
       }

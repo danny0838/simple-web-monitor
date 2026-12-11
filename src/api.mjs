@@ -3,11 +3,13 @@ import {Cron} from './lib/croner.js';
 // ---- storage keys -------------------------------------------------------
 // storage.local (monitors and groups are enumerated by key; the options list
 // orders monitors by `createdAt`):
-//   wm.m.<id>           -> monitor record
-//   wm.settings         -> arbitrary settings object
-//   wm.logs             -> change log entries (capped)
+//   wm.m.<id>                     -> monitor record
+//   wm.settings                   -> arbitrary settings object
+//   wm.l.<16-digit time>.<rand8>  -> one change log entry per key (capped)
 const MON_PREFIX = 'wm.m.';
 const SETTINGS_KEY = 'wm.settings';
+const LOG_PREFIX = 'wm.l.';
+// legacy single-blob log key (pre per-entry logs), swept on the next log write
 const LOGS_KEY = 'wm.logs';
 const LOG_CAP = 2000;
 const CONTENT_SNIPPET = 500;
@@ -290,19 +292,46 @@ function isMonitorStorageKey(key) {
 }
 
 // ---- logs ---------------------------------------------------------------
+// storage.local: wm.l.<16-digit time>.<rand8> — one key per log entry, so a
+// check writes a single key instead of rewriting the whole capped blob. Keys
+// sort by time ascending (the random tail only breaks same-millisecond ties)
+// while getLogs() hands back newest first, as the UI expects.
+function isLogStorageKey(key) {
+  return key.startsWith(LOG_PREFIX);
+}
+
+async function getLogKeys() {
+  const keys = await browser.storage.local.getKeys();
+  return keys.filter((k) => k.startsWith(LOG_PREFIX)).sort();
+}
+
+function logKey(entry) {
+  const time = Math.max(0, Math.floor(Number(entry?.time) || 0));
+  return LOG_PREFIX + String(time).padStart(16, '0') + '.' + rand8();
+}
+
 async function getLogs() {
-  const r = await browser.storage.local.get(LOGS_KEY);
-  return Array.isArray(r[LOGS_KEY]) ? r[LOGS_KEY] : [];
+  const keys = await getLogKeys();
+  if (!keys.length) { return []; }
+  const data = await browser.storage.local.get(keys);
+  return keys.map((k) => data[k]).filter(Boolean).reverse();
 }
 
 async function setLogs(logs) {
-  await browser.storage.local.set({[LOGS_KEY]: logs.slice(0, LOG_CAP)});
+  const stale = await getLogKeys();
+  const updates = {};
+  for (const entry of logs.slice(0, LOG_CAP)) { updates[logKey(entry)] = entry; }
+  await browser.storage.local.remove(stale.concat(LOGS_KEY));
+  if (Object.keys(updates).length) { await browser.storage.local.set(updates); }
 }
 
 async function addLog(entry) {
-  const logs = await getLogs();
-  logs.unshift(newLog(entry));
-  await setLogs(logs);
+  const log = newLog(entry);
+  await browser.storage.local.set({[logKey(log)]: log});
+  const keys = await getLogKeys();
+  if (keys.length > LOG_CAP) {
+    await browser.storage.local.remove(keys.slice(0, keys.length - LOG_CAP));
+  }
 }
 
 // ---- trash ---------------------------------------------------------------
@@ -527,6 +556,15 @@ async function injectPicker(tabId) {
 function uid() {
   if (globalThis.crypto?.randomUUID) { return crypto.randomUUID(); }
   return 'wm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+// 8 hex chars, only meant to keep same-millisecond storage keys apart.
+function rand8() {
+  if (!globalThis.crypto?.getRandomValues) {
+    return Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**
@@ -785,7 +823,7 @@ const i18n = {t, apply: applyI18n, fmtTime};
 export {
   MON_PREFIX,
   SETTINGS_KEY,
-  LOGS_KEY,
+  LOG_PREFIX,
   LOG_CAP,
   CONTENT_SNIPPET,
   PREV_SNIPPET,
@@ -814,6 +852,7 @@ export {
   supportsLoaderWindow,
   supportsHiddenTab,
   resolveDynamicLoader,
+  getLogKeys,
   getLogs,
   setLogs,
   addLog,
@@ -851,5 +890,6 @@ export {
   $,
   el,
   isMonitorStorageKey,
+  isLogStorageKey,
   i18n,
 };

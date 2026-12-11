@@ -181,7 +181,7 @@ function onStorageChanged(changes, area) {
       )) {
         scheduleReload();
       }
-      if (changes[WM.LOGS_KEY]) { scheduleLogsRefresh(); }
+      if (Object.keys(changes).some((k) => WM.isLogStorageKey(k))) { scheduleLogsRefresh(); }
       if (changes[WM.TRASH_KEY]) {
         WM.getTrash().then((x) => {
           trash = x;
