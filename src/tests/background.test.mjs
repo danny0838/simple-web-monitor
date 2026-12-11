@@ -819,6 +819,46 @@ describe('background.js (integration)', function () {
         expect(await tabsOnUrl(urlA())).to.have.lengthOf(0);
       });
 
+      it('should not adopt a tab another check is still using', async function () {
+        const liveId = 'it-live-adopt-busy';
+        // a dry run is not queued behind the pump, so this delayed dynamic one
+        // keeps a tab on the same URL while the live check runs
+        const dryRun = browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor: makeMonitor('it-live-adopt-busy-dyn', {mode: 'dynamic', url: urlA(), dynamicDelay: 4, dynamicReadTimeout}),
+        });
+        const held = await waitFor(async () => {
+          const tabs = await tabsOnUrl(urlA());
+          return tabs.length ? tabs : null;
+        });
+        expect(held).to.have.lengthOf(1);
+
+        await putMonitor(makeMonitor(liveId, {mode: 'live', url: urlA(), dynamicReadTimeout}));
+        await checkNow(liveId);
+        const m = await waitContent(liveId);
+
+        expect(m.content).to.equal('live A');
+        expect(m.lastError).to.equal(undefined);
+        const {['wm.liveTabs']: tracked} = await browser.storage.session.get('wm.liveTabs');
+        const tabId = tracked?.[liveId]?.tabId;
+        expect(tabId).to.be.a('number');
+        // the live check opened its own tab instead of taking the busy one
+        expect(tabId).to.not.equal(held[0].id);
+        expect(await tabsOnUrl(urlA())).to.have.lengthOf(2);
+
+        const r = await dryRun;
+        expect(r.ok).to.equal(true);
+        expect(r.preview).to.equal('live A');
+
+        // the dry run closes its own tab and leaves the live one alone
+        const left = await waitFor(async () => {
+          const tabs = await tabsOnUrl(urlA());
+          return tabs.length === 1 ? tabs : null;
+        }, 9000);
+        expect(left[0].id).to.equal(tabId);
+        expect(left[0].pinned).to.equal(true);
+      });
+
       it('should keep the tab in the loader window when dynamicLoader is "window"', async function () {
         const id = 'it-live-window';
         await saveSettings({dynamicLoader: 'window'});

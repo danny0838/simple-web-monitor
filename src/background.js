@@ -18,6 +18,13 @@ let pumping = false;
 let repumpRequested = false;
 let repumpTimer = null; // pending setTimeout that re-arms the pump
 
+// Tabs a check currently holds: a dynamic loader tab, or the tab of an
+// untracked (dry run or disabled) check. Adoption has to skip them, or another
+// monitor on the same URL would take a tab that is still in use and get it
+// closed under its feet. Every such tab is closed by its own check and
+// tabs.onRemoved drops the id again.
+const busyTabs = new Set();
+
 function enqueueCheck(id) {
   if (checkQueue.has(id)) { return; }
   checkQueue.add(id);
@@ -395,6 +402,7 @@ async function dynamicRead(monitor) {
       ? {url: monitor.url, active: false}
       : {url: monitor.url, active: false, pinned: true};
   const tab = await browser.tabs.create(createArgs);
+  busyTabs.add(tab.id);
   if (dynamicLoader === 'htab') {
     browser.tabs.hide(tab.id).catch(() => {}); // async: the tab may close again right away
   }
@@ -459,7 +467,8 @@ function wantsLiveTab(monitor) {
 /**
  * Re-adopt a live tab that outlived its stored id: pinned/hidden tabs are
  * restored with the browser session, so without this every restart would leave
- * an untracked tab behind and open a duplicate.
+ * an untracked tab behind and open a duplicate. Tabs a running check still
+ * holds are skipped, so a monitor never takes over a tab that is in use.
  * @param {object} monitor
  * @param {Set<number>} trackedTabIds tabs already owned by another monitor
  * @returns {Promise<object|null>} the matching tab, if any
@@ -481,7 +490,7 @@ async function adoptLiveTab(monitor, trackedTabIds) {
       (tab.autoDiscardable === false ? 1 : 0);
     const candidates = tabs
       .filter(({id, url, pinned, hidden}) => (pinned || hidden)
-        && url === monitor.url && !trackedTabIds.has(id))
+        && url === monitor.url && !trackedTabIds.has(id) && !busyTabs.has(id))
       .sort((a, b) => weight(b) - weight(a));
     return candidates[0] || null;
   } catch {
@@ -553,6 +562,7 @@ async function ensureLiveTab(monitor, {keep = true} = {}) {
       ? {url: monitor.url, active: false}
       : {url: monitor.url, active: false, pinned: true};
   const tab = await browser.tabs.create(createArgs);
+  busyTabs.add(tab.id);
   if (dynamicLoader === 'htab') {
     browser.tabs.hide(tab.id).catch(() => {}); // async: the tab may close again right away
   }
@@ -605,6 +615,7 @@ async function liveRead(monitor, {keep = !!monitor.enabled} = {}) {
 // The user can close a live tab at any time; dropping the entry here lets the
 // next check open (or adopt) a new one instead of failing on a dead id.
 browser.tabs.onRemoved.addListener((tabId) => {
+  busyTabs.delete(tabId);
   if (!liveTabsLoaded) { return; }
   const monitorId = Object.keys(liveTabs).find((id) => liveTabs[id].tabId === tabId);
   if (monitorId) { setLiveTab(monitorId, null); }
