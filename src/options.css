@@ -469,3 +469,11 @@ main {
 }
 .io-msg.ok { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
 .io-msg.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+@media (max-width: 600px) {
+  .grid { grid-template-columns: 1fr; }
+  .grid > .span2,
+  .grid > .span3,
+  .grid > .span6 { grid-column: auto; }
+  .selector-field { grid-template-columns: 1fr; }
+}
