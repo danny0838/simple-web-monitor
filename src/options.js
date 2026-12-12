@@ -1386,10 +1386,6 @@ async function doImport(mode) {
 
 async function resetAll() {
   if (!window.confirm(t('confirmReset'))) { return; }
-  await WM.saveMonitors([]);
-  await WM.saveGroups([]);
-  await WM.setLogs([]);
-  await WM.emptyTrash();
-  await WM.saveSettings({});
+  await browser.storage.local.clear();
   await reload();
 }
