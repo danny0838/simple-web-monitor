@@ -9,8 +9,6 @@ import {Cron} from './lib/croner.js';
 const MON_PREFIX = 'wm.m.';
 const SETTINGS_KEY = 'wm.settings';
 const LOG_PREFIX = 'wm.l.';
-// legacy single-blob log key (pre per-entry logs), swept on the next log write
-const LOGS_KEY = 'wm.logs';
 const LOG_CAP = 2000;
 const CONTENT_SNIPPET = 500;
 const PREV_SNIPPET = 200;
@@ -292,8 +290,7 @@ function isMonitorStorageKey(key) {
 }
 
 // ---- logs ---------------------------------------------------------------
-// storage.local: wm.l.<16-digit time>.<rand8> — one key per log entry, so a
-// check writes a single key instead of rewriting the whole capped blob. Keys
+// storage.local: wm.l.<16-digit time>.<rand8> — one key per log entry. Keys
 // sort by time ascending (the random tail only breaks same-millisecond ties)
 // while getLogs() hands back newest first, as the UI expects.
 function isLogStorageKey(key) {
@@ -321,7 +318,7 @@ async function setLogs(logs) {
   const stale = await getLogKeys();
   const updates = {};
   for (const entry of logs.slice(0, LOG_CAP)) { updates[logKey(entry)] = entry; }
-  await browser.storage.local.remove(stale.concat(LOGS_KEY));
+  await browser.storage.local.remove(stale);
   if (Object.keys(updates).length) { await browser.storage.local.set(updates); }
 }
 

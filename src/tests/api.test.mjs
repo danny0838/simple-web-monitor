@@ -851,7 +851,6 @@ describe('api.mjs', function () {
     it('should not match settings, group, log, or other keys', function () {
       expect(api.isMonitorStorageKey('wm.settings')).to.equal(false);
       expect(api.isMonitorStorageKey('wm.g.abc')).to.equal(false);
-      expect(api.isMonitorStorageKey('wm.logs')).to.equal(false);
       expect(api.isMonitorStorageKey('wm.l.0000000000000001.1a2b3c4d')).to.equal(false);
       expect(api.isMonitorStorageKey('other')).to.equal(false);
     });
@@ -865,7 +864,6 @@ describe('api.mjs', function () {
     it('should not match monitor, log, or other keys', function () {
       expect(api.isGroupStorageKey('wm.m.abc')).to.equal(false);
       expect(api.isGroupStorageKey('wm.settings')).to.equal(false);
-      expect(api.isGroupStorageKey('wm.logs')).to.equal(false);
       expect(api.isGroupStorageKey('wm.l.0000000000000001.1a2b3c4d')).to.equal(false);
       expect(api.isGroupStorageKey('other')).to.equal(false);
     });
@@ -876,8 +874,7 @@ describe('api.mjs', function () {
       expect(api.isLogStorageKey('wm.l.0000000000000001.1a2b3c4d')).to.equal(true);
     });
 
-    it('should not match the legacy blob, monitor, group, or other keys', function () {
-      expect(api.isLogStorageKey('wm.logs')).to.equal(false);
+    it('should not match monitor, group, or other keys', function () {
       expect(api.isLogStorageKey('wm.m.abc')).to.equal(false);
       expect(api.isLogStorageKey('wm.g.abc')).to.equal(false);
       expect(api.isLogStorageKey('wm.settings')).to.equal(false);
@@ -974,10 +971,8 @@ describe('api.mjs', function () {
 
     it('should drop every monitor key for an empty list', async function () {
       store.data.set('wm.m.a', {id: 'a'});
-      store.data.set('wm.logs', []);
       await api.saveMonitors([]);
       expect(store.data.has('wm.m.a')).to.equal(false);
-      expect(store.data.has('wm.logs')).to.equal(true);
     });
   });
 
@@ -1413,24 +1408,16 @@ describe('api.mjs', function () {
       store.data.set('wm.l.0000000000000002.bbbbbbbb', {time: 2});
       expect((await api.getLogs()).map((l) => l.time)).to.eql([10, 2]);
     });
-
-    it('should ignore the legacy wm.logs blob and unrelated keys', async function () {
-      store.data.set('wm.logs', [{time: 99}]);
-      store.data.set('wm.l.0000000000000002.bbbbbbbb', {time: 2});
-      expect((await api.getLogs()).map((l) => l.time)).to.eql([2]);
-    });
   });
 
   describe('setLogs()', function () {
     it('should write one key per entry, cap at LOG_CAP and drop stale keys', async function () {
       store.data.set('wm.l.0000000000000001.dddddddd', {time: 1, marker: 'stale'});
-      store.data.set('wm.logs', [{time: 99}]);
       const logs = Array.from({length: api.LOG_CAP + 5}, (_, i) => ({time: 100000 - i, i}));
       await api.setLogs(logs);
       const keys = storedLogKeys();
       expect(keys).to.have.lengthOf(api.LOG_CAP);
       expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-f]{8}$/);
-      expect(store.data.has('wm.logs')).to.equal(false);
       const kept = await api.getLogs();
       expect(kept.map((l) => l.i)).to.eql(Array.from({length: api.LOG_CAP}, (_, i) => i));
     });
@@ -1439,7 +1426,6 @@ describe('api.mjs', function () {
       store.data.set('wm.l.0000000000000001.dddddddd', {time: 1});
       await api.setLogs([]);
       expect(storedLogKeys()).to.eql([]);
-      expect(store.data.has('wm.logs')).to.equal(false);
     });
   });
 
