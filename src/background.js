@@ -739,7 +739,7 @@ async function runCheck(monitor) {
           // send asynchronously to prevent blocking
           (async () => {
             try {
-              await fetch(a.url, {
+              const response = await fetch(a.url, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
@@ -752,6 +752,9 @@ async function runCheck(monitor) {
                   prev,
                 }),
               });
+              if (!response.ok) {
+                throw new Error(`${response.status}${response.statusText ? ' ' + response.statusText : ''}`);
+              }
             } catch (e) {
               console.error('[web-monitor] failed to POST to "%s": %s', a.url, e.message);
             }
