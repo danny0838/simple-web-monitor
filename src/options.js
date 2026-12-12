@@ -1229,7 +1229,16 @@ function renderTrash() {
   for (const entry of trash) {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
-    const trashName = el('span', 'log-name', entry.name || entry.id || '(unnamed)');
+    let trashName;
+    if (/^https?:\/\//i.test(entry.url || '')) {
+      trashName = el('a', 'log-name link');
+      trashName.href = entry.url;
+      trashName.target = '_blank';
+      trashName.rel = 'noopener';
+    } else {
+      trashName = el('span', 'log-name');
+    }
+    trashName.textContent = entry.name || entry.id || '(unnamed)';
     const fav = WM.faviconImg(entry.url);
     if (fav) { trashName.prepend(fav); }
     head.appendChild(trashName);
