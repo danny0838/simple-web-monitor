@@ -1113,13 +1113,13 @@ function setSelectorSuggestions(entries) {
 }
 
 function applyPendingPick(pick) {
-  const selector = pick.cssSelector || (pick.xpath ? 'xpath:' + pick.xpath : '');
+  const selector = pick.cssSelector || (pick.xpath ? 'xpath: ' + pick.xpath : '');
   if (!selector) { return; }
   openEditor(null);
   $('fSelector').value = selector;
   setSelectorSuggestions([
     {value: pick.cssSelector, label: 'CSS'},
-    {value: pick.xpath ? 'xpath:' + pick.xpath : '', label: 'XPath'},
+    {value: pick.xpath ? 'xpath: ' + pick.xpath : '', label: 'XPath'},
   ]);
   $('fUrl').value = pick.pageUrl || $('fUrl').value;
   if (pick.pageTitle && !$('fName').value) { $('fName').value = pick.pageTitle; }
