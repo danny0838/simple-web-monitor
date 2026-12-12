@@ -554,13 +554,14 @@ function uid() {
   return 'wm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
-// 8 hex chars, only meant to keep same-millisecond storage keys apart.
+// 8 base32 chars, only meant to keep same-millisecond storage keys apart.
 function rand8() {
   if (!globalThis.crypto?.getRandomValues) {
-    return Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+    return Math.random().toString(32).slice(2, 10).padEnd(8, '0');
   }
-  const bytes = crypto.getRandomValues(new Uint8Array(4));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  const value = bytes.reduce((n, b) => n * 256 + b, 0);
+  return value.toString(32).padStart(8, '0');
 }
 
 /**

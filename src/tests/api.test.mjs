@@ -1417,7 +1417,7 @@ describe('api.mjs', function () {
       await api.setLogs(logs);
       const keys = storedLogKeys();
       expect(keys).to.have.lengthOf(api.LOG_CAP);
-      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-f]{8}$/);
+      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-v]{8}$/);
       const kept = await api.getLogs();
       expect(kept.map((l) => l.i)).to.eql(Array.from({length: api.LOG_CAP}, (_, i) => i));
     });
@@ -1435,7 +1435,7 @@ describe('api.mjs', function () {
       await api.addLog({monitorId: 'm1', content: 'new'});
       const keys = storedLogKeys();
       expect(keys).to.have.lengthOf(2);
-      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-f]{8}$/);
+      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-v]{8}$/);
       const logs = await api.getLogs();
       expect(logs).to.have.lengthOf(2);
       expect(logs[0]).to.include({monitorId: 'm1', content: 'new'});
