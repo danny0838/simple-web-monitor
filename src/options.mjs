@@ -384,7 +384,7 @@ function cascadeDeleteGroup(groups, monitors, group) {
  * @returns {string}
  */
 function logUniqueKey(e) {
-  return e.time + '|' + e.monitorId + '|' + e.content;
+  return JSON.stringify([e.time, e.monitorId, e.content, e.message || null]);
 }
 
 /**

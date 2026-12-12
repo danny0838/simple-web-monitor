@@ -405,7 +405,17 @@ describe('options.mjs', function () {
 
   describe('logUniqueKey()', function () {
     it('should build a composite key', function () {
-      expect(logUniqueKey({time: 1, monitorId: 'm', content: 'c'})).to.equal('1|m|c');
+      expect(logUniqueKey({time: 1, monitorId: 'm', content: 'c', message: 's'})).to.equal('[1,"m","c","s"]');
+    });
+
+    it('should treat empty or missing string as nullish', function () {
+      const logEmpty = {time: 1, monitorId: 'm', content: 'c', message: ''};
+      const logNull = {time: 1, monitorId: 'm', content: 'c', message: null};
+      const logUndefined = {time: 1, monitorId: 'm', content: 'c', message: undefined};
+      const logNoexist = {time: 1, monitorId: 'm', content: 'c'};
+      expect(logUniqueKey(logEmpty)).to.equal(logUniqueKey(logNull));
+      expect(logUniqueKey(logEmpty)).to.equal(logUniqueKey(logUndefined));
+      expect(logUniqueKey(logEmpty)).to.equal(logUniqueKey(logNoexist));
     });
   });
 
