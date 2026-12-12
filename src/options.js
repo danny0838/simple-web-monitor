@@ -731,7 +731,6 @@ function actionRow(action) {
   const del = el('button', 'btn small action-remove', '×');
   del.type = 'button';
   del.title = t('actionRemove');
-  row.appendChild(del);
   const sel = document.createElement('select');
   sel.className = 'action-type';
   const types = [...ACTIONS.keys(), ...(!ACTIONS.has(type) ? [type] : [])];
@@ -746,6 +745,7 @@ function actionRow(action) {
   row.appendChild(sel);
   const extra = actionExtraInput(type, action);
   if (extra) { row.appendChild(extra); }
+  row.appendChild(del);
   return row;
 }
 
@@ -771,7 +771,12 @@ function wireEditor(dlg) {
     const row = e.target.closest('.action-row');
     row.querySelector('.action-extra')?.remove();
     const extra = actionExtraInput(e.target.value);
-    if (extra) { row.appendChild(extra); }
+    if (extra) {
+      // Keep DOM order = column order (select, extra, remove): the sparse
+      // auto-placement cursor would otherwise drop the extra input to a
+      // second subgrid row after the column-3 remove button.
+      row.insertBefore(extra, row.querySelector('.action-remove'));
+    }
   });
   actionList.addEventListener('click', (e) => {
     if (e.target.classList.contains('action-remove')) {

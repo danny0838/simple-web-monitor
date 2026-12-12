@@ -266,23 +266,33 @@ main {
 #fIntervalHint { white-space: pre-line; }
 
 .actions-field {
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  padding: 8px 12px;
+  border: none;
+  border-top: 1px solid #d1d5db;
+  padding: 8px 0 0;
   margin: 0;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 6px;
 }
 
-.actions-field legend { font-size: 13px; padding: 0 4px; }
+.actions-field legend { font-size: 13px; padding: 0 4px; margin-inline-start: 12px; }
 
 .action-list { display: contents; }
 .action-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
-.action-extra { min-width: 0; }
+.action-extra { grid-column: 2; min-width: 0; }
+.action-remove {
+  grid-column: 3;
+  justify-self: end;
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+.action-remove:hover { background: #991b1b; border-color: #991b1b; }
 
 #actionAdd {
-  grid-column: 1 / 3;
+  grid-column: 1;
+  padding: 6px 8px;
+  font: inherit;
   border-style: dashed;
   color: #4f46e5;
   border-color: #c7d2fe;
