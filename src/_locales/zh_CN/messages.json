@@ -327,7 +327,7 @@
     "message": "确定要用导入的内容替换所有记录？"
   },
   "importLogsBad": {
-    "message": "记录文件格式不正确"
+    "message": "记录文件格式不正确：$1"
   },
   "confirmClearLogs": {
     "message": "确定清除目前显示的变更记录？"
@@ -402,7 +402,7 @@
     "message": "导入成功"
   },
   "importBad": {
-    "message": "设置文件格式不正确"
+    "message": "设置文件格式不正确：$1"
   },
   "relJustNow": {
     "message": "刚刚"

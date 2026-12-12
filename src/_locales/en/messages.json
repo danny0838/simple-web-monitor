@@ -327,7 +327,7 @@
     "message": "Replace all log entries with the imported ones?"
   },
   "importLogsBad": {
-    "message": "Invalid log file"
+    "message": "Invalid log file: $1"
   },
   "confirmClearLogs": {
     "message": "Clear the currently displayed log entries?"
@@ -402,7 +402,7 @@
     "message": "Import successful"
   },
   "importBad": {
-    "message": "Invalid settings file"
+    "message": "Invalid settings file: $1"
   },
   "relJustNow": {
     "message": "just now"

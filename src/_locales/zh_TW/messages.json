@@ -327,7 +327,7 @@
     "message": "確定要用匯入的內容取代所有紀錄？"
   },
   "importLogsBad": {
-    "message": "紀錄檔格式不正確"
+    "message": "紀錄檔格式不正確：$1"
   },
   "confirmClearLogs": {
     "message": "確定清除目前顯示的變更紀錄？"
@@ -402,7 +402,7 @@
     "message": "匯入成功"
   },
   "importBad": {
-    "message": "設定檔格式不正確"
+    "message": "設定檔格式不正確：$1"
   },
   "relJustNow": {
     "message": "剛剛"

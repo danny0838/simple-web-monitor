@@ -1270,10 +1270,10 @@ function timestamp() {
 
 const ioMsgTimers = new Map();
 
-function showIoMsg(id, key, kind = '') {
+function showIoMsg(id, key, kind = '', subs) {
   const msg = $(id);
   clearTimeout(ioMsgTimers.get(id));
-  msg.textContent = t(key);
+  msg.textContent = t(key, subs);
   msg.className = 'io-msg' + (kind ? ' ' + kind : '');
   msg.hidden = false;
   ioMsgTimers.set(id, setTimeout(() => { msg.hidden = true; }, 4000));
@@ -1308,8 +1308,8 @@ function onImportLogsFile(e) {
     try {
       pendingImportLogs = validateImportLogs(JSON.parse(reader.result)).logs;
       $('importLogsOptions').hidden = false;
-    } catch {
-      showIoMsg('logIoMsg', 'importLogsBad', 'bad');
+    } catch (ex) {
+      showIoMsg('logIoMsg', 'importLogsBad', 'bad', [ex.message]);
     }
   };
   reader.readAsText(file);
@@ -1357,8 +1357,8 @@ function onImportFile(e) {
     try {
       pendingImport = validateImport(JSON.parse(reader.result));
       $('importOptions').hidden = false;
-    } catch {
-      showIoMsg('ioMsg', 'importBad', 'bad');
+    } catch (ex) {
+      showIoMsg('ioMsg', 'importBad', 'bad', [ex.message]);
     }
   };
   reader.readAsText(file);
