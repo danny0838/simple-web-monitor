@@ -420,11 +420,17 @@ describe('options.mjs', function () {
       expect(() => validateImport({app: 'web-monitor', version: 2, monitors: []})).to.throw(/unsupported version/);
     });
 
+    it('should reject a malformed settings section', function () {
+      expect(() => validateImport({app: 'web-monitor', version: 1, settings: 'x', monitors: []})).to.throw(/bad format: settings/);
+      expect(() => validateImport({app: 'web-monitor', version: 1, settings: 3, monitors: []})).to.throw(/bad format: settings/);
+      expect(validateImport({app: 'web-monitor', version: 1, settings: {dynamicLoader: 'tab'}, monitors: []})).to.be.an('object');
+    });
+
     it('should reject a missing or malformed section', function () {
-      expect(() => validateImport({app: 'web-monitor', version: 1})).to.throw(/bad format/);
-      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: {}})).to.throw(/bad format/);
-      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: [], groups: 'x'})).to.throw(/bad format/);
-      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: [], trash: 3})).to.throw(/bad format/);
+      expect(() => validateImport({app: 'web-monitor', version: 1})).to.throw(/bad format: monitors/);
+      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: {}})).to.throw(/bad format: monitors/);
+      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: [], groups: 'x'})).to.throw(/bad format: groups/);
+      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: [], trash: 3})).to.throw(/bad format: trash/);
     });
   });
 

@@ -398,10 +398,17 @@ function validateEnvelope(data) {
  */
 function validateImport(data) {
   validateEnvelope(data);
-  if (!Array.isArray(data.monitors) ||
-      (data.groups != null && !Array.isArray(data.groups)) ||
-      (data.trash != null && !Array.isArray(data.trash))) {
-    throw new Error('bad format');
+  if (data.settings != null && typeof data.settings !== 'object') {
+    throw new Error('bad format: settings');
+  }
+  if (!Array.isArray(data.monitors)) {
+    throw new Error('bad format: monitors');
+  }
+  if (data.groups != null && !Array.isArray(data.groups)) {
+    throw new Error('bad format: groups');
+  }
+  if (data.trash != null && !Array.isArray(data.trash)) {
+    throw new Error('bad format: trash');
   }
   return data;
 }
@@ -415,7 +422,7 @@ function validateImport(data) {
 function validateImportLogs(data) {
   validateEnvelope(data);
   if (data.kind !== 'logs') { throw new Error(`unsupported kind: ${data.kind}`); }
-  if (!Array.isArray(data.logs)) { throw new Error('bad format'); }
+  if (!Array.isArray(data.logs)) { throw new Error('bad format: logs'); }
   return data;
 }
 
