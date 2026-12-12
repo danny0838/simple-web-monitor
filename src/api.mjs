@@ -1,15 +1,19 @@
 import {Cron} from './lib/croner.js';
 
 // ---- storage keys -------------------------------------------------------
-// storage.local (monitors and groups are enumerated by key; the options list
-// orders monitors by `createdAt`):
-//   wm.m.<id>                     -> monitor record
+// storage.local:
 //   wm.settings                   -> arbitrary settings object
-//   wm.l.<16-digit time>.<rand8>  -> one change log entry per key (capped)
-const MON_PREFIX = 'wm.m.';
+//   wm.m.<id>                     -> monitor record
+//   wm.g.<id>                     -> group record
+//   wm.l.<16-digit time>.<rand8>  -> log record
+//   wm.trash                      -> soft-deleted monitor records
 const SETTINGS_KEY = 'wm.settings';
+const MON_PREFIX = 'wm.m.';
+const GRO_PREFIX = 'wm.g.';
 const LOG_PREFIX = 'wm.l.';
 const LOG_CAP = 2000;
+const TRASH_KEY = 'wm.trash';
+const TRASH_CAP = 1000;
 const CONTENT_SNIPPET = 500;
 const PREV_SNIPPET = 200;
 
@@ -185,9 +189,6 @@ function getNextScanTime(monitor) {
 }
 
 // ---- group store ---------------------------------------------------------
-// storage.local: wm.g.<id> (group record), enumerated by key like monitors
-const GRO_PREFIX = 'wm.g.';
-
 async function getGroupKeys() {
   const keys = await browser.storage.local.getKeys();
   return keys.filter((k) => k.startsWith(GRO_PREFIX));
@@ -334,8 +335,6 @@ async function addLog(entry) {
 // ---- trash ---------------------------------------------------------------
 // storage.local: wm.trash — soft-deleted monitor records (with `deletedAt`),
 // newest first, capped at TRASH_CAP.
-const TRASH_KEY = 'wm.trash';
-const TRASH_CAP = 1000;
 
 async function getTrash() {
   const r = await browser.storage.local.get(TRASH_KEY);
@@ -818,10 +817,12 @@ function fmtTime(ts) {
 const i18n = {t, apply: applyI18n, fmtTime};
 
 export {
-  MON_PREFIX,
   SETTINGS_KEY,
+  MON_PREFIX,
+  GRO_PREFIX,
   LOG_PREFIX,
   LOG_CAP,
+  TRASH_KEY,
   CONTENT_SNIPPET,
   PREV_SNIPPET,
   getMonitorKeys,
@@ -835,7 +836,6 @@ export {
   nextCronTime,
   parseInterval,
   getNextScanTime,
-  GRO_PREFIX,
   getGroupKeys,
   getAllGroups,
   getGroup,
@@ -853,7 +853,6 @@ export {
   getLogs,
   setLogs,
   addLog,
-  TRASH_KEY,
   getTrash,
   setTrash,
   restoreMonitor,
