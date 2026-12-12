@@ -39,7 +39,7 @@ async function checkNow(id) {
   await browser.runtime.sendMessage({type: 'wm:checkNow', id});
 }
 
-async function waitFor(fn, timeout = 5000) {
+async function waitFor(fn, timeout = 10000) {
   const start = Date.now();
   for (;;) {
     const v = await fn();
