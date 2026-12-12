@@ -758,9 +758,9 @@ describe('api.mjs', function () {
           .to.eql({found: true, text: '  hello   world '});
       });
 
-      it('should normalize the overall every extracted text when query = all', function () {
+      it('should normalize each extracted text when query = all', function () {
         expect(api.extractFromDocument(d, {expr: '.a', query: 'all'}))
-          .to.eql({found: true, text: 'hello world , other'});
+          .to.eql({found: true, text: 'hello world, other'});
       });
     });
 
@@ -776,7 +776,7 @@ describe('api.mjs', function () {
         expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'property', value: 'nope'}}))
           .to.eql({found: true, text: ''});
         expect(api.extractFromDocument(d, {expr: 'a, span', query: 'all', field: {type: 'property', value: 'nope'}}))
-          .to.eql({found: true, text: ','});
+          .to.eql({found: true, text: ', '});
       });
 
       it('should extract the innerText property for a property field without value', function () {
@@ -789,11 +789,11 @@ describe('api.mjs', function () {
           .to.eql({found: true, text: '7'});
       });
 
-      it('should extract empty strings for missing attributes', function () {
+      it('should extract an empty string for a missing attribute', function () {
         expect(api.extractFromDocument(d, {expr: 'a', field: {type: 'attribute', value: 'nope'}}))
           .to.eql({found: true, text: ''});
         expect(api.extractFromDocument(d, {expr: 'a, span', query: 'all', field: {type: 'attribute', value: 'data-v'}}))
-          .to.eql({found: true, text: '7,'});
+          .to.eql({found: true, text: '7, '});
       });
 
       it('should extract the innerText property for unknown field type', function () {

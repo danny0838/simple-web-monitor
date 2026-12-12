@@ -457,8 +457,8 @@ function extractFromDocument(doc, selector) {
     expr,
     query = 'first',
     field,
-    join = ', ',
     normalize = true,
+    join = ', ',
   } = parseSelector(selector);
   try {
     let result;
@@ -512,18 +512,25 @@ function extractFromDocument(doc, selector) {
     }
     if (!Array.isArray(result)) { result = result ? [result] : []; }
     if (!result.length) { return {found: false}; }
-    const {type: fieldType, value: fieldValue} = field || {};
-    let text = result.map((elem) => {
-      switch (fieldType) {
+    const {type: fType, value: fValue} = field || {};
+    const values = result.map((elem) => {
+      let value;
+      switch (fType) {
         case 'property':
-          return elem[fieldValue ?? 'innerText'];
+          value = elem[fValue ?? 'innerText'];
+          break;
         case 'attribute':
-          return elem.getAttribute(fieldValue);
+          value = elem.getAttribute(fValue);
+          break;
         default:
-          return elem.innerText;
+          value = elem.innerText;
+          break;
       }
-    }).join(join);
-    if (normalize) { text = normalizeText(text); }
+      value = String(value ?? '');
+      if (normalize) { value = normalizeText(value); }
+      return value;
+    });
+    const text = values.join(join);
     return {found: true, text};
   } catch (e) {
     return {found: false, error: 'Invalid selector: ' + e.message};
