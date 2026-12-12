@@ -381,7 +381,7 @@
     "message": "全部重置"
   },
   "confirmReset": {
-    "message": "确定删除所有监控器、记录与设置？此操作无法撤销。"
+    "message": "确定重置所有数据？此操作无法撤销。"
   },
   "importOk": {
     "message": "导入成功"

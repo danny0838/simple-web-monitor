@@ -381,7 +381,7 @@
     "message": "Reset everything"
   },
   "confirmReset": {
-    "message": "Delete all monitors, logs and settings? This cannot be undone."
+    "message": "Reset all data? This cannot be undone."
   },
   "importOk": {
     "message": "Import successful"

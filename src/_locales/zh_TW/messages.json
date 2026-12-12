@@ -381,7 +381,7 @@
     "message": "全部重設"
   },
   "confirmReset": {
-    "message": "確定刪除所有監控器、紀錄與設定？此操作無法復原。"
+    "message": "確定重設所有資料？此操作無法復原。"
   },
   "importOk": {
     "message": "匯入成功"
