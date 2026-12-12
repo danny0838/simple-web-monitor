@@ -144,7 +144,7 @@ function filterMonitors(monitors, groups, groupFilterId, includeSubgroups) {
 }
 
 /**
- * Parse the selector input and return a simplified monitorSelector.
+ * Parse the selector inputs and return a simplified monitorSelector.
  * @param {string} expr
  * @param {string} [query]
  * @returns {monitorSelector}
@@ -166,7 +166,7 @@ function parseSelectorInput(expr, query) {
 }
 
 /**
- * Format a monitorSelector as the canonical input.
+ * Format a monitorSelector as the canonical editor inputs.
  * @param {monitorSelectorObject} spec
  * @returns {{selector: string, selectorMode: string}}
  */
