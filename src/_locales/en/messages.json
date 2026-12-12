@@ -237,13 +237,13 @@
     "message": "contains $1 monitor(s)"
   },
   "gRateWindow": {
-    "message": "Rate window (seconds)"
+    "message": "Rate window (seconds) [W]"
   },
   "gRateLimit": {
-    "message": "Rate limit (checks)"
+    "message": "Rate limit (checks) [N]"
   },
   "gRateHint": {
-    "message": "Limit this group's direct monitors to the given number of checks per window. Leave both empty or 0 for no limit."
+    "message": "E.g., W=30, N=3 allows at most 3 checks every 30 seconds for monitors in this group (excluding subgroups). Leave both blank or 0 for no limit."
   },
   "gRatePairError": {
     "message": "Rate window and rate limit must both be set (positive integers) or both empty."
