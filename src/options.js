@@ -22,7 +22,6 @@ import {
   parseSelectorInput,
   sortedGroups,
   validateImport,
-  validateImportLogs,
 } from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
@@ -41,7 +40,6 @@ function getActiveDialog() {
   return document.querySelector('dialog:modal');
 }
 let pendingImport = null;
-let pendingImportLogs = null;
 let sortValue = 'createdAt:asc';
 let groupFilterId = '';
 let includeSubgroups = false;
@@ -83,11 +81,6 @@ function bindEvents() {
   glist.addEventListener('drop', onGroupDrop);
   glist.addEventListener('dragend', onGroupDragEnd);
 
-  $('exportLogsBtn').addEventListener('click', exportLogs);
-  $('importLogsBtn').addEventListener('click', () => $('importLogsFile').click());
-  $('importLogsFile').addEventListener('change', onImportLogsFile);
-  $('importLogsMergeBtn').addEventListener('click', () => doImportLogs('merge'));
-  $('importLogsReplaceBtn').addEventListener('click', () => doImportLogs('replace'));
   $('clearLogsBtn').addEventListener('click', clearLogs);
   $('logFilter').addEventListener('change', renderLogs);
 
@@ -1279,17 +1272,6 @@ function showIoMsg(id, key, kind = '', subs) {
   ioMsgTimers.set(id, setTimeout(() => { msg.hidden = true; }, 4000));
 }
 
-function exportLogs() {
-  const data = {
-    app: 'web-monitor',
-    kind: 'logs',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    logs,
-  };
-  downloadJSON(data, `web-monitor-log-${timestamp()}.json`);
-}
-
 async function clearLogs() {
   if (!window.confirm(t('confirmClearLogs'))) { return; }
   const filter = $('logFilter').value;
@@ -1297,38 +1279,6 @@ async function clearLogs() {
   await WM.setLogs(logs);
   populateLogFilter();
   renderLogs();
-}
-
-function onImportLogsFile(e) {
-  const file = e.target.files?.[0];
-  e.target.value = '';
-  if (!file) { return; }
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      pendingImportLogs = validateImportLogs(JSON.parse(reader.result)).logs;
-      $('importLogsOptions').hidden = false;
-    } catch (ex) {
-      showIoMsg('logIoMsg', 'importLogsBad', 'bad', [ex.message]);
-    }
-  };
-  reader.readAsText(file);
-}
-
-async function doImportLogs(mode) {
-  if (!pendingImportLogs) { return; }
-  // the button already chose the mode, so only the destructive one asks again
-  if (mode === 'replace' && !window.confirm(t('confirmImportLogsReplace'))) { return; }
-  const incoming = pendingImportLogs.map(sanitizeLog).filter(Boolean);
-
-  const list = mergeObjects(logs, incoming, logUniqueKey, mode)
-    .sort((a, b) => b.time - a.time);
-
-  await WM.setLogs(list);
-  pendingImportLogs = null;
-  $('importLogsOptions').hidden = true;
-  showIoMsg('logIoMsg', 'importOk', 'ok');
-  await reload();
 }
 
 // ---------------------------------------------------------------------------
@@ -1341,10 +1291,11 @@ async function exportSettings() {
     version: 1,
     exportedAt: new Date().toISOString(),
     settings: await WM.getSettings(),
-    groups,
-    monitors,
-    trash,
   };
+  if ($('exportMonitors').checked) { data.monitors = monitors; }
+  if ($('exportGroups').checked) { data.groups = groups; }
+  if ($('exportLogs').checked) { data.logs = logs; }
+  if ($('exportTrash').checked) { data.trash = trash; }
   downloadJSON(data, `web-monitor-settings-${timestamp()}.json`);
 }
 
@@ -1368,23 +1319,30 @@ async function doImport(mode) {
   if (!pendingImport) { return; }
   // the button already chose the mode, so only the destructive one asks again
   if (mode === 'replace' && !window.confirm(t('confirmImportReplace'))) { return; }
-  const incoming = dedupeById(
-    (pendingImport.monitors || []).map(sanitizeMonitor).filter(Boolean),
-  );
-  const incomingGroups = dedupeById(
-    (pendingImport.groups || []).map(sanitizeGroup).filter(Boolean),
-  );
-
   const keyFunc = (x) => x.id;
-  const merged = dropDanglingGroupRefs(
-    mergeObjects(groups, incomingGroups, keyFunc, mode),
-    mergeObjects(monitors, incoming, keyFunc, mode),
-  );
-  const groupList = merged.groups;
-  const list = merged.monitors;
+  // an absent section leaves its store untouched
+  const hasGroups = Array.isArray(pendingImport.groups);
+  const hasMonitors = Array.isArray(pendingImport.monitors);
 
-  await WM.saveGroups(groupList);
-  await WM.saveMonitors(list);
+  if (hasGroups || hasMonitors) {
+    const incoming = dedupeById(
+      (pendingImport.monitors || []).map(sanitizeMonitor).filter(Boolean),
+    );
+    const incomingGroups = dedupeById(
+      (pendingImport.groups || []).map(sanitizeGroup).filter(Boolean),
+    );
+    const groupList = hasGroups ? mergeObjects(groups, incomingGroups, keyFunc, mode) : groups;
+    const monitorList = hasMonitors ? mergeObjects(monitors, incoming, keyFunc, mode) : monitors;
+    const merged = dropDanglingGroupRefs(groupList, monitorList);
+    await WM.saveGroups(merged.groups);
+    await WM.saveMonitors(merged.monitors);
+  }
+  if (Array.isArray(pendingImport.logs)) {
+    const incomingLogs = pendingImport.logs.map(sanitizeLog).filter(Boolean);
+    const logList = mergeObjects(logs, incomingLogs, logUniqueKey, mode)
+      .sort((a, b) => b.time - a.time);
+    await WM.setLogs(logList);
+  }
   if (Array.isArray(pendingImport.trash)) {
     const incomingTrash = pendingImport.trash.filter(
       (e) => e && typeof e === 'object' && typeof e.id === 'string' && e.id,

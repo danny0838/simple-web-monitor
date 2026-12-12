@@ -311,24 +311,6 @@
   "clearLogs": {
     "message": "Clear log"
   },
-  "exportLogs": {
-    "message": "Export log"
-  },
-  "importLogs": {
-    "message": "Import log"
-  },
-  "importLogsMerge": {
-    "message": "Merge (keep existing, add new)"
-  },
-  "importLogsReplace": {
-    "message": "Replace all entries"
-  },
-  "confirmImportLogsReplace": {
-    "message": "Replace all log entries with the imported ones?"
-  },
-  "importLogsBad": {
-    "message": "Invalid log file: $1"
-  },
   "confirmClearLogs": {
     "message": "Clear the currently displayed log entries?"
   },
@@ -377,6 +359,9 @@
   "dynamicReadTimeoutHint": {
     "message": "Retries for up to N seconds when the read fails. Blank or 0 tries once."
   },
+  "exportInclude": {
+    "message": "Include in export"
+  },
   "exportSettings": {
     "message": "Export settings"
   },
@@ -387,10 +372,10 @@
     "message": "Merge (keep existing, add new)"
   },
   "importReplace": {
-    "message": "Replace all monitors"
+    "message": "Replace all existing data"
   },
   "confirmImportReplace": {
-    "message": "Replace all monitors, groups and trash with the imported ones?"
+    "message": "Replace existing monitors, groups, logs and trash with the imported ones?"
   },
   "resetAll": {
     "message": "Reset everything"

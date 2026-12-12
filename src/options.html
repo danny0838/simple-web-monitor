@@ -138,17 +138,9 @@
       <div class="section-head">
         <div class="head-actions">
           <select id="logFilter"></select>
-          <button id="exportLogsBtn" class="btn" type="button">__MSG_exportLogs__</button>
-          <input type="file" id="importLogsFile" accept=".json,application/json" hidden>
-          <button id="importLogsBtn" class="btn" type="button">__MSG_importLogs__</button>
-          <span id="importLogsOptions" hidden>
-            <button id="importLogsMergeBtn" class="btn" type="button">__MSG_importLogsMerge__</button>
-            <button id="importLogsReplaceBtn" class="btn danger" type="button">__MSG_importLogsReplace__</button>
-          </span>
           <button id="clearLogsBtn" class="btn" type="button">__MSG_clearLogs__</button>
         </div>
       </div>
-      <p id="logIoMsg" class="io-msg" hidden></p>
       <div id="logList" class="log-list"></div>
       <p id="logsEmpty" class="muted" hidden>__MSG_logsEmpty__</p>
     </section>
@@ -207,6 +199,13 @@
           <button id="importReplaceBtn" class="btn danger" type="button">__MSG_importReplace__</button>
         </span>
         <button id="resetBtn" class="btn danger" type="button">__MSG_resetAll__</button>
+      </div>
+      <div class="settings-row" id="exportIncludes">
+        <span class="hint">__MSG_exportInclude__</span>
+        <label class="check">__MSG_sectionMonitors__ <input type="checkbox" id="exportMonitors" checked></label>
+        <label class="check">__MSG_sectionGroups__ <input type="checkbox" id="exportGroups" checked></label>
+        <label class="check">__MSG_sectionLogs__ <input type="checkbox" id="exportLogs"></label>
+        <label class="check">__MSG_trash__ <input type="checkbox" id="exportTrash"></label>
       </div>
       <div class="settings-options">
         <div class="settings-row">

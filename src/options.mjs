@@ -378,51 +378,28 @@ function cascadeDeleteGroup(groups, monitors, group) {
 
 // ---- import validation ----------------------------------------------------
 
-/**
- * Check the fields both import files share, before their own payload checks.
- * @param {object} data parsed JSON
- * @returns {object} data
- * @throws {Error} when the file is not a web-monitor v1 export
- */
-function validateEnvelope(data) {
-  if (data?.app !== 'web-monitor') { throw new Error(`unsupported app: ${data?.app}`); }
-  if (data.version !== 1) { throw new Error(`unsupported version: ${data.version}`); }
-  return data;
-}
+const IMPORT_ARRAY_SECTIONS = ['monitors', 'groups', 'logs', 'trash'];
 
 /**
- * Validate a settings export (`{settings, groups, monitors, trash}`).
+ * Validate an export payload. Every section is optional - an absent key leaves
+ * that store untouched when importing - so a file only needs to carry at least
+ * one known section, each in the shape that section is stored in.
  * @param {object} data parsed JSON
  * @returns {object} the same payload, for the caller to hold as pending import
  * @throws {Error} when the file cannot be imported
  */
 function validateImport(data) {
-  validateEnvelope(data);
-  if (data.settings != null && typeof data.settings !== 'object') {
+  if (data?.app !== 'web-monitor') { throw new Error(`unsupported app: ${data?.app}`); }
+  if (data.version !== 1) { throw new Error(`unsupported version: ${data.version}`); }
+  if (data.settings == null && IMPORT_ARRAY_SECTIONS.every((key) => data[key] == null)) {
+    throw new Error('no section to import');
+  }
+  if (data.settings != null && (typeof data.settings !== 'object' || Array.isArray(data.settings))) {
     throw new Error('bad format: settings');
   }
-  if (!Array.isArray(data.monitors)) {
-    throw new Error('bad format: monitors');
+  for (const key of IMPORT_ARRAY_SECTIONS) {
+    if (data[key] != null && !Array.isArray(data[key])) { throw new Error(`bad format: ${key}`); }
   }
-  if (data.groups != null && !Array.isArray(data.groups)) {
-    throw new Error('bad format: groups');
-  }
-  if (data.trash != null && !Array.isArray(data.trash)) {
-    throw new Error('bad format: trash');
-  }
-  return data;
-}
-
-/**
- * Validate a change-log export (`{kind:'logs', logs}`).
- * @param {object} data parsed JSON
- * @returns {object} the same payload, for the caller to hold as pending import
- * @throws {Error} when the file cannot be imported
- */
-function validateImportLogs(data) {
-  validateEnvelope(data);
-  if (data.kind !== 'logs') { throw new Error(`unsupported kind: ${data.kind}`); }
-  if (!Array.isArray(data.logs)) { throw new Error('bad format: logs'); }
   return data;
 }
 
@@ -515,5 +492,4 @@ export {
   parseIntervalInput,
   sortedGroups,
   validateImport,
-  validateImportLogs,
 };

@@ -311,24 +311,6 @@
   "clearLogs": {
     "message": "清除记录"
   },
-  "exportLogs": {
-    "message": "导出记录"
-  },
-  "importLogs": {
-    "message": "导入记录"
-  },
-  "importLogsMerge": {
-    "message": "合并（保留现有，新增导入）"
-  },
-  "importLogsReplace": {
-    "message": "覆盖全部记录"
-  },
-  "confirmImportLogsReplace": {
-    "message": "确定要用导入的内容替换所有记录？"
-  },
-  "importLogsBad": {
-    "message": "记录文件格式不正确：$1"
-  },
   "confirmClearLogs": {
     "message": "确定清除目前显示的变更记录？"
   },
@@ -377,6 +359,9 @@
   "dynamicReadTimeoutHint": {
     "message": "若读取内容失败，在 N 秒内反复重试。留空或 0 仅尝试一次。"
   },
+  "exportInclude": {
+    "message": "导出内容"
+  },
   "exportSettings": {
     "message": "导出设置"
   },
@@ -387,10 +372,10 @@
     "message": "合并（保留现有，新增导入）"
   },
   "importReplace": {
-    "message": "覆盖全部监控器"
+    "message": "覆盖全部现有数据"
   },
   "confirmImportReplace": {
-    "message": "确定要用导入的内容替换所有监控器、群组与回收站？"
+    "message": "确定要用导入的内容替换现有的监控器、群组、记录与回收站？"
   },
   "resetAll": {
     "message": "全部重置"

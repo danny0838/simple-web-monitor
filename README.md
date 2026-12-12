@@ -33,7 +33,7 @@ An open-source, ad-free, fully local browser extension that monitors web page el
 ### Privacy & data
 
 - Fully local — no account, no telemetry, no server
-- Settings and data (e.g., monitors, groups, and logs) can be import/export as JSON
+- Settings and data (monitors, groups, logs, and trash) can be import/export as JSON — choose which parts to include when exporting
 
 ## FAQ
 

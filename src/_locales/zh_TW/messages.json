@@ -311,24 +311,6 @@
   "clearLogs": {
     "message": "清除紀錄"
   },
-  "exportLogs": {
-    "message": "匯出紀錄"
-  },
-  "importLogs": {
-    "message": "匯入紀錄"
-  },
-  "importLogsMerge": {
-    "message": "合併（保留現有，新增匯入）"
-  },
-  "importLogsReplace": {
-    "message": "覆蓋全部紀錄"
-  },
-  "confirmImportLogsReplace": {
-    "message": "確定要用匯入的內容取代所有紀錄？"
-  },
-  "importLogsBad": {
-    "message": "紀錄檔格式不正確：$1"
-  },
   "confirmClearLogs": {
     "message": "確定清除目前顯示的變更紀錄？"
   },
@@ -377,6 +359,9 @@
   "dynamicReadTimeoutHint": {
     "message": "若讀取內容失敗，在 N 秒內反覆重試。留空或 0 僅嘗試一次。"
   },
+  "exportInclude": {
+    "message": "匯出內容"
+  },
   "exportSettings": {
     "message": "匯出設定"
   },
@@ -387,10 +372,10 @@
     "message": "合併（保留現有，新增匯入）"
   },
   "importReplace": {
-    "message": "覆蓋全部監控器"
+    "message": "覆蓋全部現有資料"
   },
   "confirmImportReplace": {
-    "message": "確定要用匯入的內容取代所有監控器、群組與垃圾桶？"
+    "message": "確定要用匯入的內容取代現有的監控器、群組、紀錄與垃圾桶？"
   },
   "resetAll": {
     "message": "全部重設"
