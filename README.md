@@ -13,7 +13,7 @@ An open-source, ad-free, fully local browser extension that monitors web page el
 ### Monitoring
 
 - Element picker with CSS selector and XPath support
-- JavaScript-rendered (dynamic) pages — load pages in a pinned tab or a dedicated window
+- JavaScript-rendered (dynamic) pages — load pages in a pinned tab, hidden tab, or a dedicated window
 - Live mode — keeps a background tab open on the page and re-reads its current content every interval, without reloading
 - Per-monitor intervals or cron schedules (`cron: 0 8 * * 1`) with optional random delay
 - Dynamic read timeout and retry for slow pages
@@ -33,7 +33,7 @@ An open-source, ad-free, fully local browser extension that monitors web page el
 ### Privacy & data
 
 - Fully local — no account, no telemetry, no server
-- Settings, monitors, and logs import/export as JSON
+- Settings and data (e.g., monitors, groups, and logs) can be import/export as JSON
 
 ## FAQ
 
@@ -68,7 +68,7 @@ Use random delays and group rate limiting to reduce request frequency and avoid 
 5. Open the browser and load `src` (or the inner `manifest.json` for Firefox) as a temporary browser extension.
 
 Additional commands:
-- `npm run test` — run unit tests. See `npm run test -- --help` for details.
+- `npm run test` — run unit and integration tests. See `npm run test -- --help` for details.
 - `npm run lint` — lint the code.
 - `npm run lint -- --fix` — automatically fix lint issues.
 - `npm run fixtures` — serve the test fixture pages (`test/localhost/*.html`) over http so one can be opened in a normal browser tab.
