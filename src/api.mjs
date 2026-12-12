@@ -675,6 +675,35 @@ function el(tag, className, text) {
   return node;
 }
 
+// ---- favicon ---------------------------------------------------------------
+// Favicons are never stored: each <img> points at the site's /favicon.ico
+// derived from the monitor URL, and falls back to the packaged globe icon
+// (icons/favicon-fallback.svg, shipped inside the extension).
+
+const FAVICON_FALLBACK = browser.runtime.getURL('icons/favicon-fallback.svg');
+
+function faviconUrl(url) {
+  try {
+    return new URL('/favicon.ico', url).href;
+  } catch {
+    return '';
+  }
+}
+
+function faviconFallback(e) {
+  e.target.src = FAVICON_FALLBACK;
+}
+
+function faviconImg(url, className) {
+  if (!/^https?:\/\//i.test(url || '')) { return null; }
+  const img = el('img', className || 'favicon');
+  img.alt = '';
+  img.loading = 'lazy';
+  img.src = faviconUrl(url);
+  img.addEventListener('error', faviconFallback, {once: true});
+  return img;
+}
+
 // ---- record factories ----------------------------------------------------
 /**
  * Single source of truth for monitor records: builds a complete record from
@@ -910,6 +939,9 @@ export {
   injectPicker,
   parseSelector,
   extractFromDocument,
+  FAVICON_FALLBACK,
+  faviconUrl,
+  faviconImg,
   uid,
   newMonitor,
   newGroup,

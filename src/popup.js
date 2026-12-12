@@ -177,6 +177,8 @@ function renderLogs() {
       row.rel = 'noopener';
     }
     const head = el('div', 'item-head');
+    const fav = WM.faviconImg(entry.url);
+    if (fav) { head.appendChild(fav); }
     const name = el('span', 'name' + (linked ? ' link' : ''), entry.name || '(unnamed)');
     name.title = entry.name || '(unnamed)';
     head.appendChild(name);
@@ -225,6 +227,8 @@ async function render() {
       row.rel = 'noopener';
     }
     const head = el('div', 'item-head');
+    const fav = WM.faviconImg(m.url);
+    if (fav) { head.appendChild(fav); }
     const name = el('span', 'name', m.name || '(unnamed)');
     name.title = m.name || '(unnamed)';
     head.appendChild(name);

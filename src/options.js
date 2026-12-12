@@ -285,7 +285,8 @@ function renderMonitor(m) {
 
   const name = document.createElement('a');
   name.className = 'm-name' + (m.updated ? ' updated' : '');
-  if (/^https?:\/\//i.test(m.url)) {
+  const isHttp = /^https?:\/\//i.test(m.url);
+  if (isHttp) {
     name.href = m.url;
     name.target = '_blank';
     name.rel = 'noopener';
@@ -299,7 +300,10 @@ function renderMonitor(m) {
   name.textContent = m.name || '(unnamed)';
   if (m.updated) { name.title = t('updatedTitle'); }
 
-  left.append(cb, name);
+  left.append(cb);
+  const fav = WM.faviconImg(m.url);
+  if (fav) { name.prepend(fav); }
+  left.appendChild(name);
   if (m.groupId) {
     const g = groups.find((x) => x.id === m.groupId);
     if (g) { left.appendChild(el('span', 'badge', g.name)); }
@@ -1183,6 +1187,8 @@ function renderLogs() {
       nameEl = el('span', 'log-name', '');
     }
     nameEl.textContent = entry.name || entry.monitorId || '';
+    const fav = WM.faviconImg(entry.url);
+    if (fav) { nameEl.prepend(fav); }
     head.appendChild(nameEl);
     const actions = el('div', 'actions');
     const editBtn = el('button', 'btn small', t('editMonitor'));
@@ -1223,7 +1229,10 @@ function renderTrash() {
   for (const entry of trash) {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
-    head.appendChild(el('span', 'log-name', entry.name || entry.id || '(unnamed)'));
+    const trashName = el('span', 'log-name', entry.name || entry.id || '(unnamed)');
+    const fav = WM.faviconImg(entry.url);
+    if (fav) { trashName.prepend(fav); }
+    head.appendChild(trashName);
     const timeEl = el('span', 'log-time muted', fmtTime(entry.deletedAt));
     if (entry.deletedAt) { timeEl.title = new Date(entry.deletedAt).toLocaleString(); }
     head.appendChild(timeEl);
