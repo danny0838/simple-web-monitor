@@ -7,7 +7,10 @@ import {Cron} from './lib/croner.js';
 //   wm.g.<id>                     -> group record
 //   wm.l.<16-digit time>.<rand8>  -> log record
 //   wm.trash                      -> soft-deleted monitor records
+//   wm.exportSections             -> which sections an export includes
 const SETTINGS_KEY = 'wm.settings';
+const EXPORT_SECTIONS_KEY = 'wm.exportSections';
+const DEFAULT_EXPORT_SECTIONS = {monitors: true, groups: true, logs: false, trash: false};
 const MON_PREFIX = 'wm.m.';
 const GRO_PREFIX = 'wm.g.';
 const LOG_PREFIX = 'wm.l.';
@@ -258,6 +261,32 @@ async function getSettings() {
 
 async function saveSettings(settings) {
   await browser.storage.local.set({[SETTINGS_KEY]: settings});
+}
+
+/**
+ * Which sections the options page ticks when exporting. Absent or unknown
+ * stored members fall back to DEFAULT_EXPORT_SECTIONS.
+ * @returns {Promise<Object<string, boolean>>} one boolean per default section
+ */
+async function getExportSections() {
+  const r = await browser.storage.local.get(EXPORT_SECTIONS_KEY);
+  const stored = r[EXPORT_SECTIONS_KEY] || {};
+  const sections = {};
+  for (const key in DEFAULT_EXPORT_SECTIONS) {
+    sections[key] = stored[key] ?? DEFAULT_EXPORT_SECTIONS[key];
+  }
+  return sections;
+}
+
+/**
+ * Remember the export section selection; keys outside the defaults are
+ * dropped and every stored value becomes a boolean.
+ * @param {Object<string, boolean>} sections
+ */
+async function saveExportSections(sections) {
+  const stored = {};
+  for (const key in DEFAULT_EXPORT_SECTIONS) { stored[key] = !!sections?.[key]; }
+  await browser.storage.local.set({[EXPORT_SECTIONS_KEY]: stored});
 }
 
 /**
@@ -819,6 +848,8 @@ const i18n = {t, apply: applyI18n, fmtTime};
 
 export {
   SETTINGS_KEY,
+  EXPORT_SECTIONS_KEY,
+  DEFAULT_EXPORT_SECTIONS,
   MON_PREFIX,
   GRO_PREFIX,
   LOG_PREFIX,
@@ -847,6 +878,8 @@ export {
   groupRateConfig,
   getSettings,
   saveSettings,
+  getExportSections,
+  saveExportSections,
   supportsLoaderWindow,
   supportsHiddenTab,
   resolveDynamicLoader,

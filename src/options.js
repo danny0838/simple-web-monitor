@@ -51,6 +51,7 @@ async function init() {
   populateSortSelect();
   const settings = await WM.getSettings();
   applySettings(settings);
+  applyExportSections(await WM.getExportSections());
   await reload();
   browser.storage.onChanged.addListener(onStorageChanged);
   await consumePendingEdit();
@@ -103,6 +104,9 @@ function bindEvents() {
       const s = await WM.getSettings();
       await WM.saveSettings(Object.assign({}, s, {[key]: n}));
     });
+  }
+  for (const key in WM.DEFAULT_EXPORT_SECTIONS) {
+    sectionBox(key).addEventListener('change', persistExportSections);
   }
   $('exportBtn').addEventListener('click', exportSettings);
   $('importBtn').addEventListener('click', () => $('importFile').click());
@@ -170,6 +174,9 @@ function onStorageChanged(changes, area) {
     case 'local':
       if (changes[WM.SETTINGS_KEY]) {
         applySettings(changes[WM.SETTINGS_KEY].newValue || {});
+      }
+      if (changes[WM.EXPORT_SECTIONS_KEY]) {
+        applyExportSections(changes[WM.EXPORT_SECTIONS_KEY].newValue);
       }
       if (Object.keys(changes).some(
         (k) => WM.isMonitorStorageKey(k) || WM.isGroupStorageKey(k),
@@ -1284,6 +1291,22 @@ async function clearLogs() {
 // ---------------------------------------------------------------------------
 // Import / export / reset
 // ---------------------------------------------------------------------------
+
+// The export picker's checkboxes, one per WM.DEFAULT_EXPORT_SECTIONS key.
+function sectionBox(key) {
+  return $('export' + key[0].toUpperCase() + key.slice(1));
+}
+
+function applyExportSections(stored) {
+  const sections = Object.assign({}, WM.DEFAULT_EXPORT_SECTIONS, stored || {});
+  for (const key in WM.DEFAULT_EXPORT_SECTIONS) { sectionBox(key).checked = !!sections[key]; }
+}
+
+async function persistExportSections() {
+  const sections = {};
+  for (const key in WM.DEFAULT_EXPORT_SECTIONS) { sections[key] = sectionBox(key).checked; }
+  await WM.saveExportSections(sections);
+}
 
 async function exportSettings() {
   const data = {
