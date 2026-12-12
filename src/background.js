@@ -474,7 +474,7 @@ function wantsLiveTab(monitor) {
  * @returns {Promise<object|null>} the matching tab, if any
  */
 async function adoptLiveTab(monitor, trackedTabIds) {
-  if (!/^https?:\/\//i.test(String(monitor.url || ''))) { return null; }
+  if (!WM.isHttp(monitor.url)) { return null; }
   try {
     // `tabs.query({url})` compares match patterns, which cannot carry a port,
     // so match the URL here instead (the extension has no `tabs` permission,
@@ -647,7 +647,7 @@ async function updateBadge() {
 // resolve the monitor and open its page.
 browser.notifications.onClicked.addListener(async (id) => {
   const monitor = await WM.getMonitor(id);
-  if (monitor?.url && /^https?:\/\//i.test(monitor.url)) {
+  if (WM.isHttp(monitor?.url)) {
     await browser.tabs.create({url: monitor.url});
   }
   if (monitor?.updated) {
@@ -920,7 +920,7 @@ async function setupContextMenu() {
 if (browser.contextMenus) {
   browser.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== MENU_PICK_ID || !tab || tab.id == null) { return; }
-    if (!/^https?:\/\//i.test(String(info.pageUrl || ''))) { return; }
+    if (!WM.isHttp(info.pageUrl)) { return; }
     WM.injectPicker(tab.id).catch((e) => {
       console.error('[web-monitor] picker injection failed:', e);
     });
@@ -1012,7 +1012,7 @@ async function handleTest(monitor) {
 async function handleElementPicked(msg) {
   if (msg.cancelled) { return; }
   const pageUrl = String(msg.pageUrl || '');
-  if (!/^https?:\/\//i.test(pageUrl)) { return; }
+  if (!WM.isHttp(pageUrl)) { return; }
   await WM.setPendingPick({
     cssSelector: msg.cssSelector || '',
     xpath: msg.xpath || '',

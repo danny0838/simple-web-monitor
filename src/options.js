@@ -25,7 +25,7 @@ import {
 } from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
+const {$, el, isHttp, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -285,8 +285,7 @@ function renderMonitor(m) {
 
   const name = document.createElement('a');
   name.className = 'm-name' + (m.updated ? ' updated' : '');
-  const isHttp = /^https?:\/\//i.test(m.url);
-  if (isHttp) {
+  if (isHttp(m.url)) {
     name.href = m.url;
     name.target = '_blank';
     name.rel = 'noopener';
@@ -1171,7 +1170,7 @@ function renderLogs() {
     if (entry.time) { timeEl.title = new Date(entry.time).toLocaleString(); }
     head.appendChild(timeEl);
     let nameEl;
-    if (entry.url && /^https?:\/\//i.test(entry.url)) {
+    if (isHttp(entry.url)) {
       nameEl = document.createElement('a');
       nameEl.className = 'log-name link';
       nameEl.href = entry.url;
@@ -1230,7 +1229,7 @@ function renderTrash() {
     const row = el('div', 'log-entry');
     const head = el('div', 'log-head');
     let trashName;
-    if (/^https?:\/\//i.test(entry.url || '')) {
+    if (isHttp(entry.url)) {
       trashName = el('a', 'log-name link');
       trashName.href = entry.url;
       trashName.target = '_blank';

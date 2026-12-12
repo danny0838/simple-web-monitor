@@ -1,7 +1,7 @@
 import * as WM from './api.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el} = WM;
+const {$, el, isHttp} = WM;
 
 const LOG_POPUP_LIMIT = 200;
 
@@ -73,7 +73,7 @@ async function refreshAddButton() {
     const tab = tabs && tabs[0];
     // tab.url is only exposed for pages the extension may access; internal
     // pages (chrome://, about:, ...) come back empty and cannot host the picker.
-    const ok = /^https?:\/\//i.test(tab?.url || '');
+    const ok = isHttp(tab?.url);
     btn.disabled = !ok;
     btn.title = ok ? '' : t('pickHint');
   } catch {
@@ -85,7 +85,7 @@ async function pickElementOnPage() {
   try {
     const tabs = await browser.tabs.query({active: true, currentWindow: true});
     const tab = tabs && tabs[0];
-    if (tab?.id != null && /^https?:\/\//i.test(tab.url || '')) {
+    if (tab?.id != null && isHttp(tab.url)) {
       await WM.injectPicker(tab.id);
     }
   } catch (e) {
@@ -168,7 +168,7 @@ function renderLogs() {
   $('logEmpty').hidden = items.length > 0;
 
   for (const entry of items) {
-    const linked = /^https?:\/\//i.test(entry.url || '');
+    const linked = isHttp(entry.url);
     const monitor = monitorMap.get(entry.monitorId);
     const row = el('a', 'item' + (monitor?.updated ? ' updated' : ''));
     if (linked) {
@@ -221,7 +221,7 @@ async function render() {
 
   for (const m of monitors) {
     const row = el('a', 'item' + (m.updated ? ' updated' : ''));
-    if (/^https?:\/\//i.test(m.url)) {
+    if (isHttp(m.url)) {
       row.href = m.url;
       row.target = '_blank';
       row.rel = 'noopener';

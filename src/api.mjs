@@ -675,6 +675,10 @@ function el(tag, className, text) {
   return node;
 }
 
+function isHttp(url) {
+  return /^https?:\/\//i.test(url || '');
+}
+
 // ---- favicon ---------------------------------------------------------------
 // Favicons are never stored: each <img> points at the site's /favicon.ico
 // derived from the monitor URL, and falls back to the packaged globe icon
@@ -695,7 +699,7 @@ function faviconFallback(e) {
 }
 
 function faviconImg(url, className) {
-  if (!/^https?:\/\//i.test(url || '')) { return null; }
+  if (!isHttp(url)) { return null; }
   const img = el('img', className || 'favicon');
   img.alt = '';
   img.loading = 'lazy';
@@ -793,7 +797,7 @@ function sanitizeMonitor(raw) {
   if (!raw || typeof raw !== 'object') { return null; }
   const m = newMonitor(raw);
   if (!m.name || !m.url || !m.selector || !parseInterval(m.interval)) { return null; }
-  if (!/^https?:\/\//i.test(m.url)) { return null; }
+  if (!isHttp(m.url)) { return null; }
   return m;
 }
 
@@ -942,6 +946,7 @@ export {
   FAVICON_FALLBACK,
   faviconUrl,
   faviconImg,
+  isHttp,
   uid,
   newMonitor,
   newGroup,
