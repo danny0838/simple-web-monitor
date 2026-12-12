@@ -25,6 +25,8 @@ import {
   parseIntervalInput,
   parseSelectorInput,
   sortedGroups,
+  validateImport,
+  validateImportLogs,
 } from '../options.mjs';
 
 describe('options.mjs', function () {
@@ -400,6 +402,49 @@ describe('options.mjs', function () {
       expect(next.monitors[0].groupId).to.equal(undefined);
       expect(next.monitors[1].groupId).to.equal('c'); // only direct members ungrouped
       expect(next.monitors[2].groupId).to.equal('other');
+    });
+  });
+
+  describe('validateImport()', function () {
+    it('should return the payload for a settings export', function () {
+      const data = {app: 'web-monitor', version: 1, monitors: []};
+      expect(validateImport(data)).to.equal(data);
+      const full = {app: 'web-monitor', version: 1, settings: {}, groups: [], monitors: [{id: 'a'}], trash: []};
+      expect(validateImport(full)).to.equal(full);
+    });
+
+    it('should reject a foreign app or unsupported version', function () {
+      expect(() => validateImport({app: 'other', version: 1, monitors: []})).to.throw(/unsupported app/);
+      expect(() => validateImport({version: 1, monitors: []})).to.throw(/unsupported app/);
+      expect(() => validateImport(null)).to.throw(/unsupported app/);
+      expect(() => validateImport({app: 'web-monitor', version: 2, monitors: []})).to.throw(/unsupported version/);
+    });
+
+    it('should reject a missing or malformed section', function () {
+      expect(() => validateImport({app: 'web-monitor', version: 1})).to.throw(/bad format/);
+      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: {}})).to.throw(/bad format/);
+      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: [], groups: 'x'})).to.throw(/bad format/);
+      expect(() => validateImport({app: 'web-monitor', version: 1, monitors: [], trash: 3})).to.throw(/bad format/);
+    });
+  });
+
+  describe('validateImportLogs()', function () {
+    it('should return the payload for a log export', function () {
+      const data = {app: 'web-monitor', version: 1, kind: 'logs', logs: [{time: 1}]};
+      expect(validateImportLogs(data)).to.equal(data);
+      expect(validateImportLogs(data).logs).to.have.lengthOf(1);
+    });
+
+    it('should reject other kinds before the payload check', function () {
+      expect(() => validateImportLogs({app: 'web-monitor', version: 1, logs: []})).to.throw(/unsupported kind/);
+      expect(() => validateImportLogs({app: 'web-monitor', version: 1, kind: 'settings'})).to.throw(/unsupported kind/);
+      expect(() => validateImportLogs({app: 'web-monitor', version: 1, monitors: []})).to.throw(/unsupported kind/);
+      expect(() => validateImportLogs({app: 'other', version: 1, kind: 'logs', logs: []})).to.throw(/unsupported app/);
+    });
+
+    it('should reject a missing or malformed logs section', function () {
+      expect(() => validateImportLogs({app: 'web-monitor', version: 1, kind: 'logs'})).to.throw(/bad format/);
+      expect(() => validateImportLogs({app: 'web-monitor', version: 1, kind: 'logs', logs: {}})).to.throw(/bad format/);
     });
   });
 

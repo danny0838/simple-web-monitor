@@ -376,6 +376,49 @@ function cascadeDeleteGroup(groups, monitors, group) {
   return {groups: nextGroups, monitors: nextMonitors};
 }
 
+// ---- import validation ----------------------------------------------------
+
+/**
+ * Check the fields both import files share, before their own payload checks.
+ * @param {object} data parsed JSON
+ * @returns {object} data
+ * @throws {Error} when the file is not a web-monitor v1 export
+ */
+function validateEnvelope(data) {
+  if (data?.app !== 'web-monitor') { throw new Error(`unsupported app: ${data?.app}`); }
+  if (data.version !== 1) { throw new Error(`unsupported version: ${data.version}`); }
+  return data;
+}
+
+/**
+ * Validate a settings export (`{settings, groups, monitors, trash}`).
+ * @param {object} data parsed JSON
+ * @returns {object} the same payload, for the caller to hold as pending import
+ * @throws {Error} when the file cannot be imported
+ */
+function validateImport(data) {
+  validateEnvelope(data);
+  if (!Array.isArray(data.monitors) ||
+      (data.groups != null && !Array.isArray(data.groups)) ||
+      (data.trash != null && !Array.isArray(data.trash))) {
+    throw new Error('bad format');
+  }
+  return data;
+}
+
+/**
+ * Validate a change-log export (`{kind:'logs', logs}`).
+ * @param {object} data parsed JSON
+ * @returns {object} the same payload, for the caller to hold as pending import
+ * @throws {Error} when the file cannot be imported
+ */
+function validateImportLogs(data) {
+  validateEnvelope(data);
+  if (data.kind !== 'logs') { throw new Error(`unsupported kind: ${data.kind}`); }
+  if (!Array.isArray(data.logs)) { throw new Error('bad format'); }
+  return data;
+}
+
 // ---- import merge ---------------------------------------------------------
 
 /**
@@ -464,4 +507,6 @@ export {
   fmtSelectorInput,
   parseIntervalInput,
   sortedGroups,
+  validateImport,
+  validateImportLogs,
 };

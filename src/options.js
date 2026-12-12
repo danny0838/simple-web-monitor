@@ -21,6 +21,8 @@ import {
   parseIntervalInput,
   parseSelectorInput,
   sortedGroups,
+  validateImport,
+  validateImportLogs,
 } from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
@@ -1304,20 +1306,7 @@ function onImportLogsFile(e) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const data = JSON.parse(reader.result);
-      if (data?.app !== 'web-monitor') {
-        throw new Error(`unsupported app: ${data.app}`);
-      }
-      if (data.version !== 1) {
-        throw new Error(`unsupported version: ${data.version}`);
-      }
-      if (data.kind !== 'logs') {
-        throw new Error(`unsupported kind: ${data.kind}`);
-      }
-      if (!Array.isArray(data.logs)) {
-        throw new Error('bad format');
-      }
-      pendingImportLogs = data.logs;
+      pendingImportLogs = validateImportLogs(JSON.parse(reader.result)).logs;
       $('importLogsOptions').hidden = false;
     } catch {
       showIoMsg('logIoMsg', 'importLogsBad', 'bad');
@@ -1366,19 +1355,7 @@ function onImportFile(e) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const data = JSON.parse(reader.result);
-      if (data?.app !== 'web-monitor') {
-        throw new Error(`unsupported app: ${data.app}`);
-      }
-      if (data.version !== 1) {
-        throw new Error(`unsupported version: ${data.version}`);
-      }
-      if (!Array.isArray(data.monitors) ||
-          (data.groups != null && !Array.isArray(data.groups)) ||
-          (data.trash != null && !Array.isArray(data.trash))) {
-        throw new Error('bad format');
-      }
-      pendingImport = data;
+      pendingImport = validateImport(JSON.parse(reader.result));
       $('importOptions').hidden = false;
     } catch {
       showIoMsg('ioMsg', 'importBad', 'bad');
