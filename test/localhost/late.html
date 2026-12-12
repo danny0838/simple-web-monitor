@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Late fixture</title>
+</head>
+<body>
+  <script>
+    // #x only appears after a delay, so a single read attempt right after the
+    // page finishes loading misses it. Background-tab timer throttling can only
+    // push this later, which keeps the miss it exists to produce.
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.id = 'x';
+      el.textContent = 'rendered';
+      document.body.appendChild(el);
+    }, 600);
+  </script>
+</body>
+</html>

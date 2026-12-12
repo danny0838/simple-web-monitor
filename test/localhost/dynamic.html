@@ -6,15 +6,15 @@
 </head>
 <body>
   <script>
-    // #x exists only after JavaScript has run, so a static read finds nothing.
-    // The delay is long enough that a single read attempt (dynamicReadTimeout 0)
-    // started right after the page finishes loading still misses it.
-    setTimeout(() => {
-      const el = document.createElement('div');
-      el.id = 'x';
-      el.textContent = 'rendered';
-      document.body.appendChild(el);
-    }, 600);
+    // #x is created by JavaScript, so a static read of the served HTML finds
+    // nothing, but it exists as soon as the page has run. A page script that
+    // renders later than that is throttled in a background tab (the loader tab
+    // is never foreground), so timing-sensitive tests must not depend on a short
+    // timer here — see late.html for the element that arrives after a delay.
+    const el = document.createElement('div');
+    el.id = 'x';
+    el.textContent = 'rendered';
+    document.body.appendChild(el);
   </script>
 </body>
 </html>

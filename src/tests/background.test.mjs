@@ -321,8 +321,10 @@ describe('background.js (integration)', function () {
 
     $(context).skipIf($.noFixtures)('dynamic mode', function () {
       // served by the runner's fixture server (see test/browser-runner.js);
-      // its #x element only exists after JavaScript has run
+      // its #x element is created by the page script as soon as the page runs
       const dynamicUrl = () => globalThis.__FIXTURE_URL__('dynamic.html');
+      // same page, but #x only arrives 600 ms later
+      const lateUrl = () => globalThis.__FIXTURE_URL__('late.html');
       const pinnedTabs = () => browser.tabs.query({pinned: true});
       // poll until the page script adds the element
       const dynamicReadTimeout = 3;
@@ -347,7 +349,7 @@ describe('background.js (integration)', function () {
 
       it('should record lastError on a single attempt while the element is missing', async function () {
         const id = 'it-dyn-timeout';
-        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicReadTimeout: 0}));
+        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: lateUrl(), dynamicReadTimeout: 0}));
 
         await checkNow(id);
         const m = await waitContent(id);
