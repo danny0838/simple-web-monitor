@@ -14,7 +14,7 @@ Simple Web Monitor does not collect, transmit, or share any user data with the d
 The extension only makes network requests that you explicitly configure:
 
 - **Monitored page URLs** — fetched (static mode) or loaded in a tab/window (dynamic/live mode) on your check schedule. These requests go to the sites you chose to monitor, using your normal browser session.
-- **Favicons** — monitor lists show each site's `/favicon.ico`, so opening the options page or popup may fetch favicons from the monitored sites. Nothing is uploaded.
+- **Favicons** — monitor lists show each site's `/favicon.ico` by default, so opening the options page or popup may fetch favicons from the monitored sites. You can switch the favicon source to Google's or DuckDuckGo's icon service in Settings, or disable favicons entirely; only then is a monitored hostname sent to that third party. Nothing is uploaded.
 - **Webhook URLs** — only if you add a `post` action with a target URL.
 - **Extension messages** — only if you add a `message` action targeting another extension ID.
 

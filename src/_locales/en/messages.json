@@ -332,6 +332,21 @@
   "prevLength": {
     "message": "Previous content length (UTF-16 chars)"
   },
+  "faviconProvider": {
+    "message": "Favicon provider"
+  },
+  "faviconProviderDirect": {
+    "message": "Monitored site"
+  },
+  "faviconProviderGoogle": {
+    "message": "Google"
+  },
+  "faviconProviderDuckDuckGo": {
+    "message": "DuckDuckGo"
+  },
+  "faviconProviderNone": {
+    "message": "None"
+  },
   "toolbarBehavior": {
     "message": "Toolbar button action"
   },

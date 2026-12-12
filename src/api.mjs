@@ -22,12 +22,14 @@ const PREV_SNIPPET = 200;
 const AUTO_CLEAR_UPDATED = true;
 const DYNAMIC_LOADER = 'tab';
 const TOOLBAR_BEHAVIOR = 'monitors';
+const FAVICON_PROVIDER = 'direct';
 // Settings defaults are exactly the constants above; call sites may use
 // either the named constant or DEFAULT_SETTINGS.<key>.
 const DEFAULT_SETTINGS = {
   autoClearUpdated: AUTO_CLEAR_UPDATED,
   dynamicLoader: DYNAMIC_LOADER,
   toolbarBehavior: TOOLBAR_BEHAVIOR,
+  faviconProvider: FAVICON_PROVIDER,
   contentLength: CONTENT_SNIPPET,
   prevLength: PREV_SNIPPET,
 };
@@ -699,11 +701,27 @@ function isHttp(url) {
 
 const FAVICON_FALLBACK = browser.runtime.getURL('icons/favicon-fallback.svg');
 
-function faviconUrl(url) {
+function faviconProviderUrl(provider, url) {
+  if (!isHttp(url)) { return ''; }
+  let u;
   try {
-    return new URL('/favicon.ico', url).href;
+    u = new URL(url);
   } catch {
     return '';
+  }
+  switch (provider) {
+    case 'google':
+      return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(u.hostname) + '&sz=32';
+    case 'duckduckgo':
+      return 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(u.hostname) + '.ico';
+    case 'none':
+      return '';
+    case 'direct':
+    default:
+      u.pathname = '/favicon.ico';
+      u.search = '';
+      u.hash = '';
+      return u.href;
   }
 }
 
@@ -711,13 +729,18 @@ function faviconFallback(e) {
   e.target.src = FAVICON_FALLBACK;
 }
 
-function faviconImg(url, className) {
+function faviconImg(url, className, provider) {
   if (!isHttp(url)) { return null; }
   const img = el('img', className || 'favicon');
   img.alt = '';
-  img.loading = 'lazy';
-  img.src = faviconUrl(url);
-  img.addEventListener('error', faviconFallback, {once: true});
+  const src = faviconProviderUrl(provider, url);
+  if (src) {
+    img.loading = 'lazy';
+    img.src = src;
+    img.addEventListener('error', faviconFallback, {once: true});
+  } else {
+    img.src = FAVICON_FALLBACK;
+  }
   return img;
 }
 
@@ -914,6 +937,7 @@ export {
   AUTO_CLEAR_UPDATED,
   DYNAMIC_LOADER,
   TOOLBAR_BEHAVIOR,
+  FAVICON_PROVIDER,
   getMonitorKeys,
   getAllMonitors,
   getMonitor,
@@ -961,7 +985,7 @@ export {
   parseSelector,
   extractFromDocument,
   FAVICON_FALLBACK,
-  faviconUrl,
+  faviconProviderUrl,
   faviconImg,
   isHttp,
   uid,

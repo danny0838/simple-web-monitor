@@ -332,6 +332,21 @@
   "prevLength": {
     "message": "前次内容长度（UTF-16 字符）"
   },
+  "faviconProvider": {
+    "message": "网站图标提供者"
+  },
+  "faviconProviderDirect": {
+    "message": "原站"
+  },
+  "faviconProviderGoogle": {
+    "message": "Google"
+  },
+  "faviconProviderDuckDuckGo": {
+    "message": "DuckDuckGo"
+  },
+  "faviconProviderNone": {
+    "message": "不使用"
+  },
   "toolbarBehavior": {
     "message": "工具栏按钮行为"
   },

@@ -25,7 +25,7 @@ import {
 } from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, TOOLBAR_BEHAVIOR, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
+const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -35,6 +35,7 @@ let logs = [];
 let trash = [];
 const dialogStack = [];
 let autoClearUpdated = AUTO_CLEAR_UPDATED;
+let faviconProvider = FAVICON_PROVIDER;
 
 function getActiveDialog() {
   return document.querySelector('dialog:modal');
@@ -93,6 +94,11 @@ function bindEvents() {
     const s = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, s, {toolbarBehavior: e.target.value}));
   });
+  $('faviconProvider').addEventListener('change', async (e) => {
+    faviconProvider = e.target.value;
+    const s = await WM.getSettings();
+    await WM.saveSettings(Object.assign({}, s, {faviconProvider}));
+  });
   $('autoClearUpdated').addEventListener('change', async (e) => {
     const s = await WM.getSettings();
     await WM.saveSettings(Object.assign({}, s, {autoClearUpdated: e.target.checked}));
@@ -143,6 +149,9 @@ function applySettings(settings) {
 
   $('toolbarBehavior').value = settings.toolbarBehavior;
   if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = TOOLBAR_BEHAVIOR; }
+  $('faviconProvider').value = settings.faviconProvider;
+  if ($('faviconProvider').selectedIndex < 0) { $('faviconProvider').value = FAVICON_PROVIDER; }
+  faviconProvider = $('faviconProvider').value;
   $('contentLength').value = WM.snipLength(settings);
   $('prevLength').value = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
 }
@@ -300,7 +309,7 @@ function renderMonitor(m) {
   if (m.updated) { name.title = t('updatedTitle'); }
 
   left.append(cb);
-  const fav = WM.faviconImg(m.url);
+  const fav = WM.faviconImg(m.url, null, faviconProvider);
   if (fav) { name.prepend(fav); }
   left.appendChild(name);
   if (m.groupId) {
@@ -1186,7 +1195,7 @@ function renderLogs() {
       nameEl = el('span', 'log-name', '');
     }
     nameEl.textContent = entry.name || entry.monitorId || '';
-    const fav = WM.faviconImg(entry.url);
+    const fav = WM.faviconImg(entry.url, null, faviconProvider);
     if (fav) { nameEl.prepend(fav); }
     head.appendChild(nameEl);
     const actions = el('div', 'actions');
@@ -1238,7 +1247,7 @@ function renderTrash() {
       trashName = el('span', 'log-name');
     }
     trashName.textContent = entry.name || entry.id || '(unnamed)';
-    const fav = WM.faviconImg(entry.url);
+    const fav = WM.faviconImg(entry.url, null, faviconProvider);
     if (fav) { trashName.prepend(fav); }
     head.appendChild(trashName);
     const timeEl = el('span', 'log-time muted', fmtTime(entry.deletedAt));

@@ -1,13 +1,14 @@
 import * as WM from './api.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, AUTO_CLEAR_UPDATED, isHttp, TOOLBAR_BEHAVIOR} = WM;
+const {$, el, AUTO_CLEAR_UPDATED, FAVICON_PROVIDER, isHttp, TOOLBAR_BEHAVIOR} = WM;
 
 const LOG_POPUP_LIMIT = 200;
 
 document.addEventListener('DOMContentLoaded', init);
 
 let autoClearUpdated = AUTO_CLEAR_UPDATED;
+let faviconProvider = FAVICON_PROVIDER;
 let view = TOOLBAR_BEHAVIOR;
 let logs = [];
 let monitorMap = new Map();
@@ -19,6 +20,7 @@ async function init() {
   $('addMonitorBtn').addEventListener('click', pickElementOnPage);
   const settings = await WM.getSettings();
   autoClearUpdated = settings.autoClearUpdated ?? AUTO_CLEAR_UPDATED;
+  faviconProvider = settings.faviconProvider ?? FAVICON_PROVIDER;
   view = settings.toolbarBehavior ?? TOOLBAR_BEHAVIOR;
   if (view === 'logs') {
     $('monitorView').hidden = true;
@@ -53,6 +55,7 @@ function onStorageChanged(changes, area) {
     case 'local':
       if (changes[WM.SETTINGS_KEY]) {
         autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).autoClearUpdated ?? AUTO_CLEAR_UPDATED;
+        faviconProvider = (changes[WM.SETTINGS_KEY].newValue || {}).faviconProvider ?? FAVICON_PROVIDER;
       }
       if (view === 'logs') {
         const updatedChanged = Object.keys(changes).some((k) =>
@@ -177,7 +180,7 @@ function renderLogs() {
       row.rel = 'noopener';
     }
     const head = el('div', 'item-head');
-    const fav = WM.faviconImg(entry.url);
+    const fav = WM.faviconImg(entry.url, null, faviconProvider);
     if (fav) { head.appendChild(fav); }
     const name = el('span', 'name' + (linked ? ' link' : ''), entry.name || '(unnamed)');
     name.title = entry.name || '(unnamed)';
@@ -227,7 +230,7 @@ async function render() {
       row.rel = 'noopener';
     }
     const head = el('div', 'item-head');
-    const fav = WM.faviconImg(m.url);
+    const fav = WM.faviconImg(m.url, null, faviconProvider);
     if (fav) { head.appendChild(fav); }
     const name = el('span', 'name', m.name || '(unnamed)');
     name.title = m.name || '(unnamed)';
