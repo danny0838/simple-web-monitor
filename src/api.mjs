@@ -303,7 +303,7 @@ async function getLogKeys() {
   return keys.filter((k) => k.startsWith(LOG_PREFIX)).sort();
 }
 
-function logKey(entry) {
+function logStorageKey(entry) {
   const time = Math.max(0, Math.floor(Number(entry?.time) || 0));
   return LOG_PREFIX + String(time).padStart(16, '0') + '.' + rand8();
 }
@@ -318,14 +318,14 @@ async function getLogs() {
 async function setLogs(logs) {
   const stale = await getLogKeys();
   const updates = {};
-  for (const entry of logs.slice(0, LOG_CAP)) { updates[logKey(entry)] = entry; }
+  for (const entry of logs.slice(0, LOG_CAP)) { updates[logStorageKey(entry)] = entry; }
   await browser.storage.local.remove(stale);
   if (Object.keys(updates).length) { await browser.storage.local.set(updates); }
 }
 
 async function addLog(entry) {
   const log = newLog(entry);
-  await browser.storage.local.set({[logKey(log)]: log});
+  await browser.storage.local.set({[logStorageKey(log)]: log});
   const keys = await getLogKeys();
   if (keys.length > LOG_CAP) {
     await browser.storage.local.remove(keys.slice(0, keys.length - LOG_CAP));

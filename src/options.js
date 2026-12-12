@@ -15,7 +15,7 @@ import {
   fmtSelectorInput,
   groupPath,
   layoutEntries,
-  getLogKey,
+  logUniqueKey,
   cronRunPreview,
   mergeObjects,
   parseIntervalInput,
@@ -1332,7 +1332,7 @@ async function doImportLogs(mode) {
   if (mode === 'replace' && !window.confirm(t('confirmImportLogsReplace'))) { return; }
   const incoming = pendingImportLogs.map(sanitizeLog).filter(Boolean);
 
-  const list = mergeObjects(logs, incoming, getLogKey, mode)
+  const list = mergeObjects(logs, incoming, logUniqueKey, mode)
     .sort((a, b) => b.time - a.time);
 
   await WM.setLogs(list);

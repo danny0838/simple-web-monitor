@@ -20,7 +20,7 @@ import {
   groupComparator,
   groupPath,
   layoutEntries,
-  getLogKey,
+  logUniqueKey,
   mergeObjects,
   parseIntervalInput,
   parseSelectorInput,
@@ -403,9 +403,9 @@ describe('options.mjs', function () {
     });
   });
 
-  describe('getLogKey()', function () {
+  describe('logUniqueKey()', function () {
     it('should build a composite key', function () {
-      expect(getLogKey({time: 1, monitorId: 'm', content: 'c'})).to.equal('1|m|c');
+      expect(logUniqueKey({time: 1, monitorId: 'm', content: 'c'})).to.equal('1|m|c');
     });
   });
 
@@ -437,11 +437,11 @@ describe('options.mjs', function () {
       expect(mergeObjects([], dup, byId, 'merge')).to.eql([{id: 'x', v: 1}]);
     });
 
-    it('should merge logs by getLogKey', function () {
+    it('should merge logs by logUniqueKey', function () {
       const e1 = {time: 1, monitorId: 'm', content: 'c'};
       const e2 = {time: 2, monitorId: 'm', content: 'd'};
-      expect(mergeObjects([e1], [e1, e2], getLogKey, 'merge')).to.eql([e1, e2]);
-      expect(mergeObjects([e1], [e2], getLogKey, 'replace')).to.eql([e2]);
+      expect(mergeObjects([e1], [e1, e2], logUniqueKey, 'merge')).to.eql([e1, e2]);
+      expect(mergeObjects([e1], [e2], logUniqueKey, 'replace')).to.eql([e2]);
     });
   });
 

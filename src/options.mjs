@@ -383,7 +383,7 @@ function cascadeDeleteGroup(groups, monitors, group) {
  * @param {object} e
  * @returns {string}
  */
-function getLogKey(e) {
+function logUniqueKey(e) {
   return e.time + '|' + e.monitorId + '|' + e.content;
 }
 
@@ -455,7 +455,7 @@ export {
   fmtInterval,
   fmtIntervalInput,
   fmtLocalTs,
-  getLogKey,
+  logUniqueKey,
   groupComparator,
   groupPath,
   layoutEntries,
