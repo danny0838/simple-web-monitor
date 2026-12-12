@@ -1,14 +1,14 @@
 import * as WM from './api.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, isHttp} = WM;
+const {$, el, AUTO_CLEAR_UPDATED, isHttp, TOOLBAR_BEHAVIOR} = WM;
 
 const LOG_POPUP_LIMIT = 200;
 
 document.addEventListener('DOMContentLoaded', init);
 
-let autoClearUpdated = true;
-let view = 'monitors';
+let autoClearUpdated = AUTO_CLEAR_UPDATED;
+let view = TOOLBAR_BEHAVIOR;
 let logs = [];
 let monitorMap = new Map();
 const shownMonitorIds = new Set();
@@ -18,8 +18,8 @@ async function init() {
   $('optionsBtn').addEventListener('click', () => browser.runtime.openOptionsPage());
   $('addMonitorBtn').addEventListener('click', pickElementOnPage);
   const settings = await WM.getSettings();
-  autoClearUpdated = settings.autoClearUpdated !== false;
-  view = settings.toolbarBehavior === 'logs' ? 'logs' : 'monitors';
+  autoClearUpdated = settings.autoClearUpdated ?? AUTO_CLEAR_UPDATED;
+  view = settings.toolbarBehavior ?? TOOLBAR_BEHAVIOR;
   if (view === 'logs') {
     $('monitorView').hidden = true;
     $('logView').hidden = false;
@@ -52,7 +52,7 @@ function onStorageChanged(changes, area) {
   switch (area) {
     case 'local':
       if (changes[WM.SETTINGS_KEY]) {
-        autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).autoClearUpdated !== false;
+        autoClearUpdated = (changes[WM.SETTINGS_KEY].newValue || {}).autoClearUpdated ?? AUTO_CLEAR_UPDATED;
       }
       if (view === 'logs') {
         const updatedChanged = Object.keys(changes).some((k) =>

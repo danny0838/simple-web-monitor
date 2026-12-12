@@ -652,7 +652,7 @@ browser.notifications.onClicked.addListener(async (id) => {
   }
   if (monitor?.updated) {
     const settings = await WM.getSettings();
-    if (settings.autoClearUpdated !== false) {
+    if (settings.autoClearUpdated ?? WM.AUTO_CLEAR_UPDATED) {
       await WM.updateMonitor(id, {updated: false});
       await updateBadge();
     }

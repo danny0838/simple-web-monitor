@@ -25,7 +25,7 @@ import {
 } from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, isHttp, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
+const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, TOOLBAR_BEHAVIOR, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -34,7 +34,7 @@ let groups = [];
 let logs = [];
 let trash = [];
 const dialogStack = [];
-let autoClearUpdated = true;
+let autoClearUpdated = AUTO_CLEAR_UPDATED;
 
 function getActiveDialog() {
   return document.querySelector('dialog:modal');
@@ -127,11 +127,11 @@ function activateTab(id) {
 }
 
 function applySettings(settings) {
-  $('autoClearUpdated').checked = autoClearUpdated = settings.autoClearUpdated !== false;
+  $('autoClearUpdated').checked = autoClearUpdated = settings.autoClearUpdated ?? AUTO_CLEAR_UPDATED;
 
   const loader = $('dynamicLoader');
   loader.value = settings.dynamicLoader;
-  if (loader.selectedIndex < 0) { loader.value = 'tab'; }
+  if (loader.selectedIndex < 0) { loader.value = DYNAMIC_LOADER; }
   const windowSupported = WM.supportsLoaderWindow();
   const hiddenSupported = WM.supportsHiddenTab();
   loader.querySelector('option[value="window"]').disabled = !windowSupported;
@@ -142,7 +142,7 @@ function applySettings(settings) {
   );
 
   $('toolbarBehavior').value = settings.toolbarBehavior;
-  if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = 'monitors'; }
+  if ($('toolbarBehavior').selectedIndex < 0) { $('toolbarBehavior').value = TOOLBAR_BEHAVIOR; }
   $('contentLength').value = WM.snipLength(settings);
   $('prevLength').value = WM.snipLength(settings, 'prevLength', WM.PREV_SNIPPET);
 }

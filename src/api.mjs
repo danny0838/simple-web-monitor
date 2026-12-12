@@ -19,6 +19,18 @@ const TRASH_KEY = 'wm.trash';
 const TRASH_CAP = 1000;
 const CONTENT_SNIPPET = 500;
 const PREV_SNIPPET = 200;
+const AUTO_CLEAR_UPDATED = true;
+const DYNAMIC_LOADER = 'tab';
+const TOOLBAR_BEHAVIOR = 'monitors';
+// Settings defaults are exactly the constants above; call sites may use
+// either the named constant or DEFAULT_SETTINGS.<key>.
+const DEFAULT_SETTINGS = {
+  autoClearUpdated: AUTO_CLEAR_UPDATED,
+  dynamicLoader: DYNAMIC_LOADER,
+  toolbarBehavior: TOOLBAR_BEHAVIOR,
+  contentLength: CONTENT_SNIPPET,
+  prevLength: PREV_SNIPPET,
+};
 
 // ---- monitor store ------------------------------------------------------
 async function getMonitorKeys() {
@@ -311,8 +323,9 @@ function supportsHiddenTab() {
  * @returns {'window'|'htab'|'tab'}
  */
 function resolveDynamicLoader(settings) {
-  return settings.dynamicLoader === 'window' && supportsLoaderWindow() ? 'window' :
-    settings.dynamicLoader === 'htab' && supportsHiddenTab() ? 'htab' : 'tab';
+  const mode = settings.dynamicLoader ?? DYNAMIC_LOADER;
+  return mode === 'window' && supportsLoaderWindow() ? 'window' :
+    mode === 'htab' && supportsHiddenTab() ? 'htab' : 'tab';
 }
 
 function isMonitorStorageKey(key) {
@@ -888,6 +901,7 @@ const i18n = {t, apply: applyI18n, fmtTime};
 
 export {
   SETTINGS_KEY,
+  DEFAULT_SETTINGS,
   EXPORT_SECTIONS_KEY,
   DEFAULT_EXPORT_SECTIONS,
   MON_PREFIX,
@@ -897,6 +911,9 @@ export {
   TRASH_KEY,
   CONTENT_SNIPPET,
   PREV_SNIPPET,
+  AUTO_CLEAR_UPDATED,
+  DYNAMIC_LOADER,
+  TOOLBAR_BEHAVIOR,
   getMonitorKeys,
   getAllMonitors,
   getMonitor,
