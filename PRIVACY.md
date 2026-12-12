@@ -6,15 +6,14 @@ Simple Web Monitor does not collect, transmit, or share any user data with the d
 
 | Storage area | Contents |
 |---|---|
-| `storage.sync` | Monitor and group definitions, settings — synced only through your browser's own sync service (Firefox Sync / Chrome Sync), which the developer cannot access |
-| `storage.local` | The change log and soft-deleted monitors (trash) |
+| `storage.local` | All settings and monitors, groups, change logs, and soft-deleted monitors (trash) |
 | `storage.session` | Temporary state (e.g. an in-progress element pick); cleared automatically when the browser session ends |
 
 ## Network requests
 
 The extension only makes network requests that you explicitly configure:
 
-- **Monitored page URLs** — fetched (static mode) or loaded in a tab/window (dynamic mode) on your check schedule. These requests go to the sites you chose to monitor, using your normal browser session.
+- **Monitored page URLs** — fetched (static mode) or loaded in a tab/window (dynamic/live mode) on your check schedule. These requests go to the sites you chose to monitor, using your normal browser session.
 - **Webhook URLs** — only if you add a `post` action with a target URL.
 - **Extension messages** — only if you add a `message` action targeting another extension ID.
 
