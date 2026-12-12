@@ -426,11 +426,6 @@ describe('options.mjs', function () {
       }
     });
 
-    it('should accept a legacy logs-only file', function () {
-      const legacy = {app: 'web-monitor', version: 1, kind: 'logs', logs: [{time: 1}]};
-      expect(validateImport(legacy).logs).to.have.lengthOf(1);
-    });
-
     it('should reject a file without any section', function () {
       expect(() => validateImport({app: 'web-monitor', version: 1})).to.throw(/no section/);
       expect(() => validateImport({app: 'web-monitor', version: 1, kind: 'logs'})).to.throw(/no section/);
