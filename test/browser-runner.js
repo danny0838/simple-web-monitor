@@ -190,7 +190,9 @@ async function runTestSuite({browserName, exePath, headless, grep, reporter, kee
     }
 
     console.debug("Removing profile directory ...");
-    await fs.rmSync(profileDirectory, {recursive: true, force: true});
+    fs.rmSync(profileDirectory, {recursive: true, force: true});
+
+    console.debug("Shutting down fixture server ...");
     if (fixture) {
       await fixture.close();
     }
