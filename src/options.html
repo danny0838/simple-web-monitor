@@ -45,27 +45,27 @@
         <input type="hidden" id="editingId">
         <h3 id="editorTitle">__MSG_addMonitor__</h3>
         <div class="grid">
-          <label class="check">
+          <label class="check span3">
             <input id="fEnabled" type="checkbox" checked>
             <span>__MSG_fEnabled__</span>
           </label>
-          <label class="check">
+          <label class="check span3">
             <input id="fUpdated" type="checkbox">
             <span>__MSG_fUpdated__</span>
           </label>
-          <label>
+          <label class="span3">
             <span>__MSG_fName__</span>
             <input id="fName" type="text" required pattern=".*\S.*" maxlength="200" autofocus>
           </label>
-          <label>
+          <label class="span3">
             <span>__MSG_fGroup__</span>
             <select id="fGroup"></select>
           </label>
-          <label class="span2">
+          <label class="span6">
             <span>__MSG_fUrl__</span>
             <input id="fUrl" type="url" required pattern="https?://.*" placeholder="https://example.com/page">
           </label>
-          <label>
+          <label class="span2">
             <span>__MSG_fMode__</span>
             <select id="fMode">
               <option value="static">__MSG_modeStatic__</option>
@@ -74,42 +74,42 @@
             </select>
             <small class="hint" id="modeHint">__MSG_modeStaticHint__</small>
           </label>
-          <label>
-            <span>__MSG_fSelectorMode__</span>
-            <select id="fSelectorMode">
-              <option value="first">__MSG_selModeFirst__</option>
-              <option value="last">__MSG_selModeLast__</option>
-              <option value="all">__MSG_selModeAll__</option>
-            </select>
-            <small class="hint">__MSG_selModeHint__</small>
-          </label>
           <label class="span2">
-            <span>__MSG_fSelector__</span>
-            <input id="fSelector" type="text" required pattern="(?!\s*(?:(?:xpath:|css:)\s*)?$).+" list="selectorSuggestions">
-            <datalist id="selectorSuggestions"></datalist>
-            <small class="hint">__MSG_selectorHint__</small>
-          </label>
-          <label>
             <span>__MSG_fInterval__</span>
             <input id="fInterval" type="text" value="1d" required>
             <small class="hint" id="fIntervalHint">__MSG_intervalHint__</small>
           </label>
-          <label>
+          <label class="span2">
             <span>__MSG_fIntervalRandom__</span>
             <input id="fIntervalRandom" type="number" min="0" step="1">
             <small class="hint">__MSG_randomDelayHint__</small>
           </label>
-          <label>
+          <label class="span3">
             <span>__MSG_fDynamicDelay__</span>
             <input id="fDynamicDelay" type="number" min="0" step="1">
             <small class="hint">__MSG_dynamicDelayHint__</small>
           </label>
-          <label>
+          <label class="span3">
             <span>__MSG_fDynamicReadTimeout__</span>
             <input id="fDynamicReadTimeout" type="number" min="0" step="1">
             <small class="hint">__MSG_dynamicReadTimeoutHint__</small>
           </label>
-          <fieldset class="span2 actions-field">
+          <fieldset class="span6 field-divider selector-field">
+            <legend>__MSG_fSelector__</legend>
+            <label>
+              <input id="fSelector" type="text" required pattern="(?!\s*(?:(?:xpath:|css:)\s*)?$).+" list="selectorSuggestions">
+              <datalist id="selectorSuggestions"></datalist>
+              <small class="hint">__MSG_selectorHint__</small>
+            </label>
+            <label>
+              <select id="fSelectorMode">
+                <option value="first">__MSG_selModeFirst__</option>
+                <option value="last">__MSG_selModeLast__</option>
+                <option value="all">__MSG_selModeAll__</option>
+              </select>
+            </label>
+          </fieldset>
+          <fieldset class="span6 field-divider actions-field">
             <legend>__MSG_fActions__</legend>
             <div id="actionList" class="action-list"></div>
             <button type="button" id="actionAdd" class="btn">__MSG_actionAdd__</button>
@@ -161,19 +161,19 @@
         <input type="hidden" id="editingGroupId">
         <h3 id="groupEditorTitle">__MSG_addGroup__</h3>
         <div class="grid">
-          <label>
+          <label class="span3">
             <span>__MSG_gName__</span>
             <input id="gName" type="text" required pattern=".*\S.*" maxlength="200" autofocus>
           </label>
-          <label>
+          <label class="span3">
             <span>__MSG_gParent__</span>
             <select id="gParent"></select>
           </label>
-          <label>
+          <label class="span3">
             <span>__MSG_gRateWindow__</span>
             <input id="gRateWindow" type="number" min="0" step="1">
           </label>
-          <label>
+          <label class="span3">
             <span>__MSG_gRateLimit__</span>
             <input id="gRateLimit" type="number" min="0" step="1">
           </label>

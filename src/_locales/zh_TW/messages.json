@@ -99,7 +99,7 @@
     "message": "頁面網址"
   },
   "fMode": {
-    "message": "模式"
+    "message": "監控模式"
   },
   "modeStatic": {
     "message": "靜態"
@@ -119,9 +119,6 @@
   "modeLiveHint": {
     "message": "自動載入常駐頁面，每次檢查皆從中讀取內容，監控器停用、刪除、或更改模式時會自動關閉相關分頁。注意：瀏覽器或擴充套件重新啟動時可能遺失追蹤資訊而造成分頁遺留，建議使用獨立載入視窗以利集中整理。"
   },
-  "fSelectorMode": {
-    "message": "選取模式"
-  },
   "selModeFirst": {
     "message": "第一個元素"
   },
@@ -131,11 +128,8 @@
   "selModeAll": {
     "message": "所有元素"
   },
-  "selModeHint": {
-    "message": "所有元素：將所有符合元素的文字以「, 」串接。"
-  },
   "fSelector": {
-    "message": "選擇器內容"
+    "message": "選擇器"
   },
   "selectorHint": {
     "message": "XPath 請加上 xpath: 前綴；其他一律視為 CSS 選擇器。"

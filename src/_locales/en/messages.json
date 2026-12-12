@@ -99,7 +99,7 @@
     "message": "Page URL"
   },
   "fMode": {
-    "message": "Mode"
+    "message": "Monitor mode"
   },
   "modeStatic": {
     "message": "Static"
@@ -119,9 +119,6 @@
   "modeLiveHint": {
     "message": "Automatically loads a permanent page, reads the content from it on every check, and closes the related tab automatically when the monitor is disabled, deleted, or its mode changes. Note: a browser or extension restart may lose the tracking information and leave the tab behind, so a separate loader window is recommended to keep leftovers together."
   },
-  "fSelectorMode": {
-    "message": "Selector mode"
-  },
   "selModeFirst": {
     "message": "First element"
   },
@@ -130,9 +127,6 @@
   },
   "selModeAll": {
     "message": "All elements"
-  },
-  "selModeHint": {
-    "message": "All elements: joins the text of every match with \", \"."
   },
   "fSelector": {
     "message": "Selector"

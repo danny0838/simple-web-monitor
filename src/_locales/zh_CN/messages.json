@@ -99,7 +99,7 @@
     "message": "页面网址"
   },
   "fMode": {
-    "message": "模式"
+    "message": "监控模式"
   },
   "modeStatic": {
     "message": "静态"
@@ -119,9 +119,6 @@
   "modeLiveHint": {
     "message": "自动加载常驻页面，每次检查都从中读取内容，监控器停用、删除、或更改模式时会自动关闭相关标签页。注意：浏览器或扩展重新启动时可能丢失追踪信息而造成标签页遗留，建议使用独立加载窗口以利集中整理。"
   },
-  "fSelectorMode": {
-    "message": "选取模式"
-  },
   "selModeFirst": {
     "message": "第一个元素"
   },
@@ -131,11 +128,8 @@
   "selModeAll": {
     "message": "所有元素"
   },
-  "selModeHint": {
-    "message": "所有元素：将所有符合元素的文字以「, 」拼接。"
-  },
   "fSelector": {
-    "message": "选择器内容"
+    "message": "选择器"
   },
   "selectorHint": {
     "message": "XPath 请加上 xpath: 前缀；其他一律视为 CSS 选择器。"
