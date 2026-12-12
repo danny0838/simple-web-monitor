@@ -750,7 +750,7 @@ function sanitizeGroup(raw) {
  * @returns {object|null} log entry, or null if unusable
  */
 function sanitizeLog(raw) {
-  if (!raw || typeof raw !== 'object' || !Number(raw.time)) { return null; }
+  if (!raw || typeof raw !== 'object' || !Number.isFinite(raw.time)) { return null; }
   return newLog(raw);
 }
 

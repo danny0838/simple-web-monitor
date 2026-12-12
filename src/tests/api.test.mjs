@@ -507,17 +507,13 @@ describe('api.mjs', function () {
       expect(api.sanitizeLog('x')).to.equal(null);
     });
 
-    it('should return null when time is missing or not numeric', function () {
+    it('should return null when time is missing or not a finite number', function () {
       expect(api.sanitizeLog({})).to.equal(null);
-      expect(api.sanitizeLog({time: 0})).to.equal(null);
+      expect(api.sanitizeLog({time: '1234'})).to.equal(null);
       expect(api.sanitizeLog({time: 'abc'})).to.equal(null);
       expect(api.sanitizeLog({time: null})).to.equal(null);
-    });
-
-    it('should accept a numeric-string time', function () {
-      const e = api.sanitizeLog({time: '1234', monitorId: 'm1'});
-      expect(e.time).to.equal('1234');
-      expect(e.monitorId).to.equal('m1');
+      expect(api.sanitizeLog({time: NaN})).to.equal(null);
+      expect(api.sanitizeLog({time: Infinity})).to.equal(null);
     });
 
     it('should return a full log record for valid input', function () {
@@ -525,6 +521,13 @@ describe('api.mjs', function () {
       expect(e.time).to.equal(1234);
       expect(e.content).to.equal('c');
       expect(e.message).to.equal('m');
+    });
+
+    it('should accept a zero or float time', function () {
+      expect(api.sanitizeLog({time: 0})).to.be.an('object')
+        .that.has.property('time', 0);
+      expect(api.sanitizeLog({time: 1000.5})).to.be.an('object')
+        .that.has.property('time', 1000.5);
     });
   });
 
