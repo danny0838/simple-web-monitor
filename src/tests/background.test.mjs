@@ -51,7 +51,7 @@ async function waitFor(fn, timeout = 5000) {
 
 const waitContent = (id) => waitFor(async () => {
   const m = await getMonitor(id);
-  return m?.content != null ? m : null;
+  return m?.lastError || m?.content != null ? m : null;
 });
 
 /**
@@ -166,10 +166,7 @@ describe('background.js (integration)', function () {
         await putMonitor(makeMonitor(id, {url: 'http://exam[ple.com/'}));
 
         await checkNow(id);
-        const m = await waitFor(async () => {
-          const cur = await getMonitor(id);
-          return cur?.lastError ? cur : null;
-        });
+        const m = await waitContent(id);
 
         expect(m.lastError).to.contain('URL');
         expect(m.content).to.equal(undefined);
@@ -181,10 +178,7 @@ describe('background.js (integration)', function () {
         await putMonitor(makeMonitor(id, {url: 'http://nonexistent.invalid/'}));
 
         await checkNow(id);
-        const m = await waitFor(async () => {
-          const cur = await getMonitor(id);
-          return cur?.lastError ? cur : null;
-        });
+        const m = await waitContent(id);
 
         expect(m.lastError).to.contain('fetch');
         expect(m.content).to.equal(undefined);
@@ -195,10 +189,7 @@ describe('background.js (integration)', function () {
         await putMonitor(makeMonitor(id, {selector: '#missing'}));
 
         await checkNow(id);
-        const m = await waitFor(async () => {
-          const cur = await getMonitor(id);
-          return cur?.lastError ? cur : null;
-        });
+        const m = await waitContent(id);
 
         expect(m.lastError).to.contain('not found');
         expect(m.content).to.equal(undefined);
@@ -359,10 +350,7 @@ describe('background.js (integration)', function () {
         await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicReadTimeout: 0}));
 
         await checkNow(id);
-        const m = await waitFor(async () => {
-          const cur = await getMonitor(id);
-          return cur?.lastError ? cur : null;
-        });
+        const m = await waitContent(id);
 
         expect(m.lastError).to.contain('not found');
         expect(m.content).to.equal(undefined);
@@ -375,12 +363,7 @@ describe('background.js (integration)', function () {
         await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), dynamicDelay: 1, dynamicReadTimeout: 0}));
 
         await checkNow(id);
-        // a single attempt, so wait for the check to settle either way and let
-        // a miss report its lastError instead of a bare waitFor timeout
-        const m = await waitFor(async () => {
-          const cur = await getMonitor(id);
-          return cur?.content != null || cur?.lastError ? cur : null;
-        });
+        const m = await waitContent(id);
 
         expect(Date.now()).to.be.above(now + 1000);
         expect(m.lastError).to.equal(undefined);
@@ -393,10 +376,7 @@ describe('background.js (integration)', function () {
         await putMonitor(makeMonitor(id, {mode: 'static', url: dynamicUrl()}));
 
         await checkNow(id);
-        const m = await waitFor(async () => {
-          const cur = await getMonitor(id);
-          return cur?.lastError ? cur : null;
-        });
+        const m = await waitContent(id);
 
         expect(m.lastError).to.contain('not found');
         expect(m.content).to.equal(undefined);
@@ -465,10 +445,7 @@ describe('background.js (integration)', function () {
         mid.interval = 999;
         await putMonitor(mid);
 
-        const m = await waitFor(async () => {
-          const cur = await getMonitor(id);
-          return cur?.content != null ? cur : null;
-        });
+        const m = await waitContent(id);
 
         expect(m.content).to.equal('rendered');
         // the settings changed mid-check must survive the result write-back
