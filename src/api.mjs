@@ -345,7 +345,9 @@ function isMonitorStorageKey(key) {
 // The time prefix is floored and biased by LOG_TIME_BIAS (the largest valid
 // Date value) so even negative junk timestamps stay positive and keep sorting
 // ascending; the hash tail is logUniqueKey(), so the same entry always maps
-// to the same storage key. getLogs() hands back newest first, as the UI expects.
+// to the same storage key — which lets setLogs() overwrite entries per key
+// and removeLog() delete a single entry. getLogs() hands back newest first,
+// as the UI expects.
 function isLogStorageKey(key) {
   return key.startsWith(LOG_PREFIX);
 }
@@ -382,12 +384,27 @@ async function getLogs() {
   return keys.map((k) => data[k]).filter(Boolean).reverse();
 }
 
+/**
+ * Bulk-write the whole log list (used by options page / import): every passed
+ * entry is written under its storage key (overwriting the stored record, so
+ * added or dropped props follow the input) and keys that vanished from a
+ * pre-write key snapshot are removed, so concurrently added entries stay.
+ * `logs` must be newest-first (as getLogs() returns it): the LOG_CAP trim
+ * slices off the array tail, so the oldest entries must come last.
+ * @param {object[]} logs
+ * @returns {Promise<void>}
+ */
 async function setLogs(logs) {
-  const stale = await getLogKeys();
+  const oldKeys = await getLogKeys();
   const updates = {};
   for (const entry of logs.slice(0, LOG_CAP)) { updates[logStorageKey(entry)] = entry; }
-  await browser.storage.local.remove(stale);
   if (Object.keys(updates).length) { await browser.storage.local.set(updates); }
+  const stale = oldKeys.filter((k) => !(k in updates));
+  if (stale.length) { await browser.storage.local.remove(stale); }
+}
+
+async function removeLog(entry) {
+  await browser.storage.local.remove(logStorageKey(entry));
 }
 
 async function addLog(entry) {
@@ -1004,6 +1021,7 @@ export {
   logStorageKey,
   getLogs,
   setLogs,
+  removeLog,
   addLog,
   getTrash,
   setTrash,

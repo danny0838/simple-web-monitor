@@ -1565,6 +1565,37 @@ describe('api.mjs', function () {
       await api.setLogs([]);
       expect(storedLogKeys()).to.eql([]);
     });
+
+    it('should keep the same keys when the list is unchanged', async function () {
+      const entries = [{time: 2, monitorId: 'm', content: 'b'}, {time: 1, monitorId: 'm', content: 'a'}];
+      await api.setLogs(entries);
+      const before = storedLogKeys();
+      await api.setLogs(entries.slice());
+      expect(storedLogKeys()).to.eql(before);
+      expect(await api.getLogs()).to.eql(entries);
+    });
+
+    it('should overwrite the stored entry when only non-identity props change', async function () {
+      const v1 = {time: 1, monitorId: 'm', content: 'c', updated: true};
+      const v2 = {time: 1, monitorId: 'm', content: 'c', updated: false, extra: 2};
+      await api.setLogs([v1]);
+      const key = storedLogKeys()[0];
+      await api.setLogs([v2]);
+      expect(storedLogKeys()).to.eql([key]);
+      expect(await api.getLogs()).to.eql([v2]);
+    });
+  });
+
+  describe('removeLog()', function () {
+    it('should remove only the entry key', async function () {
+      const keep = {time: 2, monitorId: 'm', content: 'b'};
+      const drop = {time: 1, monitorId: 'm', content: 'a'};
+      await api.setLogs([keep, drop]);
+      expect(storedLogKeys()).to.have.lengthOf(2);
+      await api.removeLog(drop);
+      const logs = await api.getLogs();
+      expect(logs).to.eql([keep]);
+    });
   });
 
   describe('addLog()', function () {

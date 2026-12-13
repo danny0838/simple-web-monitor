@@ -190,7 +190,7 @@ function renderLogs() {
       const i = logs.indexOf(entry);
       if (i >= 0) {
         logs.splice(i, 1);
-        WM.setLogs(logs);
+        WM.removeLog(entry);
       }
       renderLogs();
     });

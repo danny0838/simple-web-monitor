@@ -1206,7 +1206,7 @@ function renderLogs() {
       const i = logs.indexOf(entry);
       if (i < 0) { return; }
       logs.splice(i, 1);
-      await WM.setLogs(logs);
+      await WM.removeLog(entry);
       populateLogFilter();
       renderLogs();
     });
