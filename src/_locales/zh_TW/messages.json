@@ -9,7 +9,7 @@
     "message": "開啟設定"
   },
   "monitorsEmpty": {
-    "message": "尚無監控器，點擊「新增監控」建立。"
+    "message": "尚無監控器，點選「新增監控」建立。"
   },
   "noUpdates": {
     "message": "目前沒有更新。"
@@ -411,6 +411,6 @@
     "message": "$1 天前"
   },
   "pickerHint": {
-    "message": "點擊元素以選取 · 按 ESC 取消"
+    "message": "點選元素以選取 · 按 ESC 取消"
   }
 }
