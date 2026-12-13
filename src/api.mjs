@@ -55,9 +55,9 @@ async function getMonitor(id) {
 async function putMonitor(monitorOrList) {
   const list = Array.isArray(monitorOrList) ? monitorOrList : [monitorOrList];
   if (!list.length) { return; }
-  const sets = {};
-  for (const m of list) { sets[MON_PREFIX + m.id] = m; }
-  await browser.storage.local.set(sets);
+  const updates = {};
+  for (const m of list) { updates[MON_PREFIX + m.id] = m; }
+  await browser.storage.local.set(updates);
 }
 
 /**
@@ -73,16 +73,18 @@ async function updateMonitor(id, props) {
 }
 
 /**
- * Bulk-write the whole monitor list (used by options page / import).
+ * Bulk-write the whole monitor list (used by options page / import): every
+ * passed record is written under its storage key and keys that vanished from
+ * a pre-write key snapshot are removed, so concurrently created records stay.
  * @param {object[]} monitors
+ * @returns {Promise<void>}
  */
 async function saveMonitors(monitors) {
-  const ids = new Set();
-  const sets = {};
-  for (const m of monitors) { sets[MON_PREFIX + m.id] = m; ids.add(m.id); }
-  if (ids.size) { await browser.storage.local.set(sets); }
-  // remove stale monitor keys
-  const stale = (await getMonitorKeys()).filter((k) => !ids.has(k.slice(MON_PREFIX.length)));
+  const oldKeys = await getMonitorKeys();
+  const updates = {};
+  for (const m of monitors) { updates[MON_PREFIX + m.id] = m; }
+  if (Object.keys(updates).length) { await browser.storage.local.set(updates); }
+  const stale = oldKeys.filter((k) => !(k in updates));
   if (stale.length) { await browser.storage.local.remove(stale); }
 }
 
@@ -226,21 +228,24 @@ async function getGroup(id) {
 async function putGroup(groupOrList) {
   const list = Array.isArray(groupOrList) ? groupOrList : [groupOrList];
   if (!list.length) { return; }
-  const sets = {};
-  for (const g of list) { sets[GRO_PREFIX + g.id] = g; }
-  await browser.storage.local.set(sets);
+  const updates = {};
+  for (const g of list) { updates[GRO_PREFIX + g.id] = g; }
+  await browser.storage.local.set(updates);
 }
 
 /**
- * Bulk-write the whole group list (used by options page).
+ * Bulk-write the whole group list (used by options page): every passed record
+ * is written under its storage key and keys that vanished from a pre-write
+ * key snapshot are removed, so concurrently created records stay.
  * @param {object[]} groups
+ * @returns {Promise<void>}
  */
 async function saveGroups(groups) {
-  const ids = new Set();
-  const sets = {};
-  for (const g of groups) { sets[GRO_PREFIX + g.id] = g; ids.add(g.id); }
-  if (ids.size) { await browser.storage.local.set(sets); }
-  const stale = (await getGroupKeys()).filter((k) => !ids.has(k.slice(GRO_PREFIX.length)));
+  const oldKeys = await getGroupKeys();
+  const updates = {};
+  for (const g of groups) { updates[GRO_PREFIX + g.id] = g; }
+  if (Object.keys(updates).length) { await browser.storage.local.set(updates); }
+  const stale = oldKeys.filter((k) => !(k in updates));
   if (stale.length) { await browser.storage.local.remove(stale); }
 }
 
