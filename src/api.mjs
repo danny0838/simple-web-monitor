@@ -345,7 +345,7 @@ function isMonitorStorageKey(key) {
 // The time prefix is floored and biased by LOG_TIME_BIAS (the largest valid
 // Date value) so even negative junk timestamps stay positive and keep sorting
 // ascending; the hash tail is logUniqueKey(), so the same entry always maps
-// to the same storage key — which lets setLogs() overwrite entries per key
+// to the same storage key — which lets saveLogs() overwrite entries per key
 // and removeLog() delete a single entry. getLogs() hands back newest first,
 // as the UI expects.
 function isLogStorageKey(key) {
@@ -394,7 +394,7 @@ async function getLogs() {
  * @param {object[]} logs
  * @returns {Promise<void>}
  */
-async function setLogs(logs) {
+async function saveLogs(logs) {
   const oldKeys = await getLogKeys();
   const updates = {};
   for (const entry of logs.slice(0, LOG_CAP)) { updates[logStorageKey(entry)] = entry; }
@@ -1020,7 +1020,7 @@ export {
   logUniqueKey,
   logStorageKey,
   getLogs,
-  setLogs,
+  saveLogs,
   removeLog,
   addLog,
   getTrash,

@@ -1548,11 +1548,11 @@ describe('api.mjs', function () {
     });
   });
 
-  describe('setLogs()', function () {
+  describe('saveLogs()', function () {
     it('should write one key per entry, cap at LOG_CAP and drop stale keys', async function () {
       store.data.set('wm.l.0000000000000001.dddddddd', {time: 1, marker: 'stale'});
       const logs = Array.from({length: api.LOG_CAP + 5}, (_, i) => ({time: 100000 - i, i}));
-      await api.setLogs(logs);
+      await api.saveLogs(logs);
       const keys = storedLogKeys();
       expect(keys).to.have.lengthOf(api.LOG_CAP);
       expect(keys[keys.length - 1]).to.match(/^wm\.l\.[0-9a-z]{11}\.[0-9a-z]{13}$/);
@@ -1562,15 +1562,15 @@ describe('api.mjs', function () {
 
     it('should clear every log key when given an empty list', async function () {
       store.data.set('wm.l.0000000000000001.dddddddd', {time: 1});
-      await api.setLogs([]);
+      await api.saveLogs([]);
       expect(storedLogKeys()).to.eql([]);
     });
 
     it('should keep the same keys when the list is unchanged', async function () {
       const entries = [{time: 2, monitorId: 'm', content: 'b'}, {time: 1, monitorId: 'm', content: 'a'}];
-      await api.setLogs(entries);
+      await api.saveLogs(entries);
       const before = storedLogKeys();
-      await api.setLogs(entries.slice());
+      await api.saveLogs(entries.slice());
       expect(storedLogKeys()).to.eql(before);
       expect(await api.getLogs()).to.eql(entries);
     });
@@ -1578,9 +1578,9 @@ describe('api.mjs', function () {
     it('should overwrite the stored entry when only non-identity props change', async function () {
       const v1 = {time: 1, monitorId: 'm', content: 'c', updated: true};
       const v2 = {time: 1, monitorId: 'm', content: 'c', updated: false, extra: 2};
-      await api.setLogs([v1]);
+      await api.saveLogs([v1]);
       const key = storedLogKeys()[0];
-      await api.setLogs([v2]);
+      await api.saveLogs([v2]);
       expect(storedLogKeys()).to.eql([key]);
       expect(await api.getLogs()).to.eql([v2]);
     });
@@ -1590,7 +1590,7 @@ describe('api.mjs', function () {
     it('should remove only the entry key', async function () {
       const keep = {time: 2, monitorId: 'm', content: 'b'};
       const drop = {time: 1, monitorId: 'm', content: 'a'};
-      await api.setLogs([keep, drop]);
+      await api.saveLogs([keep, drop]);
       expect(storedLogKeys()).to.have.lengthOf(2);
       await api.removeLog(drop);
       const logs = await api.getLogs();

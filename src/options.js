@@ -1310,7 +1310,7 @@ async function clearLogs() {
   if (!window.confirm(t('confirmClearLogs'))) { return; }
   const filter = $('logFilter').value;
   logs = logs.filter((l) => filter && l.monitorId !== filter);
-  await WM.setLogs(logs);
+  await WM.saveLogs(logs);
   populateLogFilter();
   renderLogs();
 }
@@ -1391,7 +1391,7 @@ async function doImport(mode) {
     const incomingLogs = pendingImport.logs.map(sanitizeLog).filter(Boolean);
     const logList = mergeObjects(logs, incomingLogs, logUniqueKey, mode)
       .sort((a, b) => b.time - a.time);
-    await WM.setLogs(logList);
+    await WM.saveLogs(logList);
   }
   if (Array.isArray(pendingImport.trash)) {
     const incomingTrash = pendingImport.trash.filter(
