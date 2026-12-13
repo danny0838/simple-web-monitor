@@ -462,7 +462,8 @@ async function emptyTrash() {
 /**
  * A field descriptor inside a monitor selector object.
  * @typedef {Object} monitorSelectorField
- * @property {string} type "property", "attribute"; unknown (incl. missing) values read innerText
+ * @property {string} type "property", "attribute"; unknown (incl. missing)
+ *   values read the default text property
  * @property {string} value
  */
 
@@ -476,8 +477,11 @@ async function emptyTrash() {
  * @typedef {Object} monitorSelectorObject
  * @property {string} [type="css"] "css", "xpath"; unknown values behave as css
  * @property {string} [expr]
- * @property {string} [query="first"] "first", "last", "all"; unknown values behave as first
- * @property {monitorSelectorField} [field] missing, non-object, or unknown-type values read the innerText property
+ * @property {string} [query="first"] "first", "last", "all"; unknown values
+ *   behave as first
+ * @property {monitorSelectorField} [field] missing, non-object, or
+ *   unknown-type values read the default text property (innerText for a
+ *   text/html document, textContent otherwise)
  * @property {string} [join=", "]
  * @property {boolean} [normalize=true]
  */
@@ -500,11 +504,75 @@ function parseSelector(raw) {
 }
 
 /**
- * Extract text from a document according to a monitorSelector, normalizing
- * whitespace unless the selector sets `normalize: false`.
+ * @typedef {Object} extractResult
+ * @property {boolean} found
+ * @property {string} [text]
+ * @property {string} [error]
+ */
+
+/**
+ * Extract text from a fetched body: the body is parsed as a document (the
+ * XML/HTML/SVG mimes parse as themselves, every other mime falls back to
+ * XML; the Chromium service worker delegates to an offscreen document).
+ * @param {string} text
+ * @param {string} mime
+ * @param {monitorSelectorObject} selector
+ * @returns {extractResult|Promise<extractResult>}
+ */
+function extractFromSource(text, mime, selector) {
+  if (!['text/html', 'application/xhtml+xml', 'text/xml', 'application/xml', 'image/svg+xml'].includes(mime)) {
+    // treat everything else (including +xml) as XML
+    mime = 'text/xml';
+  }
+  if (typeof DOMParser === 'undefined') {
+    // Chromium service worker has no DOM — parse in an offscreen document.
+    return parseDocOffscreen(text, mime, selector);
+  }
+  return extractFromDocumentSource(text, mime, selector);
+}
+
+async function parseDocOffscreen(text, mime, selector) {
+  const offscreen = browser.offscreen;
+  if (!offscreen) { throw new Error('offscreen API unavailable'); }
+  if (!(await offscreen.hasDocument())) {
+    await offscreen.createDocument({
+      url: 'offscreen.html',
+      reasons: ['DOM_PARSER'],
+      justification: 'Parse fetched document for static-mode monitors (DOMParser is unavailable in the service worker).',
+    });
+  }
+  const r = await browser.runtime.sendMessage({
+    type: 'wm:parseDoc',
+    text,
+    mime,
+    selector,
+  });
+  if (!r) { throw new Error('offscreen parse failed'); }
+  return r;
+}
+
+/**
+ * Parse a document source and extract text; a non-text/html parse that
+ * yields a parsererror element is reported as a not well-formed XML document.
+ * @param {string} text
+ * @param {string} mime
+ * @param {monitorSelectorObject} selector
+ * @returns {extractResult}
+ */
+function extractFromDocumentSource(text, mime, selector) {
+  const doc = new DOMParser().parseFromString(text, mime);
+  if (mime !== 'text/html' && doc.querySelector('parsererror')) {
+    return {found: false, error: 'XML document not well-formed'};
+  }
+  return extractFromDocument(doc, selector);
+}
+
+/**
+ * Extract text from a document according to a monitorSelectorObject,
+ * normalizing whitespace unless the selector sets `normalize: false`.
  * @param {Document} doc
- * @param {monitorSelector} selector
- * @returns {{found: boolean, text?: string, error?: string}}
+ * @param {monitorSelectorObject} selector
+ * @returns {extractResult}
  */
 function extractFromDocument(doc, selector) {
   const {
@@ -514,7 +582,7 @@ function extractFromDocument(doc, selector) {
     field,
     normalize = true,
     join = ', ',
-  } = parseSelector(selector);
+  } = selector;
   try {
     let result;
     switch (type) {
@@ -572,13 +640,13 @@ function extractFromDocument(doc, selector) {
       let value;
       switch (fType) {
         case 'property':
-          value = elem[fValue ?? 'innerText'];
+          value = elem[fValue ?? (doc.contentType === 'text/html' ? 'innerText' : 'textContent')];
           break;
         case 'attribute':
           value = elem.getAttribute(fValue);
           break;
         default:
-          value = elem.innerText;
+          value = elem[doc.contentType === 'text/html' ? 'innerText' : 'textContent'];
           break;
       }
       value = String(value ?? '');
@@ -1038,6 +1106,8 @@ export {
   clearPendingEdit,
   injectPicker,
   parseSelector,
+  extractFromSource,
+  extractFromDocumentSource,
   extractFromDocument,
   FAVICON_FALLBACK,
   faviconProviderUrl,

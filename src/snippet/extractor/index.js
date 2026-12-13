@@ -5,7 +5,7 @@
  * because executeScript serializes only the function source, not any closure
  * variable. The page's live `document` is supplied here, not via args.
  * @param {monitorSelector} selector
- * @returns {{found: boolean, text?: string, error?: string}}
+ * @returns {extractResult}
  */
 import {extractFromDocument} from '../../api.mjs';
 

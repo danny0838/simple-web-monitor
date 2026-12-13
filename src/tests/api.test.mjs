@@ -695,6 +695,76 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('extractFromSource()', function () {
+    context('document', function () {
+      it('should parse document mimes and extract through a selector', async function () {
+        const html = '<html><body><div id="x">hello</div><p>one</p><p>two</p></body></html>';
+        expect(await api.extractFromSource(html, 'text/html', {expr: '#x'}))
+          .to.eql({found: true, text: 'hello'});
+        expect(await api.extractFromSource(html, 'application/xhtml+xml', {expr: 'p', query: 'all', field: {type: 'property', value: 'textContent'}}))
+          .to.eql({found: true, text: 'one, two'});
+      });
+
+      it('should select in xml and svg documents with textContent fields', async function () {
+        const xml = '<feed><title>Head</title><title>Tail</title></feed>';
+        const xmlSel = {type: 'xpath', expr: '/feed/title', query: 'last', field: {type: 'property', value: 'textContent'}};
+        expect(await api.extractFromSource(xml, 'application/xml', xmlSel)).to.eql({found: true, text: 'Tail'});
+        expect(await api.extractFromSource(xml, 'application/atom+xml', xmlSel)).to.eql({found: true, text: 'Tail'});
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>t1</text></svg>';
+        expect(await api.extractFromSource(svg, 'image/svg+xml', {expr: 'text', field: {type: 'property', value: 'textContent'}}))
+          .to.eql({found: true, text: 't1'});
+      });
+
+      it('should return found:false with an error for an invalid XML document', async function () {
+        const xmlSel = {expr: '#x', field: {type: 'property', value: 'textContent'}};
+        const r = await api.extractFromSource('<doc><b id="x">deep</b>', 'text/xml', xmlSel);
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.a('string').and.contain('not well-formed');
+        // text/html is parsed leniently and never reports the error
+        expect(await api.extractFromSource('<html><body><div id="x">hi</div>', 'text/html', {expr: '#x'}))
+          .to.eql({found: true, text: 'hi'});
+      });
+
+      it('should return a plain found:false for a well-formed document with no match', async function () {
+        const xmlSel = {expr: '#x', field: {type: 'property', value: 'textContent'}};
+        expect(await api.extractFromSource('<doc></doc>', 'text/xml', xmlSel)).to.eql({found: false});
+        expect(await api.extractFromSource('<doc></doc>', 'application/octet-stream', xmlSel)).to.eql({found: false});
+      });
+
+      it('should parse unknown mimes as xml', async function () {
+        const xmlSel = {expr: '#x', field: {type: 'property', value: 'textContent'}};
+        expect(await api.extractFromSource('<doc><b id="x">deep</b></doc>', 'application/octet-stream', xmlSel))
+          .to.eql({found: true, text: 'deep'});
+        // the default property reads textContent outside html documents
+        expect(await api.extractFromSource('<doc><b id="x">deep</b></doc>', 'application/octet-stream', {expr: '#x'}))
+          .to.eql({found: true, text: 'deep'});
+        expect(await api.extractFromSource('<doc></doc>', 'application/octet-stream', xmlSel))
+          .to.eql({found: false});
+        const r = await api.extractFromSource('PNG', 'image/png', {expr: '#x'});
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.a('string').and.contain('not well-formed');
+      });
+    });
+  });
+
+  describe('extractFromDocumentSource()', function () {
+    it('should parse and extract a valid source document', function () {
+      expect(api.extractFromDocumentSource('<feed><title>Head</title></feed>', 'application/xml', {expr: 'title'}))
+        .to.eql({found: true, text: 'Head'});
+    });
+
+    it('should report a not well-formed XML source', function () {
+      const r = api.extractFromDocumentSource('<doc><b></b>', 'text/xml', {expr: 'b'});
+      expect(r.found).to.equal(false);
+      expect(r.error).to.be.a('string').and.contain('not well-formed');
+    });
+
+    it('should parse text/html leniently', function () {
+      expect(api.extractFromDocumentSource('<html><body><div id="x">hi</div>', 'text/html', {expr: '#x'}))
+        .to.eql({found: true, text: 'hi'});
+    });
+  });
+
   describe('extractFromDocument()', function () {
     function doc(html) {
       return new DOMParser().parseFromString(html, 'text/html');
@@ -706,7 +776,7 @@ describe('api.mjs', function () {
       it('should select with css if type not specified', function () {
         expect(api.extractFromDocument(d, {expr: 'div'}))
           .to.eql({found: true, text: 'hello'});
-        expect(api.extractFromDocument(d, '.a'))
+        expect(api.extractFromDocument(d, {expr: '.a'}))
           .to.eql({found: true, text: 'world'});
       });
 
@@ -833,6 +903,24 @@ describe('api.mjs', function () {
       it('should extract the innerText property if field not specified', function () {
         expect(api.extractFromDocument(d, {expr: 'a'}))
           .to.eql({found: true, text: 'Link'});
+      });
+
+      it('should extract textContent from an xml document for unknown field type', function () {
+        const x = new DOMParser().parseFromString('<feed><title>Head</title></feed>', 'application/xml');
+        expect(api.extractFromDocument(x, {expr: 'title', field: {type: 'foo', value: 'bar'}}))
+          .to.eql({found: true, text: 'Head'});
+      });
+
+      it('should extract textContent from an xml document if field not specified', function () {
+        const x = new DOMParser().parseFromString('<feed><title>Head</title></feed>', 'application/xml');
+        expect(api.extractFromDocument(x, {expr: 'title'}))
+          .to.eql({found: true, text: 'Head'});
+        // property field without a value falls to the same default
+        expect(api.extractFromDocument(x, {expr: 'title', field: {type: 'property'}}))
+          .to.eql({found: true, text: 'Head'});
+        const s = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"><text>t1</text></svg>', 'image/svg+xml');
+        expect(api.extractFromDocument(s, {expr: 'text', query: 'all'}))
+          .to.eql({found: true, text: 't1'});
       });
 
       it('should extract the innerText property if field is an invalid type', function () {

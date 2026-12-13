@@ -171,32 +171,9 @@ async function acquireGroupSlot(groupId) {
 async function staticRead(monitor) {
   const res = await fetch(monitor.url, {credentials: 'include', redirect: 'follow'});
   if (!res.ok) { throw new Error('HTTP ' + res.status); }
-  const html = await res.text();
-  if (typeof DOMParser === 'undefined') {
-    // Chromium service worker has no DOM — parse in an offscreen document.
-    return parseHtmlOffscreen(html, monitor.selector);
-  }
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  return WM.extractFromDocument(doc, monitor.selector);
-}
-
-async function parseHtmlOffscreen(html, selector) {
-  const offscreen = browser.offscreen;
-  if (!offscreen) { throw new Error('offscreen API unavailable'); }
-  if (!(await offscreen.hasDocument())) {
-    await offscreen.createDocument({
-      url: 'offscreen.html',
-      reasons: ['DOM_PARSER'],
-      justification: 'Parse fetched HTML for static-mode monitors (DOMParser is unavailable in the service worker).',
-    });
-  }
-  const r = await browser.runtime.sendMessage({
-    type: 'wm:parseHTML',
-    html,
-    selector,
-  });
-  if (!r) { throw new Error('offscreen parse failed'); }
-  return r;
+  const mime = String(res.headers.get('content-type') || 'text/html').split(';')[0].trim().toLowerCase();
+  const text = await res.text();
+  return WM.extractFromSource(text, mime, WM.parseSelector(monitor.selector));
 }
 
 // ---------------------------------------------------------------------------
@@ -364,7 +341,7 @@ function waitForReady(tab, {timeout = LOAD_TIMEOUT_MS, delay = 0, reloader} = {}
  * @param {object} monitor
  * @param {object} [opts]
  * @param {number} [opts.timeout]
- * @returns {Promise<{found: boolean, text?: string, error?: string}>}
+ * @returns {Promise<extractResult>}
  */
 async function readTab(tabId, monitor, {timeout = 0} = {}) {
   const readDeadline = Date.now() + timeout;
@@ -374,7 +351,7 @@ async function readTab(tabId, monitor, {timeout = 0} = {}) {
       const r = await browser.scripting.executeScript({
         target: {tabId},
         func: extractElementInPage,
-        args: [monitor.selector],
+        args: [WM.parseSelector(monitor.selector)],
         injectImmediately: true,
       });
       lastResult = r?.[0]?.result ?? null;
@@ -594,7 +571,7 @@ async function closeLiveTab(monitorId) {
  * @param {object} monitor
  * @param {object} [opts]
  * @param {boolean} [opts.keep]
- * @returns {Promise<{found: boolean, text?: string, error?: string}>}
+ * @returns {Promise<extractResult>}
  */
 async function liveRead(monitor, {keep = !!monitor.enabled} = {}) {
   const {tabId, temporary} = await ensureLiveTab(monitor, {keep});

@@ -317,6 +317,51 @@ describe('background.js (integration)', function () {
         expect(r.found).to.equal(false);
         expect(r.error).to.be.not.empty;
       });
+
+      it('should parse an unknown content type as xml', async function () {
+        const id = 'it-test-xml-fallback';
+        const monitor = makeMonitor(id, {
+          url: 'data:application/octet-stream;charset=utf-8,' + encodeURIComponent('<doc><b id="x">deep</b></doc>'),
+          selector: '#x',
+        });
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(true);
+        expect(r.found).to.equal(true);
+        expect(r.preview).to.equal('deep');
+      });
+
+      it('should not find an element in a well-formed xml body that lacks it', async function () {
+        const id = 'it-test-xmlnomatch';
+        const monitor = makeMonitor(id, {
+          url: 'data:application/octet-stream;charset=utf-8,' + encodeURIComponent('<doc></doc>'),
+          selector: '#x',
+        });
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(false);
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.a('string').and.contain('element not found');
+      });
+
+      it('should report a body that is not well-formed xml', async function () {
+        const id = 'it-test-notmarkup';
+        const monitor = makeMonitor(id, {
+          url: 'data:image/png;base64,AAAA',
+          selector: '#x',
+        });
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(false);
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.a('string').and.contain('not well-formed');
+      });
     });
 
     $(context).skipIf($.noFixtures)('dynamic mode', function () {

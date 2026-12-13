@@ -1,10 +1,9 @@
 import * as WM from './api.mjs';
 
 browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== 'wm:parseHTML') { return false; }
+  if (!msg || msg.type !== 'wm:parseDoc') { return false; }
   try {
-    const doc = new DOMParser().parseFromString(msg.html, 'text/html');
-    sendResponse(WM.extractFromDocument(doc, msg.selector));
+    sendResponse(WM.extractFromDocumentSource(msg.text, msg.mime, msg.selector));
   } catch (e) {
     sendResponse({found: false, error: e.message});
   }
