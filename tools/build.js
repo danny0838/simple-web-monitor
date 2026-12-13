@@ -43,7 +43,6 @@ async function bundleContent() {
     const bundle = await rollup({input: path.join(CONTENT_DIR, name, 'index.js')});
     const {output} = await bundle.generate({
       format: 'iife',
-      banner: '/* eslint-disable */',
     });
     await bundle.close();
     fs.writeFileSync(path.join(CONTENT_DIR, `${name}.js`), output[0].code);
@@ -70,7 +69,6 @@ async function bundleSnippets() {
     });
     await bundle.close();
     const code = [
-      '/* eslint-disable */',
       'export function injectedFunction(...args) {',
       output[0].code.trimEnd(),
       '  return __injectedBundle(...args);',

@@ -22,6 +22,8 @@ export default [
   includeIgnoreFile(gitignorePath),
   {
     ignores: [
+      "src/content/*",
+      "src/snippet/*",
       "src/lib/**",
       "src/tests/lib/**",
     ],
