@@ -10,7 +10,7 @@ import {Cron} from './lib/croner.js';
 //   wm.exportSections                  -> which sections an export includes
 const SETTINGS_KEY = 'wm.settings';
 const EXPORT_SECTIONS_KEY = 'wm.exportSections';
-const DEFAULT_EXPORT_SECTIONS = {monitors: true, groups: true, logs: false, trash: false};
+const DEFAULT_EXPORT_SECTIONS = {settings: true, monitors: true, groups: true, logs: false, trash: false};
 const MON_PREFIX = 'wm.m.';
 const GRO_PREFIX = 'wm.g.';
 const LOG_PREFIX = 'wm.l.';

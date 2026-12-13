@@ -1390,30 +1390,30 @@ describe('api.mjs', function () {
 
   describe('getExportSections()', function () {
     it('should fall back to the defaults when unset', async function () {
-      expect(await api.getExportSections()).to.eql({monitors: true, groups: true, logs: false, trash: false});
+      expect(await api.getExportSections()).to.eql({settings: true, monitors: true, groups: true, logs: false, trash: false});
     });
 
     it('should fill unknown or partial stored members from the defaults', async function () {
       store.data.set('wm.exportSections', {logs: true, bogus: 1});
-      expect(await api.getExportSections()).to.eql({monitors: true, groups: true, logs: true, trash: false});
+      expect(await api.getExportSections()).to.eql({settings: true, monitors: true, groups: true, logs: true, trash: false});
     });
   });
 
   describe('saveExportSections()', function () {
     it('should store one boolean per section', async function () {
-      await api.saveExportSections({monitors: 0, groups: true, logs: 'yes', trash: null});
-      expect(store.data.get('wm.exportSections')).to.eql({monitors: false, groups: true, logs: true, trash: false});
-      expect(await api.getExportSections()).to.eql({monitors: false, groups: true, logs: true, trash: false});
+      await api.saveExportSections({settings: 1, monitors: 0, groups: true, logs: 'yes', trash: null});
+      expect(store.data.get('wm.exportSections')).to.eql({settings: true, monitors: false, groups: true, logs: true, trash: false});
+      expect(await api.getExportSections()).to.eql({settings: true, monitors: false, groups: true, logs: true, trash: false});
     });
 
     it('should treat a missing argument as all off', async function () {
       await api.saveExportSections();
-      expect(store.data.get('wm.exportSections')).to.eql({monitors: false, groups: false, logs: false, trash: false});
+      expect(store.data.get('wm.exportSections')).to.eql({settings: false, monitors: false, groups: false, logs: false, trash: false});
     });
 
     it('should drop keys outside the sections', async function () {
-      await api.saveExportSections({monitors: true, groups: true, logs: false, trash: false, kind: 'logs'});
-      expect(Object.keys(store.data.get('wm.exportSections'))).to.have.members(['monitors', 'groups', 'logs', 'trash']);
+      await api.saveExportSections({settings: true, monitors: true, groups: true, logs: false, trash: false, kind: 'logs'});
+      expect(Object.keys(store.data.get('wm.exportSections'))).to.have.members(['settings', 'monitors', 'groups', 'logs', 'trash']);
     });
   });
 

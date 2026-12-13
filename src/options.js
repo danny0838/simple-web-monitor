@@ -1336,16 +1336,12 @@ async function persistExportSections() {
 }
 
 async function exportSettings() {
-  const data = {
-    app: 'web-monitor',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    settings: await WM.getSettings(),
-  };
-  if ($('exportMonitors').checked) { data.monitors = monitors; }
-  if ($('exportGroups').checked) { data.groups = groups; }
-  if ($('exportLogs').checked) { data.logs = logs; }
-  if ($('exportTrash').checked) { data.trash = trash; }
+  const data = {app: 'web-monitor', version: 1, exportedAt: new Date().toISOString()};
+  if (sectionBox('settings').checked) { data.settings = await WM.getSettings(); }
+  if (sectionBox('monitors').checked) { data.monitors = monitors; }
+  if (sectionBox('groups').checked) { data.groups = groups; }
+  if (sectionBox('logs').checked) { data.logs = logs; }
+  if (sectionBox('trash').checked) { data.trash = trash; }
   downloadJSON(data, `web-monitor-settings-${timestamp()}.json`);
 }
 
