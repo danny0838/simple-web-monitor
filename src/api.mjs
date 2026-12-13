@@ -369,7 +369,7 @@ function logUniqueKey(entry) {
     message: entry?.message || undefined,
   });
   const [a, b] = cyrb64(identity);
-  return (BigInt(b) * 4294967296n + BigInt(a)).toString(36).padStart(13, '0');
+  return (BigInt(b) << 32n | BigInt(a)).toString(36).padStart(13, '0');
 }
 
 function logStorageKey(entry) {
