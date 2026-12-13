@@ -162,7 +162,7 @@
     "message": "請輸入秒數、單位組合（如 `1d 2h 30m 40s`），或 cron 表示式（如 `cron: 0 8 * * 1`）"
   },
   "intervalParsedFmt": {
-    "message": "= $1 秒"
+    "message": "= $1 = $2 秒"
   },
   "intervalCronFmt": {
     "message": "= cron: $1"

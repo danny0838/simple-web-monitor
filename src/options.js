@@ -807,7 +807,7 @@ function wireEditor(dlg) {
       fIntervalHint.textContent = t('intervalFormatError');
       fIntervalHint.classList.add('error');
     } else if (typeof spec === 'number') {
-      fIntervalHint.textContent = t('intervalParsedFmt', [String(spec)]);
+      fIntervalHint.textContent = t('intervalParsedFmt', [fmtIntervalInput(spec), String(spec)]);
       fIntervalHint.classList.remove('error');
     } else {
       // preview the next runs so the expression's meaning is visible;

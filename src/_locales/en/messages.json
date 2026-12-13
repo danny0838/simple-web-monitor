@@ -162,7 +162,7 @@
     "message": "Use seconds, unit combinations (e.g. `1d 2h 30m 40s`), or a cron expression (e.g. `cron: 0 8 * * 1`)"
   },
   "intervalParsedFmt": {
-    "message": "= $1 seconds"
+    "message": "= $1 = $2 seconds"
   },
   "intervalCronFmt": {
     "message": "= cron: $1"
