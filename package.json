@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "fixtures": "node test/server.js",
     "test": "node test/browser-runner.js",
-    "check": "npm run lint && npm run test && npm run build && npm run pack"
+    "check": "npm run lint && npm run build && npm run test && npm run pack"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
