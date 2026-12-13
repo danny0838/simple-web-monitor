@@ -20,13 +20,13 @@ import {
   groupComparator,
   groupPath,
   layoutEntries,
-  logUniqueKey,
   mergeObjects,
   parseIntervalInput,
   parseSelectorInput,
   sortedGroups,
   validateImport,
 } from '../options.mjs';
+import {logUniqueKey} from '../api.mjs';
 
 describe('options.mjs', function () {
   const g = (id, parentId = '', order, name = id) => ({id, name, parentId, order});
@@ -451,22 +451,6 @@ describe('options.mjs', function () {
       expect(() => validateImport({app: 'web-monitor', version: 1, groups: 'x'})).to.throw(/bad format: groups/);
       expect(() => validateImport({app: 'web-monitor', version: 1, trash: 3})).to.throw(/bad format: trash/);
       expect(() => validateImport({app: 'web-monitor', version: 1, logs: {}})).to.throw(/bad format: logs/);
-    });
-  });
-
-  describe('logUniqueKey()', function () {
-    it('should build a composite key', function () {
-      expect(logUniqueKey({time: 1, monitorId: 'm', content: 'c', message: 's'})).to.equal('[1,"m","c","s"]');
-    });
-
-    it('should treat empty or missing string as nullish', function () {
-      const logEmpty = {time: 1, monitorId: 'm', content: 'c', message: ''};
-      const logNull = {time: 1, monitorId: 'm', content: 'c', message: null};
-      const logUndefined = {time: 1, monitorId: 'm', content: 'c', message: undefined};
-      const logNoexist = {time: 1, monitorId: 'm', content: 'c'};
-      expect(logUniqueKey(logEmpty)).to.equal(logUniqueKey(logNull));
-      expect(logUniqueKey(logEmpty)).to.equal(logUniqueKey(logUndefined));
-      expect(logUniqueKey(logEmpty)).to.equal(logUniqueKey(logNoexist));
     });
   });
 

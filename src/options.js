@@ -15,7 +15,6 @@ import {
   fmtSelectorInput,
   groupPath,
   layoutEntries,
-  logUniqueKey,
   cronRunPreview,
   mergeObjects,
   parseIntervalInput,
@@ -25,7 +24,7 @@ import {
 } from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
+const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, logUniqueKey, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 

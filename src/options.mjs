@@ -406,15 +406,6 @@ function validateImport(data) {
 // ---- import merge ---------------------------------------------------------
 
 /**
- * Dedupe key for log entries.
- * @param {object} e
- * @returns {string}
- */
-function logUniqueKey(e) {
-  return JSON.stringify([e.time, e.monitorId, e.content, e.message || null]);
-}
-
-/**
  * Dedupe a list by `id`, last occurrence wins.
  * @param {object[]} list
  * @returns {object[]}
@@ -482,7 +473,6 @@ export {
   fmtInterval,
   fmtIntervalInput,
   fmtLocalTs,
-  logUniqueKey,
   groupComparator,
   groupPath,
   layoutEntries,

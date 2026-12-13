@@ -1456,6 +1456,83 @@ describe('api.mjs', function () {
     return Array.from(store.data.keys()).filter((k) => k.startsWith('wm.l.')).sort();
   }
 
+  describe('logUniqueKey()', function () {
+    const base = {time: 1, monitorId: 'm', content: 'c', message: 's'};
+
+    it('should return a 13-char base36 string', function () {
+      expect(api.logUniqueKey(base)).to.match(/^[0-9a-z]{13}$/);
+    });
+
+    it('should be deterministic', function () {
+      expect(api.logUniqueKey(base)).to.equal(api.logUniqueKey({time: 1, monitorId: 'm', content: 'c', message: 's'}));
+    });
+
+    it('should fold empty or missing message to nullish', function () {
+      const logEmpty = {time: 1, monitorId: 'm', content: 'c', message: ''};
+      const logNull = {time: 1, monitorId: 'm', content: 'c', message: null};
+      const logUndefined = {time: 1, monitorId: 'm', content: 'c', message: undefined};
+      const logNoexist = {time: 1, monitorId: 'm', content: 'c'};
+      expect(api.logUniqueKey(logEmpty)).to.equal(api.logUniqueKey(logNull));
+      expect(api.logUniqueKey(logEmpty)).to.equal(api.logUniqueKey(logUndefined));
+      expect(api.logUniqueKey(logEmpty)).to.equal(api.logUniqueKey(logNoexist));
+    });
+
+    it('should differ for different time, monitorId, content or message', function () {
+      expect(api.logUniqueKey(base)).to.not.equal(api.logUniqueKey({...base, time: 2}));
+      expect(api.logUniqueKey(base)).to.not.equal(api.logUniqueKey({...base, monitorId: 'x'}));
+      expect(api.logUniqueKey(base)).to.not.equal(api.logUniqueKey({...base, content: 'd'}));
+      expect(api.logUniqueKey(base)).to.not.equal(api.logUniqueKey({...base, message: 't'}));
+    });
+
+    it('should distinguish negative times', function () {
+      expect(api.logUniqueKey({...base, time: -5})).to.not.equal(api.logUniqueKey(base));
+      expect(api.logUniqueKey({...base, time: -5})).to.not.equal(api.logUniqueKey({...base, time: -9}));
+    });
+
+    it('should treat undefined members as absent', function () {
+      expect(api.logUniqueKey({time: 1, monitorId: undefined, content: undefined, message: undefined}))
+        .to.equal(api.logUniqueKey({time: 1}));
+      expect(api.logUniqueKey({time: 1, monitorId: undefined, message: ''}))
+        .to.equal(api.logUniqueKey({time: 1}));
+    });
+
+    it('should ignore fields outside the identity', function () {
+      expect(api.logUniqueKey({...base, timeStr: 'x', foo: 1})).to.equal(api.logUniqueKey(base));
+    });
+  });
+
+  describe('logStorageKey()', function () {
+    const prefixOf = (entry) => api.logStorageKey(entry).slice(0, 5 + 11);
+
+    it('should build a fixed-shape key', function () {
+      expect(api.logStorageKey({time: 1, monitorId: 'm', content: 'c'}))
+        .to.match(/^wm\.l\.[0-9a-z]{11}\.[0-9a-z]{13}$/);
+    });
+
+    it('should be stable for the same entry', function () {
+      expect(api.logStorageKey({time: 5, monitorId: 'm', content: 'c'}))
+        .to.equal(api.logStorageKey({time: 5, monitorId: 'm', content: 'c'}));
+    });
+
+    it('should keep the same time in the same 11-char prefix', function () {
+      expect(prefixOf({time: 1765612800000, monitorId: 'm', content: 'c'}))
+        .to.equal(prefixOf({time: 1765612800000, monitorId: 'x', content: 'z'}));
+    });
+
+    it('should sort keys by time across negative values', function () {
+      const k = (t) => api.logStorageKey({time: t, monitorId: 'm', content: 'c'});
+      expect(k(-1000) < k(-1)).to.be.true;
+      expect(k(-1) < k(0)).to.be.true;
+      expect(k(0) < k(999)).to.be.true;
+      expect(k(999) < k(1765612800000)).to.be.true;
+    });
+
+    it('should floor fractional times', function () {
+      expect(prefixOf({time: 1.4, monitorId: 'm', content: 'c'}))
+        .to.equal(prefixOf({time: 1.9, monitorId: 'm', content: 'c'}));
+    });
+  });
+
   describe('getLogs()', function () {
     it('should return [] when unset and entries newest-first otherwise', async function () {
       expect(await api.getLogs()).to.eql([]);
@@ -1478,7 +1555,7 @@ describe('api.mjs', function () {
       await api.setLogs(logs);
       const keys = storedLogKeys();
       expect(keys).to.have.lengthOf(api.LOG_CAP);
-      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-v]{8}$/);
+      expect(keys[keys.length - 1]).to.match(/^wm\.l\.[0-9a-z]{11}\.[0-9a-z]{13}$/);
       const kept = await api.getLogs();
       expect(kept.map((l) => l.i)).to.eql(Array.from({length: api.LOG_CAP}, (_, i) => i));
     });
@@ -1496,7 +1573,7 @@ describe('api.mjs', function () {
       await api.addLog({monitorId: 'm1', content: 'new'});
       const keys = storedLogKeys();
       expect(keys).to.have.lengthOf(2);
-      expect(keys[keys.length - 1]).to.match(/^wm\.l\.\d{16}\.[0-9a-v]{8}$/);
+      expect(keys[keys.length - 1]).to.match(/^wm\.l\.[0-9a-z]{11}\.[0-9a-z]{13}$/);
       const logs = await api.getLogs();
       expect(logs).to.have.lengthOf(2);
       expect(logs[0]).to.include({monitorId: 'm1', content: 'new'});

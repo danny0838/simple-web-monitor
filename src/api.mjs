@@ -2,12 +2,12 @@ import {Cron} from './lib/croner.js';
 
 // ---- storage keys -------------------------------------------------------
 // storage.local:
-//   wm.settings                   -> arbitrary settings object
-//   wm.m.<id>                     -> monitor record
-//   wm.g.<id>                     -> group record
-//   wm.l.<16-digit time>.<rand8>  -> log record
-//   wm.trash                      -> soft-deleted monitor records
-//   wm.exportSections             -> which sections an export includes
+//   wm.settings                        -> arbitrary settings object
+//   wm.m.<id>                          -> monitor record
+//   wm.g.<id>                          -> group record
+//   wm.l.<11-char time>.<13-char hash> -> log record
+//   wm.trash                           -> soft-deleted monitor records
+//   wm.exportSections                  -> which sections an export includes
 const SETTINGS_KEY = 'wm.settings';
 const EXPORT_SECTIONS_KEY = 'wm.exportSections';
 const DEFAULT_EXPORT_SECTIONS = {monitors: true, groups: true, logs: false, trash: false};
@@ -15,6 +15,7 @@ const MON_PREFIX = 'wm.m.';
 const GRO_PREFIX = 'wm.g.';
 const LOG_PREFIX = 'wm.l.';
 const LOG_CAP = 2000;
+const LOG_TIME_BIAS = 8.64e15;
 const TRASH_KEY = 'wm.trash';
 const TRASH_CAP = 1000;
 const CONTENT_SNIPPET = 500;
@@ -340,9 +341,11 @@ function isMonitorStorageKey(key) {
 }
 
 // ---- logs ---------------------------------------------------------------
-// storage.local: wm.l.<16-digit time>.<rand8> — one key per log entry. Keys
-// sort by time ascending (the random tail only breaks same-millisecond ties)
-// while getLogs() hands back newest first, as the UI expects.
+// storage.local: wm.l.<11-char time>.<13-char hash> — one key per log entry.
+// The time prefix is floored and biased by LOG_TIME_BIAS (the largest valid
+// Date value) so even negative junk timestamps stay positive and keep sorting
+// ascending; the hash tail is logUniqueKey(), so the same entry always maps
+// to the same storage key. getLogs() hands back newest first, as the UI expects.
 function isLogStorageKey(key) {
   return key.startsWith(LOG_PREFIX);
 }
@@ -352,9 +355,24 @@ async function getLogKeys() {
   return keys.filter((k) => k.startsWith(LOG_PREFIX)).sort();
 }
 
+function logUniqueKey(entry) {
+  const time = Math.floor(Number(entry?.time) || 0);
+  // Object form on purpose: JSON.stringify drops undefined members, so an
+  // identity field added in the future leaves old (field-less) entries hashing
+  // the same.
+  const identity = JSON.stringify({
+    time,
+    monitorId: entry?.monitorId,
+    content: entry?.content,
+    message: entry?.message || undefined,
+  });
+  const [a, b] = cyrb64(identity);
+  return (BigInt(b) * 4294967296n + BigInt(a)).toString(36).padStart(13, '0');
+}
+
 function logStorageKey(entry) {
-  const time = Math.max(0, Math.floor(Number(entry?.time) || 0));
-  return LOG_PREFIX + String(time).padStart(16, '0') + '.' + rand8();
+  const time = Math.floor(Number(entry?.time) || 0) + LOG_TIME_BIAS;
+  return LOG_PREFIX + time.toString(36).padStart(11, '0') + '.' + logUniqueKey(entry);
 }
 
 async function getLogs() {
@@ -608,16 +626,6 @@ async function injectPicker(tabId) {
 function uid() {
   if (globalThis.crypto?.randomUUID) { return crypto.randomUUID(); }
   return 'wm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-}
-
-// 8 base32 chars, only meant to keep same-millisecond storage keys apart.
-function rand8() {
-  if (!globalThis.crypto?.getRandomValues) {
-    return Math.random().toString(32).slice(2, 10).padEnd(8, '0');
-  }
-  const bytes = crypto.getRandomValues(new Uint8Array(5));
-  const value = bytes.reduce((n, b) => n * 256 + b, 0);
-  return value.toString(32).padStart(8, '0');
 }
 
 /**
@@ -992,6 +1000,8 @@ export {
   supportsHiddenTab,
   resolveDynamicLoader,
   getLogKeys,
+  logUniqueKey,
+  logStorageKey,
   getLogs,
   setLogs,
   addLog,
