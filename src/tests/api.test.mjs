@@ -846,6 +846,7 @@ describe('api.mjs', function () {
     it('should return found:false for no match', function () {
       const d = doc('<div>nothing</div>');
       expect(api.extractFromDocument(d, {expr: '.missing', query: 'first'})).to.eql({found: false});
+      expect(api.extractFromDocument(d, {expr: '.missing', query: 'last'})).to.eql({found: false});
       expect(api.extractFromDocument(d, {type: 'xpath', expr: '//missing', query: 'all'})).to.eql({found: false});
     });
 

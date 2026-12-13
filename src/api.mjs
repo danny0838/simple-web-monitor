@@ -527,7 +527,7 @@ function extractFromDocument(doc, selector) {
             break;
           }
           case 'last': {
-            result = Array.prototype.at.call(doc.querySelectorAll(expr), -1);
+            result = Array.prototype.slice.call(doc.querySelectorAll(expr), -1);
             break;
           }
           case 'all': {
