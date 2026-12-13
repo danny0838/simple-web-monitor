@@ -275,8 +275,10 @@ describe('options.mjs', function () {
       expect(parseSelectorInput('  input:not(:disabled) ')).to.equal('input:not(:disabled)');
     });
 
-    it('should strip only the xpath:/css: prefixes into type', function () {
+    it('should strip only the xpath:/json:/text:/css: prefixes into type', function () {
       expect(parseSelectorInput('xpath://div')).to.eql({type: 'xpath', expr: '//div', query: undefined});
+      expect(parseSelectorInput('json:$.a')).to.eql({type: 'json', expr: '$.a', query: undefined});
+      expect(parseSelectorInput('text:')).to.eql({type: 'text', expr: '', query: undefined});
       expect(parseSelectorInput('css:#a')).to.equal('#a');
     });
 
@@ -292,6 +294,8 @@ describe('options.mjs', function () {
       expect(fmtSelectorInput({expr: '#a'})).to.eql({selector: '#a', selectorMode: 'first'});
       expect(fmtSelectorInput({expr: '#a', query: 'all'})).to.eql({selector: '#a', selectorMode: 'all'});
       expect(fmtSelectorInput({type: 'xpath', expr: '//div'})).to.eql({selector: 'xpath: //div', selectorMode: 'first'});
+      expect(fmtSelectorInput({type: 'json', expr: '$.a', query: 'all'})).to.eql({selector: 'json: $.a', selectorMode: 'all'});
+      expect(fmtSelectorInput({type: 'text', expr: ''})).to.eql({selector: 'text: ', selectorMode: 'first'});
     });
 
     it('should prefix a css expr that could read as a type prefix', function () {
@@ -305,6 +309,8 @@ describe('options.mjs', function () {
         {expr: 'foo:bar', query: 'last'},
         {type: 'xpath', expr: '//div'},
         {type: 'xpath', expr: '//div', query: 'all'},
+        {type: 'json', expr: '$.items[*].name', query: 'last'},
+        {type: 'text', expr: ''},
       ]) {
         const {selector, selectorMode} = fmtSelectorInput(spec);
         const back = parseSelectorInput(selector, selectorMode);

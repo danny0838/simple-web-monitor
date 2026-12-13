@@ -318,6 +318,37 @@ describe('background.js (integration)', function () {
         expect(r.error).to.be.not.empty;
       });
 
+      it('should read a json body with a json selector', async function () {
+        const id = 'it-test-json';
+        const monitor = makeMonitor(id, {
+          url: 'data:application/json;charset=utf-8,' + encodeURIComponent('{"title": " v2 ", "n": 7}'),
+          selector: {type: 'json', expr: '$.title'},
+        });
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(true);
+        expect(r.found).to.equal(true);
+        expect(r.preview).to.equal('v2');
+        expect(r.hash).to.equal(cyrb64s('v2'));
+      });
+
+      it('should read a text-typed selector as the whole body', async function () {
+        const id = 'it-test-text';
+        const monitor = makeMonitor(id, {
+          url: 'data:text/plain;charset=utf-8,' + encodeURIComponent('line one\nline two'),
+          selector: {type: 'text', expr: ''},
+        });
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor,
+        });
+        expect(r.ok).to.equal(true);
+        expect(r.found).to.equal(true);
+        expect(r.preview).to.equal('line one line two');
+      });
+
       it('should parse an unknown content type as xml', async function () {
         const id = 'it-test-xml-fallback';
         const monitor = makeMonitor(id, {
@@ -427,6 +458,31 @@ describe('background.js (integration)', function () {
 
         expect(m.lastError).to.contain('not found');
         expect(m.content).to.equal(undefined);
+      });
+
+      it('should record lastError for a text typed selector', async function () {
+        const id = 'it-dyn-texttype';
+        await putMonitor(makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), selector: {type: 'text', expr: ''}, dynamicReadTimeout: 0}));
+
+        await checkNow(id);
+        const m = await waitContent(id);
+
+        expect(m.lastError).to.contain('bad selector type');
+        expect(m.content).to.equal(undefined);
+        expect(await pinnedTabs()).to.have.lengthOf(0);
+      });
+
+      it('should report a json typed selector as an error on a dry run', async function () {
+        const id = 'it-dyn-jsontype';
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor: makeMonitor(id, {mode: 'dynamic', url: dynamicUrl(), selector: {type: 'json', expr: '$.x'}, dynamicReadTimeout: 0}),
+        });
+
+        expect(r.ok).to.equal(false);
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.a('string').and.contain('bad selector type');
+        expect(await pinnedTabs()).to.have.lengthOf(0);
       });
 
       it('should read inside the loader window when dynamicLoader is "window"', async function () {
@@ -556,6 +612,19 @@ describe('background.js (integration)', function () {
         expect(await pinnedTabs()).to.have.lengthOf(0);
         const {['wm.liveTabs']: liveTabs} = await browser.storage.session.get('wm.liveTabs');
         expect(liveTabs?.[id]).to.equal(undefined);
+      });
+
+      it('should report a text typed selector as an error on a dry run', async function () {
+        const id = 'it-live-texttype';
+        const r = await browser.runtime.sendMessage({
+          type: 'wm:test',
+          monitor: makeMonitor(id, {mode: 'live', url: urlA(), selector: {type: 'text', expr: ''}, dynamicReadTimeout: 0}),
+        });
+
+        expect(r.ok).to.equal(false);
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.a('string').and.contain('bad selector type');
+        expect(await pinnedTabs()).to.have.lengthOf(0);
       });
 
       it('should reuse an existing live tab for a dry run without closing it', async function () {

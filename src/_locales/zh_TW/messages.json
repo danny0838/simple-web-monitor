@@ -132,7 +132,7 @@
     "message": "選擇器"
   },
   "selectorHint": {
-    "message": "XPath 請加上 xpath: 前綴；其他一律視為 CSS 選擇器。"
+    "message": "字首加上 xpath: 表示 XPath，json: 表示 JSONPath 語法，text: 表示純文字全文；其餘視為 CSS 選擇器。json: 與 text: 僅適用於靜態模式。"
   },
   "menuPickElement": {
     "message": "監控網頁元素"

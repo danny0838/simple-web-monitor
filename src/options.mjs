@@ -152,7 +152,7 @@ function filterMonitors(monitors, groups, groupFilterId, includeSubgroups) {
 function parseSelectorInput(expr, query) {
   let type = 'css';
   expr = expr.trim();
-  const m = expr.match(/^(xpath|css):(.*)$/);
+  const m = expr.match(/^(xpath|json|text|css):(.*)$/);
   if (m) {
     type = m[1];
     expr = m[2].trim();
@@ -182,6 +182,16 @@ function fmtSelectorInput(spec) {
     default:
       return {
         selector: expr.match(/^\w+:/) ? `css: ${expr}` : expr,
+        selectorMode: query,
+      };
+    case 'json':
+      return {
+        selector: `json: ${expr}`,
+        selectorMode: query,
+      };
+    case 'text':
+      return {
+        selector: `text: ${expr}`,
         selectorMode: query,
       };
   }

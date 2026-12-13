@@ -132,7 +132,7 @@
     "message": "Selector"
   },
   "selectorHint": {
-    "message": "Prefix with xpath: for XPath; anything else is treated as a CSS selector."
+    "message": "Prefix with xpath: for XPath, json: for a JSONPath expression, or text: for the full plain text; anything else is treated as a CSS selector. json: and text: apply to static mode only."
   },
   "menuPickElement": {
     "message": "Monitor web page element"

@@ -1,4 +1,5 @@
 import {Cron} from './lib/croner.js';
+import {JSONPath} from './lib/jsonpath-plus.js';
 
 // ---- storage keys -------------------------------------------------------
 // storage.local:
@@ -475,7 +476,8 @@ async function emptyTrash() {
 /**
  * The canonical object format for monitor.selector.
  * @typedef {Object} monitorSelectorObject
- * @property {string} [type="css"] "css", "xpath"; unknown values behave as css
+ * @property {string} [type="css"] "css", "xpath", "json", "text"; unknown
+ *   values behave as css
  * @property {string} [expr]
  * @property {string} [query="first"] "first", "last", "all"; unknown values
  *   behave as first
@@ -511,16 +513,22 @@ function parseSelector(raw) {
  */
 
 /**
- * Extract text from a fetched body: the body is parsed as a document (the
- * XML/HTML/SVG mimes parse as themselves, every other mime falls back to
- * XML; the Chromium service worker delegates to an offscreen document).
+ * Extract text from a fetched body according to a monitorSelectorObject,
+ * routed by selector type: "text" takes the whole body, "json" parses the
+ * body and evaluates the JSONPath, otherwise the body is parsed as a
+ * document (Chromium service worker delegates to an offscreen document).
  * @param {string} text
  * @param {string} mime
  * @param {monitorSelectorObject} selector
  * @returns {extractResult|Promise<extractResult>}
  */
 function extractFromSource(text, mime, selector) {
-  if (!['text/html', 'application/xhtml+xml', 'text/xml', 'application/xml', 'image/svg+xml'].includes(mime)) {
+  const {type = 'css'} = selector;
+  if (type === 'text') {
+    return extractFromText(text, selector);
+  } else if (type === 'json') {
+    return extractFromJsonSource(text, selector);
+  } else if (!['text/html', 'application/xhtml+xml', 'text/xml', 'application/xml', 'image/svg+xml'].includes(mime)) {
     // treat everything else (including +xml) as XML
     mime = 'text/xml';
   }
@@ -632,6 +640,10 @@ function extractFromDocument(doc, selector) {
         }
         break;
       }
+      case 'json':
+      case 'text': {
+        throw new Error('bad selector type for a document: ' + type);
+      }
     }
     if (!Array.isArray(result)) { result = result ? [result] : []; }
     if (!result.length) { return {found: false}; }
@@ -654,6 +666,100 @@ function extractFromDocument(doc, selector) {
       return value;
     });
     const text = values.join(join);
+    return {found: true, text};
+  } catch (e) {
+    return {found: false, error: 'Invalid selector: ' + e.message};
+  }
+}
+
+/**
+ * Parse a JSON source body, then evaluate the selector's JSONPath on it.
+ * @param {string} text
+ * @param {monitorSelectorObject} selector
+ * @returns {extractResult}
+ */
+function extractFromJsonSource(text, selector) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    return {found: false, error: 'Invalid JSON: ' + e.message};
+  }
+  return extractFromJson(data, selector);
+}
+
+/**
+ * Evaluate the selector's JSONPath on parsed JSON data.
+ * @param {unknown} data
+ * @param {monitorSelectorObject} selector
+ * @returns {extractResult}
+ */
+function extractFromJson(data, selector) {
+  const {
+    type = 'css',
+    expr,
+    query = 'first',
+    normalize = true,
+    join = ', ',
+  } = selector;
+  try {
+    if (type !== 'json') {
+      throw new Error('selector type must be "json"');
+    }
+    let results;
+    try {
+      results = JSONPath({
+        path: expr.startsWith('$') ? expr : '$.' + expr,
+        json: data,
+        wrap: true,
+      });
+    } catch (e) {
+      throw new Error('Invalid JSONPath: ' + e.message, {cause: e});
+    }
+    switch (query) {
+      case 'first':
+      default: {
+        results = results.slice(0, 1);
+        break;
+      }
+      case 'last': {
+        results = results.slice(-1);
+        break;
+      }
+      case 'all': {
+        break;
+      }
+    }
+    if (!results.length) { return {found: false}; }
+    const values = results.map((value) => {
+      value = String(value ?? '');
+      if (normalize) { value = normalizeText(value); }
+      return value;
+    });
+    const text = values.join(join);
+    return {found: true, text};
+  } catch (e) {
+    return {found: false, error: 'Invalid selector: ' + e.message};
+  }
+}
+
+/**
+ * Take the whole source text as the extraction result, normalized unless
+ * the selector sets `normalize: false`.
+ * @param {string} text
+ * @param {monitorSelectorObject} selector
+ * @returns {extractResult}
+ */
+function extractFromText(text, selector) {
+  const {
+    type = 'css',
+    normalize = true,
+  } = selector;
+  try {
+    if (type !== 'text') {
+      throw new Error('selector type must be "text"');
+    }
+    if (normalize) { text = normalizeText(text); }
     return {found: true, text};
   } catch (e) {
     return {found: false, error: 'Invalid selector: ' + e.message};
@@ -1109,6 +1215,7 @@ export {
   extractFromSource,
   extractFromDocumentSource,
   extractFromDocument,
+  extractFromJson,
   FAVICON_FALLBACK,
   faviconProviderUrl,
   faviconImg,

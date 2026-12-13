@@ -745,6 +745,40 @@ describe('api.mjs', function () {
         expect(r.error).to.be.a('string').and.contain('not well-formed');
       });
     });
+
+    context('type = text', function () {
+      it('should return the normalize content when the selector type is text', async function () {
+        expect(await api.extractFromSource('  a\n  b  ', 'text/plain', {type: 'text', expr: ''}))
+          .to.eql({found: true, text: 'a b'});
+        // the selector type wins over the mime: a json body kept whole as text
+        expect(await api.extractFromSource('{"msg": "x"}', 'application/json', {type: 'text', expr: ''}))
+          .to.eql({found: true, text: '{"msg": "x"}'});
+      });
+
+      it('should return the raw content when normalize is falsy', async function () {
+        expect(await api.extractFromSource('  a\n  b  ', 'text/plain', {type: 'text', expr: '', normalize: false}))
+          .to.eql({found: true, text: '  a\n  b  '});
+      });
+    });
+
+    context('type = json', function () {
+      it('should extract from json mimes with a json selector', async function () {
+        const body = '{"msg": "  changed  "}';
+        expect(await api.extractFromSource(body, 'application/json', {type: 'json', expr: '$.msg'}))
+          .to.eql({found: true, text: 'changed'});
+        expect(await api.extractFromSource(body, 'application/vnd.api+json', {type: 'json', expr: 'msg'}))
+          .to.eql({found: true, text: 'changed'});
+        // the selector type wins over the mime: json path on a text body
+        expect(await api.extractFromSource(body, 'text/plain', {type: 'json', expr: 'msg'}))
+          .to.eql({found: true, text: 'changed'});
+      });
+
+      it('should return found:false with an error for invalid json bodies', async function () {
+        const r = await api.extractFromSource('{oops', 'application/json', {type: 'json', expr: '$'});
+        expect(r.found).to.equal(false);
+        expect(r.error).to.be.a('string').and.contain('Invalid JSON');
+      });
+    });
   });
 
   describe('extractFromDocumentSource()', function () {
@@ -797,6 +831,14 @@ describe('api.mjs', function () {
       it('should select with css for unknown type', function () {
         expect(api.extractFromDocument(d, {type: 'bogus', expr: 'div'}))
           .to.eql({found: true, text: 'hello'});
+      });
+
+      it('should return an error for json or text type', function () {
+        for (const type of ['json', 'text']) {
+          const r = api.extractFromDocument(d, {type, expr: '$.a'});
+          expect(r.found).to.equal(false);
+          expect(r.error).to.be.a('string').and.contain('bad selector type');
+        }
       });
     });
 
@@ -946,6 +988,64 @@ describe('api.mjs', function () {
       const r2 = api.extractFromDocument(d, {type: 'xpath', expr: '[', query: 'first'});
       expect(r2.found).to.equal(false);
       expect(r2.error).to.be.a('string').and.contain('Invalid selector');
+    });
+  });
+
+  describe('extractFromJson()', function () {
+    const data = {
+      title: '  Post   One ',
+      count: 42,
+      flag: true,
+      items: [{name: 'a'}, {name: 'b'}, {name: 'c'}],
+    };
+
+    it('should extract the first match of a json path', async function () {
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.title'}))
+        .to.eql({found: true, text: 'Post One'});
+    });
+
+    it('should accept a path without the $ prefix', async function () {
+      expect(await api.extractFromJson(data, {type: 'json', expr: 'count'}))
+        .to.eql({found: true, text: '42'});
+    });
+
+    it('should honor query first/last/all with join', async function () {
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.items[*].name', query: 'first'}))
+        .to.eql({found: true, text: 'a'});
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.items[*].name', query: 'last'}))
+        .to.eql({found: true, text: 'c'});
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.items[*].name', query: 'all'}))
+        .to.eql({found: true, text: 'a, b, c'});
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.items[*].name', query: 'all', join: '|'}))
+        .to.eql({found: true, text: 'a|b|c'});
+    });
+
+    it('should convert non-string values to text', async function () {
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.count'}))
+        .to.eql({found: true, text: '42'});
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.flag'}))
+        .to.eql({found: true, text: 'true'});
+    });
+
+    it('should keep the raw text when normalize is false', async function () {
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.title', normalize: false}))
+        .to.eql({found: true, text: '  Post   One '});
+    });
+
+    it('should return found:false when the path matches nothing', async function () {
+      expect(await api.extractFromJson(data, {type: 'json', expr: '$.nope'})).to.eql({found: false});
+    });
+
+    it('should return an error when the selector type is not json', async function () {
+      const r = await api.extractFromJson(data, {expr: '.title'});
+      expect(r.found).to.equal(false);
+      expect(r.error).to.be.a('string').and.contain('json');
+    });
+
+    it('should return an error for an invalid json path', async function () {
+      const r = await api.extractFromJson(data, {type: 'json', expr: '$[?(@.a'});
+      expect(r.found).to.equal(false);
+      expect(r.error).to.be.a('string').and.contain('Invalid JSONPath');
     });
   });
 

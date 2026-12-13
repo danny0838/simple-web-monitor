@@ -12,7 +12,7 @@ An open-source, ad-free, fully local browser extension that monitors web page el
 
 ### Monitoring
 
-- Element picker with CSS selector and XPath support
+- Element picker with CSS selector and XPath support, and JSONPath for a JSON file
 - JavaScript-rendered (dynamic) pages — load pages in a pinned tab, hidden tab, or a dedicated window
 - Live mode — keeps a background tab open on the page and re-reads its current content every interval, without reloading
 - Per-monitor intervals or cron schedules (`cron: 0 8 * * 1`) with optional random delay
