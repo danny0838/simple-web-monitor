@@ -1,32 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SRC_DIR = path.join(ROOT, 'src');
 export const DIST_DIR = path.join(ROOT, 'dist');
-
-/**
- * Recursively copy srcDir to dstDir. `exclude` is a predicate on absolute paths.
- * @param {string} srcDir
- * @param {string} dstDir
- * @param {(p: string) => boolean} [exclude]
- */
-export function copyDir(srcDir, dstDir, exclude = () => false) {
-  fs.mkdirSync(dstDir, {recursive: true});
-  for (const entry of fs.readdirSync(srcDir, {withFileTypes: true})) {
-    const srcPath = path.join(srcDir, entry.name);
-    if (exclude(srcPath)) { continue; }
-    const dstPath = path.join(dstDir, entry.name);
-    if (entry.isDirectory()) {
-      copyDir(srcPath, dstPath, exclude);
-    } else {
-      fs.copyFileSync(srcPath, dstPath);
-    }
-  }
-}
 
 /**
  * Recursively list files under dir, returning paths relative to dir with '/' separators.
@@ -79,8 +58,4 @@ export function checkJsSyntax(filePath) {
     return false;
   }
   return true;
-}
-
-export function fileHash(filePath) {
-  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
 }
