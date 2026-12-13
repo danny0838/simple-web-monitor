@@ -553,13 +553,42 @@ describe('api.mjs', function () {
       expect(api.cyrb53('hello', 42)).to.equal(api.cyrb53('hello', 42));
     });
 
-    it('should return a 16-char hex string', function () {
-      expect(api.cyrb53('hello')).to.match(/^[0-9a-f]{16}$/);
+    it('should return a non-negative safe integer', function () {
+      const h = api.cyrb53('hello');
+      expect(Number.isInteger(h)).to.be.true;
+      expect(h).to.be.at.least(0);
+      expect(h).to.be.at.most(Number.MAX_SAFE_INTEGER);
     });
 
     it('should differ for different input or seed', function () {
       expect(api.cyrb53('hello')).to.not.equal(api.cyrb53('world'));
       expect(api.cyrb53('hello')).to.not.equal(api.cyrb53('hello', 1));
+    });
+  });
+
+  describe('cyrb64()', function () {
+    it('should return uint32 halves matching the wrappers', function () {
+      const [a, b] = api.cyrb64('hello');
+      expect(a).to.within(0, 4294967295);
+      expect(b).to.within(0, 4294967295);
+      expect(api.cyrb53('hello')).to.equal(4294967296 * (2097151 & b) + a);
+      expect(api.cyrb64s('hello')).to.equal(b.toString(16).padStart(8, '0') + a.toString(16).padStart(8, '0'));
+    });
+  });
+
+  describe('cyrb64s()', function () {
+    it('should be deterministic', function () {
+      expect(api.cyrb64s('hello')).to.equal(api.cyrb64s('hello'));
+      expect(api.cyrb64s('hello', 42)).to.equal(api.cyrb64s('hello', 42));
+    });
+
+    it('should return a 16-char hex string', function () {
+      expect(api.cyrb64s('hello')).to.match(/^[0-9a-f]{16}$/);
+    });
+
+    it('should differ for different input or seed', function () {
+      expect(api.cyrb64s('hello')).to.not.equal(api.cyrb64s('world'));
+      expect(api.cyrb64s('hello')).to.not.equal(api.cyrb64s('hello', 1));
     });
   });
 

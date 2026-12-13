@@ -12,7 +12,7 @@
 
 import {expect} from './lib/chai.js';
 
-import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb53, supportsHiddenTab, getLogs} from '../api.mjs';
+import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb64s, supportsHiddenTab, getLogs} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
@@ -224,7 +224,7 @@ describe('background.js (integration)', function () {
         await putMonitor(makeMonitor(id, {
           enabled: false,
           content: 'old',
-          contentHash: cyrb53('old'),
+          contentHash: cyrb64s('old'),
         }));
 
         await checkNow(id);
@@ -248,7 +248,7 @@ describe('background.js (integration)', function () {
         expect(r.ok).to.equal(true);
         expect(r.found).to.equal(true);
         expect(r.preview).to.equal('hello');
-        expect(r.hash).to.equal(cyrb53('hello'));
+        expect(r.hash).to.equal(cyrb64s('hello'));
         expect(r.changed).to.equal(null);
       });
 
@@ -262,7 +262,7 @@ describe('background.js (integration)', function () {
         expect(r.ok).to.equal(true);
         expect(r.found).to.equal(true);
         expect(r.preview).to.equal('hello');
-        expect(r.hash).to.equal(cyrb53('hello'));
+        expect(r.hash).to.equal(cyrb64s('hello'));
         expect(r.changed).to.equal(null);
       });
 
@@ -270,7 +270,7 @@ describe('background.js (integration)', function () {
         const id = 'it-test-changed';
         await putMonitor(makeMonitor(id, {
           content: 'old',
-          contentHash: cyrb53('old'),
+          contentHash: cyrb64s('old'),
         }));
 
         const monitor = makeMonitor(id, {
@@ -283,7 +283,7 @@ describe('background.js (integration)', function () {
         expect(r.ok).to.equal(true);
         expect(r.found).to.equal(true);
         expect(r.preview).to.equal('world');
-        expect(r.hash).to.equal(cyrb53('world'));
+        expect(r.hash).to.equal(cyrb64s('world'));
         expect(r.changed).to.equal(true);
       });
 
@@ -291,7 +291,7 @@ describe('background.js (integration)', function () {
         const id = 'it-test-nochange';
         await putMonitor(makeMonitor(id, {
           content: 'hello',
-          contentHash: cyrb53('hello'),
+          contentHash: cyrb64s('hello'),
         }));
 
         const monitor = makeMonitor(id);
@@ -302,7 +302,7 @@ describe('background.js (integration)', function () {
         expect(r.ok).to.equal(true);
         expect(r.found).to.equal(true);
         expect(r.preview).to.equal('hello');
-        expect(r.hash).to.equal(cyrb53('hello'));
+        expect(r.hash).to.equal(cyrb64s('hello'));
         expect(r.changed).to.equal(false);
       });
 

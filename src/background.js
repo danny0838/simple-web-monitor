@@ -675,12 +675,12 @@ async function runCheck(monitor) {
   }
 
   const text = WM.normalizeText(result.text);
-  const hash = WM.cyrb53(text);
+  const hash = WM.cyrb64s(text);
   // A stored `content` is the baseline; if its hash is missing (imported or
   // older records) recompute it from the stored content so the comparison works.
   const isFirst = monitor.content == null;
   const prevContent = monitor.content;
-  const prevHash = (isFirst || monitor.contentHash != null) ? monitor.contentHash : WM.cyrb53(monitor.content);
+  const prevHash = (isFirst || monitor.contentHash != null) ? monitor.contentHash : WM.cyrb64s(monitor.content);
   const changed = !isFirst && hash !== prevHash;
 
   const settings = await WM.getSettings();
@@ -988,12 +988,12 @@ async function handleTest(monitor) {
       };
     }
     const text = WM.normalizeText(result.text);
-    const hash = WM.cyrb53(text);
+    const hash = WM.cyrb64s(text);
     let changed = null;
     if (monitor.id) {
       const stored = await WM.getMonitor(monitor.id);
       if (stored?.content != null) {
-        const baselineHash = stored.contentHash ?? WM.cyrb53(stored.content);
+        const baselineHash = stored.contentHash ?? WM.cyrb64s(stored.content);
         changed = hash !== baselineHash;
       }
     }

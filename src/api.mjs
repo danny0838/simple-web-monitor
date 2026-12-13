@@ -203,7 +203,7 @@ function getNextScanTime(monitor) {
   }
   const delay = Math.max(0, Number(monitor.intervalRandomDelay) || 0);
   if (!delay) { return base; }
-  const jitter = parseInt(cyrb53(monitor.id + ':' + monitor.lastScanned).slice(0, 8), 16) % delay;
+  const jitter = cyrb53(monitor.id + ':' + monitor.lastScanned) % delay;
   return base + jitter * 1000;
 }
 
@@ -621,12 +621,12 @@ function rand8() {
 }
 
 /**
- * cyrb53 string hash -> 53-bit hex-ish string.
+ * cyrb string hash -> mixed 64-bit state as uint32 halves [h1, h2].
  * @param {string} str
  * @param {number} [seed]
- * @returns {string}
+ * @returns {number[]}
  */
-function cyrb53(str, seed = 0) {
+function cyrb64(str, seed = 0) {
   let h1 = 0xdeadbeef ^ seed;
   let h2 = 0x41c6ce57 ^ seed;
   for (let i = 0; i < str.length; i++) {
@@ -636,7 +636,29 @@ function cyrb53(str, seed = 0) {
   }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  return [h1 >>> 0, h2 >>> 0];
+}
+
+/**
+ * cyrb string hash -> 53-bit integer (the original cyrb53 output).
+ * @param {string} str
+ * @param {number} [seed]
+ * @returns {number}
+ */
+function cyrb53(str, seed = 0) {
+  const [a, b] = cyrb64(str, seed);
+  return 4294967296 * (2097151 & b) + a;
+}
+
+/**
+ * cyrb string hash -> 64-bit hex string (two 32-bit halves, 16 chars).
+ * @param {string} str
+ * @param {number} [seed]
+ * @returns {string}
+ */
+function cyrb64s(str, seed = 0) {
+  const [a, b] = cyrb64(str, seed);
+  return b.toString(16).padStart(8, '0') + a.toString(16).padStart(8, '0');
 }
 
 function normalizeText(s) {
@@ -1001,6 +1023,8 @@ export {
   sanitizeGroup,
   sanitizeLog,
   cyrb53,
+  cyrb64,
+  cyrb64s,
   normalizeText,
   snip,
   snipLength,
