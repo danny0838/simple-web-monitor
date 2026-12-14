@@ -1116,15 +1116,41 @@ describe('background.js (integration)', function () {
         expect((await getMonitor(a)).content).to.equal('hello');
         expect((await getMonitor(b)).content).to.equal(undefined);
 
-        // The consumed slot is persisted in session storage.
+        // The consumed slots are persisted in session storage as sliding-window
+        // logs of check timestamps.
         const {['wm.rateWindows']: rateWindows} = await browser.storage.session.get('wm.rateWindows');
-        expect(rateWindows?.[gid]?.count).to.be.at.least(1);
+        expect(rateWindows?.[gid]?.length).to.be.at.least(1);
+        expect(rateWindows[gid].every(Number.isFinite)).to.be.true;
 
         // Removing the rate limit fires storage.onChanged -> requestRepump, so the
         // parked check runs immediately instead of waiting out the 1 h window.
         await putGroup({id: gid, name: gid, createdAt: Date.now()});
         const mb = await waitContent(b);
         expect(mb.content).to.equal('hello');
+      });
+
+      it('should release a parked check when the logged check ages out of the window', async function () {
+        const gid = 'it-group-slide';
+        await putGroup({id: gid, name: gid, rateWindow: 2, rateLimit: 1, createdAt: Date.now()});
+
+        const a = 'it-slide-a';
+        const b = 'it-slide-b';
+        await putMonitor([
+          makeMonitor(a, {groupId: gid}),
+          makeMonitor(b, {groupId: gid}),
+        ]);
+
+        const started = Date.now();
+        await checkNow([a, b]);
+        await sleep(300);
+        expect((await getMonitor(a)).content).to.equal('hello');
+        expect((await getMonitor(b)).content).to.equal(undefined);
+
+        // No group edit here: b runs on the pump timer once a's timestamp ages
+        // out of the rolling window, not at a fixed window boundary.
+        const mb = await waitContent(b);
+        expect(mb.content).to.equal('hello');
+        expect(Date.now() - started).to.be.at.least(2000);
       });
 
       it('should rate-limit a group without blocking unlimited monitors', async function () {

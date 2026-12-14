@@ -67,8 +67,8 @@ async function pumpQueue() {
         stalled += 1;
         minWaitMs = Math.min(minWaitMs, slot.waitMs || 1000);
         // Once every queued id has been denied, exit the current pump and
-        // arm a `setTimeout` for the soonest window's end, which any
-        // `enqueueCheck` clears to re-pump immediately.
+        // arm a `setTimeout` for when the soonest logged check ages out of
+        // its window, which any `enqueueCheck` clears to re-pump immediately.
         if (stalled >= checkQueue.size) {
           repumpTimer = setTimeout(pumpQueue, minWaitMs);
           return;
@@ -97,70 +97,72 @@ async function pumpQueue() {
 // Group rate limiting
 // ---------------------------------------------------------------------------
 
-// Fixed-window counters persisted in storage.session, so a worker restart
-// does not silently reset a group's budget. The session scope clears them
-// when the browser closes; the object is a lazily loaded write-through cache.
-const RATE_WINDOWS_KEY = 'wm.rateWindows';
-const groupRateWindows = Object.create(null); // groupId -> {windowStart, count}
-let rateWindowsLoaded = false;
+// Sliding-window logs of recent allowed checks, persisted in storage.session,
+// so a worker restart does not silently reset a group's budget. The session
+// scope clears them when the browser closes; the object is a lazily loaded
+// write-through cache.
+const RATE_STAMPS_KEY = 'wm.rateWindows';
+const groupRateStamps = Object.create(null); // groupId -> [timestamps] (oldest first)
+let rateStampsLoaded = false;
 
-async function loadRateWindows() {
-  if (rateWindowsLoaded) { return; }
-  rateWindowsLoaded = true;
+async function loadRateStamps() {
+  if (rateStampsLoaded) { return; }
+  rateStampsLoaded = true;
   try {
-    const {[RATE_WINDOWS_KEY]: data} = await browser.storage.session.get(RATE_WINDOWS_KEY);
+    const {[RATE_STAMPS_KEY]: data} = await browser.storage.session.get(RATE_STAMPS_KEY);
     if (data && typeof data === 'object') {
-      for (const [gid, win] of Object.entries(data)) {
-        const {windowStart, count} = win || {};
-        if (Number.isFinite(windowStart) && Number.isFinite(count)) {
-          groupRateWindows[gid] = win;
+      for (const [gid, stamps] of Object.entries(data)) {
+        if (Array.isArray(stamps) && stamps.every(Number.isFinite)) {
+          groupRateStamps[gid] = stamps;
         }
       }
     }
   } catch (e) {
-    console.error('[web-monitor] rate window load failed:', e.message);
+    console.error('[web-monitor] rate stamps load failed:', e.message);
   }
 }
 
-async function saveRateWindows() {
+async function saveRateStamps() {
   try {
-    await browser.storage.session.set({[RATE_WINDOWS_KEY]: groupRateWindows});
+    await browser.storage.session.set({[RATE_STAMPS_KEY]: groupRateStamps});
   } catch (e) {
-    console.error('[web-monitor] rate window save failed:', e.message);
+    console.error('[web-monitor] rate stamps save failed:', e.message);
   }
 }
 
 /**
- * Consume one check slot for the group, if the configured budget allows.
- * Returns {allowed: false, waitMs} (without consuming) when the window is used
- * up. Groups without a limit — and ungrouped monitors — are always allowed.
+ * Consume one check slot for the group, if the configured budget allows:
+ * at most `limit` allowed checks in any rolling `window` seconds (sliding
+ * window — a request is admitted when fewer than `limit` of its own past
+ * `window` seconds are already logged). Returns {allowed: false, waitMs}
+ * (without consuming) when the budget is used up; the slot frees when the
+ * oldest logged check ages out. Groups without a limit — and ungrouped
+ * monitors — are always allowed.
  * @param {string} groupId
  * @returns {Promise<{allowed: boolean, waitMs?: number}>}
  */
 async function acquireGroupSlot(groupId) {
   if (!groupId) { return {allowed: true}; }
-  await loadRateWindows();
+  await loadRateStamps();
   const cfg = WM.groupRateConfig(await WM.getGroup(groupId));
   if (!cfg) {
-    // Removed or reconfigured to unlimited: drop any persisted window too.
-    if (groupRateWindows[groupId] !== undefined) {
-      delete groupRateWindows[groupId];
-      await saveRateWindows();
+    // Removed or reconfigured to unlimited: drop any persisted log too.
+    if (groupRateStamps[groupId] !== undefined) {
+      delete groupRateStamps[groupId];
+      await saveRateStamps();
     }
     return {allowed: true};
   }
   const now = Date.now();
-  let win = groupRateWindows[groupId];
-  if (!win || now - win.windowStart >= cfg.windowMs) {
-    win = {windowStart: now, count: 0};
-    groupRateWindows[groupId] = win;
-    await saveRateWindows();
+  const stamps = (groupRateStamps[groupId] || []).filter((t) => now - t < cfg.windowMs);
+  if (stamps.length >= cfg.limit) {
+    // Pruning is derived state, so only the cache is updated here.
+    groupRateStamps[groupId] = stamps;
+    return {allowed: false, waitMs: stamps[0] + cfg.windowMs - now};
   }
-  if (win.count >= cfg.limit) {
-    return {allowed: false, waitMs: win.windowStart + cfg.windowMs - now};
-  }
-  win.count += 1;
-  await saveRateWindows();
+  stamps.push(now);
+  groupRateStamps[groupId] = stamps;
+  await saveRateStamps();
   return {allowed: true};
 }
 
