@@ -251,6 +251,17 @@ function parseIntervalInput(text) {
 }
 
 /**
+ * Parse a duration-only input (cron specs are rejected): the random-delay
+ * field shares the interval duration syntax but never a schedule.
+ * @param {string} text
+ * @returns {number|null} the second count or null when malformed or a cron spec
+ */
+function parseDurationInput(text) {
+  const spec = parseIntervalInput(text);
+  return typeof spec === 'number' ? spec : null;
+}
+
+/**
  * Format a monitorInterval as the canonical interval input: cron specs become
  * 'cron: <expr>', otherwise a greedy d/h/m/s breakdown with zero components
  * omitted (90000 -> '1d 1h', 59 -> '59s').
@@ -490,6 +501,7 @@ export {
   parseSelectorInput,
   fmtSelectorInput,
   parseIntervalInput,
+  parseDurationInput,
   sortedGroups,
   validateImport,
 };

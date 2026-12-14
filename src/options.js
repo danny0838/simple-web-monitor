@@ -17,6 +17,7 @@ import {
   layoutEntries,
   cronRunPreview,
   mergeObjects,
+  parseDurationInput,
   parseIntervalInput,
   parseSelectorInput,
   sortedGroups,
@@ -821,6 +822,25 @@ function wireEditor(dlg) {
   };
   fInterval.addEventListener('input', validateInterval);
   fInterval.addEventListener('change', validateInterval);
+  const fIntervalRandom = dlg.querySelector('#fIntervalRandom');
+  const fIntervalRandomHint = dlg.querySelector('#fIntervalRandomHint');
+  const validateRandomDelay = () => {
+    const raw = fIntervalRandom.value.trim();
+    const sec = parseDurationInput(raw);
+    fIntervalRandom.setCustomValidity(raw && sec == null ? t('randomDelayFormatError') : '');
+    if (!raw) {
+      fIntervalRandomHint.textContent = t('randomDelayHint');
+      fIntervalRandomHint.classList.remove('error');
+    } else if (sec == null) {
+      fIntervalRandomHint.textContent = t('randomDelayFormatError');
+      fIntervalRandomHint.classList.add('error');
+    } else {
+      fIntervalRandomHint.textContent = t('intervalParsedFmt', [fmtIntervalInput(sec), String(sec)]);
+      fIntervalRandomHint.classList.remove('error');
+    }
+  };
+  fIntervalRandom.addEventListener('input', validateRandomDelay);
+  fIntervalRandom.addEventListener('change', validateRandomDelay);
   dlg.querySelector('#testBtn').addEventListener('click', runTest);
   dlg.querySelector('#checkNowBtn').addEventListener('click', runCheckNow);
   dlg.querySelector('#applySettingsBtn').addEventListener('click', toggleApplyRow);
@@ -851,7 +871,7 @@ function openEditor(monitor) {
   } = fmtSelectorInput(WM.parseSelector(m.selector)));
   $('fSelector').dataset.orig = JSON.stringify(m.selector);
   $('fInterval').value = fmtIntervalInput(m.interval);
-  $('fIntervalRandom').value = m.intervalRandomDelay;
+  $('fIntervalRandom').value = m.intervalRandomDelay == null ? '' : fmtIntervalInput(m.intervalRandomDelay);
   $('fDynamicDelay').value = m.dynamicDelay;
   $('fDynamicReadTimeout').value = m.dynamicReadTimeout;
   renderActions(m.actions);
@@ -904,7 +924,7 @@ function applySettingsFromMonitor() {
   } = fmtSelectorInput(WM.parseSelector(s.selector)));
   $('fSelector').dataset.orig = JSON.stringify(s.selector);
   $('fInterval').value = fmtIntervalInput(s.interval);
-  $('fIntervalRandom').value = s.intervalRandomDelay;
+  $('fIntervalRandom').value = s.intervalRandomDelay == null ? '' : fmtIntervalInput(s.intervalRandomDelay);
   $('fDynamicDelay').value = s.dynamicDelay;
   $('fDynamicReadTimeout').value = s.dynamicReadTimeout;
   renderActions(s.actions);
@@ -999,7 +1019,7 @@ function collectForm() {
     mode: $('fMode').value,
     selector,
     interval: parseIntervalInput($('fInterval').value) || undefined,
-    intervalRandomDelay: $('fIntervalRandom').valueAsNumber || undefined,
+    intervalRandomDelay: parseDurationInput($('fIntervalRandom').value) || undefined,
     dynamicDelay: $('fDynamicDelay').valueAsNumber || undefined,
     dynamicReadTimeout: $('fDynamicReadTimeout').valueAsNumber || undefined,
     actions,

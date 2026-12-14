@@ -21,6 +21,7 @@ import {
   groupPath,
   layoutEntries,
   mergeObjects,
+  parseDurationInput,
   parseIntervalInput,
   parseSelectorInput,
   sortedGroups,
@@ -195,6 +196,7 @@ describe('options.mjs', function () {
     it('should parse plain integers as seconds', function () {
       expect(parseIntervalInput('3600')).to.equal(3600);
       expect(parseIntervalInput(' 60 ')).to.equal(60);
+      expect(parseIntervalInput('0')).to.equal(0);
     });
 
     it('should parse unit combinations in any order, spaces optional', function () {
@@ -226,6 +228,22 @@ describe('options.mjs', function () {
 
     it('should not treat a bare cron expression as valid', function () {
       expect(parseIntervalInput('* * * * *')).to.equal(null);
+    });
+  });
+
+  describe('parseDurationInput()', function () {
+    it('should accept the same duration syntax as the interval input', function () {
+      expect(parseDurationInput('30')).to.equal(30);
+      expect(parseDurationInput(' 60 ')).to.equal(60);
+      expect(parseDurationInput('10m')).to.equal(600);
+      expect(parseDurationInput('1h30m')).to.equal(5400);
+      expect(parseDurationInput('0')).to.equal(0);
+    });
+
+    it('should reject cron specs and malformed input', function () {
+      for (const s of ['', 'abc', 'cron: 0 8 * * 1', '1.5h', '-5']) {
+        expect(parseDurationInput(s)).to.equal(null);
+      }
     });
   });
 

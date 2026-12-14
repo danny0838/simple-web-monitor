@@ -150,7 +150,7 @@
     "message": "Interval"
   },
   "fIntervalRandom": {
-    "message": "Random delay (seconds)"
+    "message": "Random delay"
   },
   "fDynamicDelay": {
     "message": "Dynamic delay (seconds)"
@@ -171,7 +171,10 @@
     "message": "Next $1 cron runs:"
   },
   "randomDelayHint": {
-    "message": "Adds 0 to N seconds of random delay before each check."
+    "message": "Randomly delays the scheduled check time by 0 to N seconds."
+  },
+  "randomDelayFormatError": {
+    "message": "Use seconds or unit combinations (e.g. `1d 2h 30m 40s`)"
   },
   "fActions": {
     "message": "Actions on change"

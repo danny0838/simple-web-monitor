@@ -150,7 +150,7 @@
     "message": "追蹤間隔"
   },
   "fIntervalRandom": {
-    "message": "隨機延遲（秒）"
+    "message": "隨機延遲"
   },
   "fDynamicDelay": {
     "message": "動態監控延遲（秒）"
@@ -171,7 +171,10 @@
     "message": "未來 $1 次 cron 排程時間："
   },
   "randomDelayHint": {
-    "message": "每次檢查前加入 0 到 N 秒的隨機延遲。"
+    "message": "排程檢查時間隨機延後 0 到 N 秒。"
+  },
+  "randomDelayFormatError": {
+    "message": "請輸入秒數或單位組合（如 `1d 2h 30m 40s`）"
   },
   "fActions": {
     "message": "變更時執行的動作"

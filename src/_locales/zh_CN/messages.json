@@ -150,7 +150,7 @@
     "message": "追踪间隔"
   },
   "fIntervalRandom": {
-    "message": "随机延迟（秒）"
+    "message": "随机延迟"
   },
   "fDynamicDelay": {
     "message": "动态监控延迟（秒）"
@@ -171,7 +171,10 @@
     "message": "未来 $1 次 cron 排程时间："
   },
   "randomDelayHint": {
-    "message": "每次检查前加入 0 到 N 秒的随机延迟。"
+    "message": "排程检查时间随机延后 0 到 N 秒。"
+  },
+  "randomDelayFormatError": {
+    "message": "请输入秒数或单位组合（如 `1d 2h 30m 40s`）"
   },
   "fActions": {
     "message": "变更时执行的动作"
