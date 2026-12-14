@@ -154,7 +154,9 @@ async function acquireGroupSlot(groupId) {
     return {allowed: true};
   }
   const now = Date.now();
-  const stamps = (groupRateStamps[groupId] || []).filter((t) => now - t < cfg.windowMs);
+  let stamps = groupRateStamps[groupId] ?? [];
+  const firstValid = stamps.findIndex((t) => now - t < cfg.windowMs);
+  if (firstValid !== 0) { stamps = firstValid >= 0 ? stamps.slice(firstValid) : []; }
   if (stamps.length >= cfg.limit) {
     // Pruning is derived state, so only the cache is updated here.
     groupRateStamps[groupId] = stamps;
