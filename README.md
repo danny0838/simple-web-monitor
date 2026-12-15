@@ -52,10 +52,11 @@ No. Checks are scheduled using browser alarms and only run while the browser is 
 ### Will it work with CAPTCHAs or other bot protection (JS challenges, image puzzles, fingerprinting, etc.)?
 
 It depends on the mode.
-* **Dynamic mode**: Pages are loaded in a real browser tab, so passive JavaScript challenges may resolve automatically. Increase the read timeout if needed.
-* **Live mode**: Same real tab, but it stays open and is never reloaded, so a solved challenge stays solved.
-* **Static mode**: Uses plain `fetch` and cannot solve JavaScript challenges.
-* **Interactive challenges**: CAPTCHAs, image puzzles, and "verify you are human" widgets will block every mode.
+
+- **Dynamic mode**: Pages are loaded in a real browser tab, so passive JavaScript challenges may resolve automatically. Increase the read timeout if needed.
+- **Live mode**: Same real tab, but it stays open and is never reloaded, so a solved challenge stays solved.
+- **Static mode**: Uses plain `fetch` and cannot solve JavaScript challenges.
+- **Interactive challenges**: CAPTCHAs, image puzzles, and "verify you are human" widgets will block every mode.
 
 Use random delays and group rate limiting to reduce request frequency and avoid triggering bot protection in the first place.
 
@@ -68,6 +69,7 @@ Use random delays and group rate limiting to reduce request frequency and avoid 
 5. Open the browser and load `src` (or the inner `manifest.json` for Firefox) as a temporary browser extension.
 
 Additional commands:
+
 - `npm run test` — run unit and integration tests. See `npm run test -- --help` for details.
 - `npm run lint` — lint the code.
 - `npm run lint -- --fix` — automatically fix lint issues.
