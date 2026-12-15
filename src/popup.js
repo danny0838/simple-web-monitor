@@ -203,6 +203,7 @@ function renderLogs() {
 
     const meta = el('div', 'meta muted');
     meta.textContent = fmtTime(entry.time) + (entry.message ? ' · ' + entry.message : '');
+    meta.title = new Date(entry.time).toLocaleString();
     row.appendChild(meta);
 
     row.addEventListener('click', () => clearUpdated(entry));
@@ -243,8 +244,7 @@ async function render() {
     if (m.content) { row.appendChild(el('div', 'content', m.content)); }
 
     const meta = el('div', 'meta muted');
-    meta.textContent =
-      t('lastUpdated') + ' ' + fmtTime(m.lastUpdated);
+    meta.textContent = t('lastUpdated') + ' ' + fmtTime(m.lastUpdated);
     if (m.lastUpdated) { meta.title = new Date(m.lastUpdated).toLocaleString(); }
     row.appendChild(meta);
 
