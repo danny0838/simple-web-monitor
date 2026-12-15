@@ -793,7 +793,7 @@ function wireEditor(dlg) {
     }
   });
   dlg.querySelector('#cancelBtn').addEventListener('click', closeDialog);
-  dlg.querySelector('#fMode').addEventListener('change', updateModeUI);
+  dlg.querySelector('#fMode').addEventListener('change', updateModeHint);
   const fInterval = dlg.querySelector('#fInterval');
   fInterval.addEventListener('input', validateInterval);
   fInterval.addEventListener('change', validateInterval);
@@ -843,7 +843,7 @@ function openEditor(monitor) {
   populateApplyFrom();
 
   wireEditor(dlg);
-  updateModeUI();
+  updateModeHint();
   dlg.showModal();
 }
 
@@ -889,7 +889,7 @@ function applySettingsFromMonitor() {
   renderActions(s.actions);
   $('fGroup').value = s.groupId || '';
   hideTestResult();
-  updateModeUI();
+  updateModeHint();
   validateInterval();
   validateRandomDelay();
 }
@@ -910,7 +910,7 @@ function populateMonitorGroupSelect(currentId) {
   sel.value = currentId || '';
 }
 
-function updateModeUI() {
+function updateModeHint() {
   const mode = $('fMode').value;
   const key = mode === 'live' ? 'modeLiveHint' : mode === 'dynamic' ? 'modeDynamicHint' : 'modeStaticHint';
   $('modeHint').textContent = t(key);
