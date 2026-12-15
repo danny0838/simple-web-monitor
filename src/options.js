@@ -823,17 +823,7 @@ function openEditor(monitor) {
   const m = WM.newMonitor(monitor);
   $('fName').value = m.name;
   $('fUrl').value = m.url;
-  $('fMode').value = m.mode;
-  ({
-    selector: $('fSelector').value,
-    selectorMode: $('fSelectorMode').value,
-  } = fmtSelectorInput(WM.parseSelector(m.selector)));
-  $('fSelector').dataset.orig = JSON.stringify(m.selector);
-  $('fInterval').value = fmtIntervalInput(m.interval);
-  $('fIntervalRandom').value = m.intervalRandomDelay == null ? '' : fmtIntervalInput(m.intervalRandomDelay);
-  $('fDynamicDelay').value = m.dynamicDelay;
-  $('fDynamicReadTimeout').value = m.dynamicReadTimeout;
-  renderActions(m.actions);
+  fillMonitorSettings(m);
   $('fUpdated').checked = m.updated;
   $('fEnabled').checked = m.enabled;
   populateMonitorGroupSelect(m.groupId);
@@ -843,7 +833,6 @@ function openEditor(monitor) {
   populateApplyFrom();
 
   wireEditor(dlg);
-  updateModeHint();
   dlg.showModal();
 }
 
@@ -876,22 +865,28 @@ function applySettingsFromMonitor() {
   const src = monitors.find((m) => m.id === $('applyFrom').value);
   if (!src) { return; }
   const s = WM.newMonitor(src);
-  $('fMode').value = s.mode;
+  fillMonitorSettings(s);
+  $('fGroup').value = s.groupId || '';
+  hideTestResult();
+  validateInterval();
+  validateRandomDelay();
+}
+
+// Fill the scheduling/reading fields shared by openEditor and apply-from;
+// name, url, group, and flags differ between the two flows.
+function fillMonitorSettings(m) {
+  $('fMode').value = m.mode;
   ({
     selector: $('fSelector').value,
     selectorMode: $('fSelectorMode').value,
-  } = fmtSelectorInput(WM.parseSelector(s.selector)));
-  $('fSelector').dataset.orig = JSON.stringify(s.selector);
-  $('fInterval').value = fmtIntervalInput(s.interval);
-  $('fIntervalRandom').value = s.intervalRandomDelay == null ? '' : fmtIntervalInput(s.intervalRandomDelay);
-  $('fDynamicDelay').value = s.dynamicDelay;
-  $('fDynamicReadTimeout').value = s.dynamicReadTimeout;
-  renderActions(s.actions);
-  $('fGroup').value = s.groupId || '';
-  hideTestResult();
+  } = fmtSelectorInput(WM.parseSelector(m.selector)));
+  $('fSelector').dataset.orig = JSON.stringify(m.selector);
+  $('fInterval').value = fmtIntervalInput(m.interval);
+  $('fIntervalRandom').value = m.intervalRandomDelay == null ? '' : fmtIntervalInput(m.intervalRandomDelay);
+  $('fDynamicDelay').value = m.dynamicDelay;
+  $('fDynamicReadTimeout').value = m.dynamicReadTimeout;
+  renderActions(m.actions);
   updateModeHint();
-  validateInterval();
-  validateRandomDelay();
 }
 
 function populateMonitorGroupSelect(currentId) {
