@@ -928,7 +928,6 @@ function applySettingsFromMonitor() {
   $('fDynamicDelay').value = s.dynamicDelay;
   $('fDynamicReadTimeout').value = s.dynamicReadTimeout;
   renderActions(s.actions);
-  $('fEnabled').checked = s.enabled;
   $('fGroup').value = s.groupId || '';
   hideTestResult();
   updateModeUI();
