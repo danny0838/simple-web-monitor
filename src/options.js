@@ -795,50 +795,9 @@ function wireEditor(dlg) {
   dlg.querySelector('#cancelBtn').addEventListener('click', closeDialog);
   dlg.querySelector('#fMode').addEventListener('change', updateModeUI);
   const fInterval = dlg.querySelector('#fInterval');
-  const fIntervalHint = dlg.querySelector('#fIntervalHint');
-  const validateInterval = () => {
-    const raw = fInterval.value.trim();
-    const spec = parseIntervalInput(raw);
-    const ok = spec != null && !(typeof spec === 'number' && spec <= 0);
-    fInterval.setCustomValidity(ok ? '' : t('intervalFormatError'));
-    if (!raw) {
-      fIntervalHint.textContent = t('intervalHint');
-      fIntervalHint.classList.remove('error');
-    } else if (!ok) {
-      fIntervalHint.textContent = t('intervalFormatError');
-      fIntervalHint.classList.add('error');
-    } else if (typeof spec === 'number') {
-      fIntervalHint.textContent = t('intervalParsedFmt', [fmtIntervalInput(spec), String(spec)]);
-      fIntervalHint.classList.remove('error');
-    } else {
-      // preview the next runs so the expression's meaning is visible;
-      // a valid-but-never-firing pattern falls back to the plain echo
-      const runs = cronRunPreview(spec.cron);
-      fIntervalHint.textContent = runs.length
-        ? `${t('intervalCronRunsFmt', [String(runs.length)])}\n${runs.join('\n')}`
-        : t('intervalCronFmt', [spec.cron]);
-      fIntervalHint.classList.remove('error');
-    }
-  };
   fInterval.addEventListener('input', validateInterval);
   fInterval.addEventListener('change', validateInterval);
   const fIntervalRandom = dlg.querySelector('#fIntervalRandom');
-  const fIntervalRandomHint = dlg.querySelector('#fIntervalRandomHint');
-  const validateRandomDelay = () => {
-    const raw = fIntervalRandom.value.trim();
-    const sec = parseDurationInput(raw);
-    fIntervalRandom.setCustomValidity(raw && sec == null ? t('randomDelayFormatError') : '');
-    if (!raw) {
-      fIntervalRandomHint.textContent = t('randomDelayHint');
-      fIntervalRandomHint.classList.remove('error');
-    } else if (sec == null) {
-      fIntervalRandomHint.textContent = t('randomDelayFormatError');
-      fIntervalRandomHint.classList.add('error');
-    } else {
-      fIntervalRandomHint.textContent = t('intervalParsedFmt', [fmtIntervalInput(sec), String(sec)]);
-      fIntervalRandomHint.classList.remove('error');
-    }
-  };
   fIntervalRandom.addEventListener('input', validateRandomDelay);
   fIntervalRandom.addEventListener('change', validateRandomDelay);
   dlg.querySelector('#testBtn').addEventListener('click', runTest);
@@ -931,6 +890,8 @@ function applySettingsFromMonitor() {
   $('fGroup').value = s.groupId || '';
   hideTestResult();
   updateModeUI();
+  validateInterval();
+  validateRandomDelay();
 }
 
 function populateMonitorGroupSelect(currentId) {
@@ -953,6 +914,51 @@ function updateModeUI() {
   const mode = $('fMode').value;
   const key = mode === 'live' ? 'modeLiveHint' : mode === 'dynamic' ? 'modeDynamicHint' : 'modeStaticHint';
   $('modeHint').textContent = t(key);
+}
+
+function validateInterval() {
+  const fInterval = $('fInterval');
+  const fIntervalHint = $('fIntervalHint');
+  const raw = fInterval.value.trim();
+  const spec = parseIntervalInput(raw);
+  const ok = spec != null && !(typeof spec === 'number' && spec <= 0);
+  fInterval.setCustomValidity(ok ? '' : t('intervalFormatError'));
+  if (!raw) {
+    fIntervalHint.textContent = t('intervalHint');
+    fIntervalHint.classList.remove('error');
+  } else if (!ok) {
+    fIntervalHint.textContent = t('intervalFormatError');
+    fIntervalHint.classList.add('error');
+  } else if (typeof spec === 'number') {
+    fIntervalHint.textContent = t('intervalParsedFmt', [fmtIntervalInput(spec), String(spec)]);
+    fIntervalHint.classList.remove('error');
+  } else {
+    // preview the next runs so the expression's meaning is visible;
+    // a valid-but-never-firing pattern falls back to the plain echo
+    const runs = cronRunPreview(spec.cron);
+    fIntervalHint.textContent = runs.length
+      ? `${t('intervalCronRunsFmt', [String(runs.length)])}\n${runs.join('\n')}`
+      : t('intervalCronFmt', [spec.cron]);
+    fIntervalHint.classList.remove('error');
+  }
+}
+
+function validateRandomDelay() {
+  const fIntervalRandom = $('fIntervalRandom');
+  const fIntervalRandomHint = $('fIntervalRandomHint');
+  const raw = fIntervalRandom.value.trim();
+  const sec = parseDurationInput(raw);
+  fIntervalRandom.setCustomValidity(raw && sec == null ? t('randomDelayFormatError') : '');
+  if (!raw) {
+    fIntervalRandomHint.textContent = t('randomDelayHint');
+    fIntervalRandomHint.classList.remove('error');
+  } else if (sec == null) {
+    fIntervalRandomHint.textContent = t('randomDelayFormatError');
+    fIntervalRandomHint.classList.add('error');
+  } else {
+    fIntervalRandomHint.textContent = t('intervalParsedFmt', [fmtIntervalInput(sec), String(sec)]);
+    fIntervalRandomHint.classList.remove('error');
+  }
 }
 
 function collectForm() {
