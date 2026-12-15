@@ -21,6 +21,7 @@ const TRASH_KEY = 'wm.trash';
 const TRASH_CAP = 1000;
 const CONTENT_SNIPPET = 500;
 const PREV_SNIPPET = 200;
+const UNNAMED = '(unnamed)';
 const AUTO_CLEAR_UPDATED = true;
 const DYNAMIC_LOADER = 'tab';
 const TOOLBAR_BEHAVIOR = 'monitors';
@@ -1160,6 +1161,7 @@ export {
   TRASH_KEY,
   CONTENT_SNIPPET,
   PREV_SNIPPET,
+  UNNAMED,
   AUTO_CLEAR_UPDATED,
   DYNAMIC_LOADER,
   TOOLBAR_BEHAVIOR,

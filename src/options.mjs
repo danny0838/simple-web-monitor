@@ -66,7 +66,7 @@ function groupPath(groups, g) {
   let cur = g;
   while (cur && !seen.has(cur.id)) {
     seen.add(cur.id);
-    names.unshift(cur.name || '(unnamed)');
+    names.unshift(cur.name || WM.UNNAMED);
     cur = groups.find((x) => x.id === cur.parentId);
   }
   return names.join(' / ');

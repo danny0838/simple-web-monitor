@@ -1,7 +1,7 @@
 import * as WM from './api.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, AUTO_CLEAR_UPDATED, FAVICON_PROVIDER, isHttp, TOOLBAR_BEHAVIOR} = WM;
+const {$, el, AUTO_CLEAR_UPDATED, FAVICON_PROVIDER, isHttp, TOOLBAR_BEHAVIOR, UNNAMED} = WM;
 
 const LOG_POPUP_LIMIT = 200;
 
@@ -182,8 +182,8 @@ function renderLogs() {
     const head = el('div', 'item-head');
     const fav = WM.faviconImg(entry.url, null, faviconProvider);
     if (fav) { head.appendChild(fav); }
-    const name = el('span', 'name' + (linked ? ' link' : ''), entry.name || '(unnamed)');
-    name.title = entry.name || '(unnamed)';
+    const name = el('span', 'name' + (linked ? ' link' : ''), entry.name || UNNAMED);
+    name.title = entry.name || UNNAMED;
     head.appendChild(name);
 
     appendRowMenu(head, monitor, () => {
@@ -233,8 +233,8 @@ async function render() {
     const head = el('div', 'item-head');
     const fav = WM.faviconImg(m.url, null, faviconProvider);
     if (fav) { head.appendChild(fav); }
-    const name = el('span', 'name', m.name || '(unnamed)');
-    name.title = m.name || '(unnamed)';
+    const name = el('span', 'name', m.name || UNNAMED);
+    name.title = m.name || UNNAMED;
     head.appendChild(name);
     appendRowMenu(head, m, () => {
       WM.deleteMonitor(m.id).catch((e) => console.error('[web-monitor] delete failed:', e));

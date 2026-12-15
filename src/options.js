@@ -25,7 +25,7 @@ import {
 } from './options.mjs';
 
 const {t, fmtTime} = WM.i18n;
-const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, logUniqueKey, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
+const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, UNNAMED, logUniqueKey, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -302,7 +302,7 @@ function renderMonitor(m) {
       }
     });
   }
-  name.textContent = m.name || '(unnamed)';
+  name.textContent = m.name || UNNAMED;
   if (m.updated) { name.title = t('updatedTitle'); }
 
   left.append(cb);
@@ -413,7 +413,7 @@ function renderGroup(g, depth) {
   card.dataset.id = g.id;
   const head = el('div', 'm-head');
   const left = el('div', 'm-title-row');
-  const nameBtn = el('button', 'g-name', g.name || '(unnamed)');
+  const nameBtn = el('button', 'g-name', g.name || UNNAMED);
   nameBtn.style.setProperty('--depth', depth);
   nameBtn.type = 'button';
   nameBtn.title = t('gShowMonitors');
@@ -902,7 +902,7 @@ function populateApplyFrom() {
     if (eid && m.id === eid) { continue; }
     const opt = document.createElement('option');
     opt.value = m.id;
-    opt.textContent = (m.name || '(unnamed)') + ' — ' + m.url;
+    opt.textContent = (m.name || UNNAMED) + ' — ' + m.url;
     sel.appendChild(opt);
   }
 }
@@ -1262,7 +1262,7 @@ function renderTrash() {
     } else {
       trashName = el('span', 'log-name');
     }
-    trashName.textContent = entry.name || entry.id || '(unnamed)';
+    trashName.textContent = entry.name || entry.id || UNNAMED;
     const fav = WM.faviconImg(entry.url, null, faviconProvider);
     if (fav) { trashName.prepend(fav); }
     head.appendChild(trashName);
