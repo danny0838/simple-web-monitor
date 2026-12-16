@@ -1161,10 +1161,22 @@ function fmtTime(ts) {
   if (diff < 60 * 60 * 1000) { return t('relMinAgo', [String(Math.floor(diff / 60000))]); }
   if (diff < 24 * 60 * 60 * 1000) { return t('relHourAgo', [String(Math.floor(diff / 3600000))]); }
   if (diff < 7 * 24 * 60 * 60 * 1000) { return t('relDayAgo', [String(Math.floor(diff / 86400000))]); }
-  return new Date(ts).toLocaleString();
+  return fmtLocalTs(ts);
 }
 
-const i18n = {t, apply: applyI18n, fmtTime};
+/**
+ * Format a timestamp as a local-time 'YYYY-MM-DD HH:MM:SS' string.
+ * @param {Date|number} when
+ * @returns {string}
+ */
+function fmtLocalTs(when) {
+  const d = when instanceof Date ? when : new Date(when);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` +
+    `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+const i18n = {t, apply: applyI18n, fmtTime, fmtLocalTs};
 
 export {
   SETTINGS_KEY,

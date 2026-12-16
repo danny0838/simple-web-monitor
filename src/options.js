@@ -24,7 +24,7 @@ import {
   validateImport,
 } from './options.mjs';
 
-const {t, fmtTime} = WM.i18n;
+const {t, fmtTime, fmtLocalTs} = WM.i18n;
 const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, UNNAMED, logUniqueKey, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
@@ -351,8 +351,8 @@ function renderMonitor(m) {
     ' · ' + t('lastUpdated') + ': ' + fmtTime(m.lastUpdated) +
     ' · ' + fmtInterval(m.interval);
   meta.title = [
-    m.lastScanned ? t('lastScanned') + ': ' + new Date(m.lastScanned).toLocaleString() : '',
-    m.lastUpdated ? t('lastUpdated') + ': ' + new Date(m.lastUpdated).toLocaleString() : '',
+    m.lastScanned ? t('lastScanned') + ': ' + fmtLocalTs(m.lastScanned) : '',
+    m.lastUpdated ? t('lastUpdated') + ': ' + fmtLocalTs(m.lastUpdated) : '',
   ].filter(Boolean).join(' · ');
   card.appendChild(meta);
 
@@ -1192,7 +1192,7 @@ function renderLogs() {
     const row = el('div', 'log-entry' + (isUpdated ? ' updated' : ''));
     const head = el('div', 'log-head');
     const timeEl = el('span', 'log-time muted', fmtTime(entry.time));
-    if (entry.time) { timeEl.title = new Date(entry.time).toLocaleString(); }
+    if (entry.time) { timeEl.title = fmtLocalTs(entry.time); }
     head.appendChild(timeEl);
     let nameEl;
     if (isHttp(entry.url)) {
@@ -1267,7 +1267,7 @@ function renderTrash() {
     if (fav) { trashName.prepend(fav); }
     head.appendChild(trashName);
     const timeEl = el('span', 'log-time muted', fmtTime(entry.deletedAt));
-    if (entry.deletedAt) { timeEl.title = new Date(entry.deletedAt).toLocaleString(); }
+    if (entry.deletedAt) { timeEl.title = fmtLocalTs(entry.deletedAt); }
     head.appendChild(timeEl);
     const actions = el('div', 'trash-actions');
     const restoreBtn = el('button', 'btn small', t('restore'));

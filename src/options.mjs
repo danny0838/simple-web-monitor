@@ -293,18 +293,6 @@ function fmtIntervalInput(spec) {
 }
 
 /**
- * Format a timestamp as a local-time 'YYYY-MM-DD HH:MM:SS' string.
- * @param {Date|number} when
- * @returns {string}
- */
-function fmtLocalTs(when) {
-  const d = when instanceof Date ? when : new Date(when);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` +
-    `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-
-/**
  * Upcoming cron occurrences for the editor hint, as local 'YYYY-MM-DD HH:MM:SS'
  * strings from now. Empty when the expression is invalid or never fires.
  * @param {string} expr - cron expression (validated separately)
@@ -315,7 +303,7 @@ function cronRunPreview(expr, count = 5) {
   const job = WM.parseCron(expr);
   if (!job) { return []; }
   try {
-    return (job.nextRuns(count) || []).map(fmtLocalTs);
+    return (job.nextRuns(count) || []).map(WM.i18n.fmtLocalTs);
   } catch {
     return [];
   }
@@ -493,7 +481,6 @@ export {
   flattenGroups,
   fmtInterval,
   fmtIntervalInput,
-  fmtLocalTs,
   groupComparator,
   groupPath,
   layoutEntries,

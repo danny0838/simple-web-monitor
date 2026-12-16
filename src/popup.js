@@ -1,6 +1,6 @@
 import * as WM from './api.mjs';
 
-const {t, fmtTime} = WM.i18n;
+const {t, fmtTime, fmtLocalTs} = WM.i18n;
 const {$, el, AUTO_CLEAR_UPDATED, FAVICON_PROVIDER, isHttp, TOOLBAR_BEHAVIOR, UNNAMED} = WM;
 
 const LOG_POPUP_LIMIT = 200;
@@ -203,7 +203,7 @@ function renderLogs() {
 
     const meta = el('div', 'meta muted');
     meta.textContent = fmtTime(entry.time) + (entry.message ? ' · ' + entry.message : '');
-    meta.title = new Date(entry.time).toLocaleString();
+    meta.title = fmtLocalTs(entry.time);
     row.appendChild(meta);
 
     row.addEventListener('click', () => clearUpdated(entry));
@@ -245,7 +245,7 @@ async function render() {
 
     const meta = el('div', 'meta muted');
     meta.textContent = t('lastUpdated') + ' ' + fmtTime(m.lastUpdated);
-    if (m.lastUpdated) { meta.title = new Date(m.lastUpdated).toLocaleString(); }
+    if (m.lastUpdated) { meta.title = fmtLocalTs(m.lastUpdated); }
     row.appendChild(meta);
 
     if (m.lastError) {

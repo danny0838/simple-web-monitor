@@ -15,7 +15,6 @@ import {
   flattenGroups,
   fmtInterval,
   fmtIntervalInput,
-  fmtLocalTs,
   fmtSelectorInput,
   groupComparator,
   groupPath,
@@ -272,18 +271,6 @@ describe('options.mjs', function () {
 
     it('should round seconds', function () {
       expect(fmtIntervalInput(66.5)).to.equal('1m 6s');
-    });
-  });
-
-  describe('fmtLocalTs()', function () {
-    it('should format a Date as local YYYY-MM-DD HH:MM:SS', function () {
-      const d = new Date(2026, 0, 5, 9, 8, 7); // local time
-      expect(fmtLocalTs(d)).to.equal('2026-01-05 09:08:07');
-    });
-
-    it('should accept a numeric timestamp', function () {
-      expect(fmtLocalTs(new Date(2026, 11, 7, 8, 0, 0).getTime()))
-        .to.equal('2026-12-07 08:00:00');
     });
   });
 

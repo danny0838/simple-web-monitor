@@ -1936,10 +1936,31 @@ describe('api.mjs', function () {
         expect(api.i18n.fmtTime(NOW - 2 * 86400 * 1000)).to.equal('2 days ago');
       });
 
-      it('should return a locale date string for a week or older', function () {
+      it('should fall back to the datetime format for a week or older', function () {
         stubMessages({});
         const ts = NOW - 8 * 86400 * 1000;
-        expect(api.i18n.fmtTime(ts)).to.equal(new Date(ts).toLocaleString());
+        expect(api.i18n.fmtTime(ts)).to.equal(api.i18n.fmtLocalTs(ts));
+      });
+    });
+
+    describe('.fmtLocalTs()', function () {
+      it('should format a Date as local YYYY-mm-dd HH:MM:SS', function () {
+        expect(api.i18n.fmtLocalTs(new Date(2026, 0, 5, 9, 8, 7)))
+          .to.equal('2026-01-05 09:08:07');
+      });
+
+      it('should pad all fields of a numeric timestamp', function () {
+        expect(api.i18n.fmtLocalTs(new Date(2026, 11, 31, 23, 59, 59).getTime()))
+          .to.equal('2026-12-31 23:59:59');
+      });
+
+      it('should render epoch as a local-time string', function () {
+        const d = new Date(0);
+        const p = (n) => String(n).padStart(2, '0');
+        expect(api.i18n.fmtLocalTs(0)).to.equal(
+          `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` +
+          `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`,
+        );
       });
     });
 
