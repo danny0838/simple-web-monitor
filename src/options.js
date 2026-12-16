@@ -1349,19 +1349,24 @@ function applyExportSections(stored) {
   for (const key in WM.DEFAULT_EXPORT_SECTIONS) { sectionBox(key).checked = !!sections[key]; }
 }
 
-async function persistExportSections() {
+// The export picker's current ticks, in WM.DEFAULT_EXPORT_SECTIONS order.
+function readExportSections() {
   const sections = {};
   for (const key in WM.DEFAULT_EXPORT_SECTIONS) { sections[key] = sectionBox(key).checked; }
-  await WM.saveExportSections(sections);
+  return sections;
+}
+
+async function persistExportSections() {
+  await WM.saveExportSections(readExportSections());
 }
 
 async function exportSettings() {
-  const data = {app: 'web-monitor', version: 1, exportedAt: new Date().toISOString()};
-  if (sectionBox('settings').checked) { data.settings = await WM.getSettings(); }
-  if (sectionBox('monitors').checked) { data.monitors = monitors; }
-  if (sectionBox('groups').checked) { data.groups = groups; }
-  if (sectionBox('logs').checked) { data.logs = logs; }
-  if (sectionBox('trash').checked) { data.trash = trash; }
+  const data = await WM.buildExportEnvelope(readExportSections(), {
+    monitors,
+    groups,
+    logs,
+    trash,
+  });
   downloadJSON(data, `web-monitor-settings-${timestamp()}.json`);
 }
 

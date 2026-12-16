@@ -312,6 +312,23 @@ async function saveExportSections(sections) {
 }
 
 /**
+ * Build the import/export envelope for the given section switches; a section
+ * that is off is left out entirely so an import leaves that store untouched.
+ * @param {Object<string, boolean>} [sections]
+ * @param {Object<string, Object>} [cached]
+ * @returns {Promise<object>} envelope
+ */
+async function buildExportEnvelope(sections = DEFAULT_EXPORT_SECTIONS, cached = {}) {
+  const data = {app: 'web-monitor', version: 1, exportedAt: new Date().toISOString()};
+  if (sections.settings) { data.settings = cached.settings ?? await getSettings(); }
+  if (sections.monitors) { data.monitors = cached.monitors ?? await getAllMonitors(); }
+  if (sections.groups) { data.groups = cached.groups ?? await getAllGroups(); }
+  if (sections.logs) { data.logs = cached.logs ?? await getLogs(); }
+  if (sections.trash) { data.trash = cached.trash ?? await getTrash(); }
+  return data;
+}
+
+/**
  * Whether this platform supports the dedicated dynamic loader window.
  * @returns {boolean}
  */
@@ -1189,6 +1206,7 @@ export {
   saveSettings,
   getExportSections,
   saveExportSections,
+  buildExportEnvelope,
   supportsLoaderWindow,
   supportsHiddenTab,
   resolveDynamicLoader,

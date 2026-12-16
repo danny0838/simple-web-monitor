@@ -1606,6 +1606,58 @@ describe('api.mjs', function () {
     });
   });
 
+  describe('buildExportEnvelope()', function () {
+    beforeEach(function () {
+      store.data.set('wm.settings', {contentLength: 10});
+      store.data.set('wm.m.a', {id: 'a', name: 'A', createdAt: 1});
+      store.data.set('wm.g.g1', {id: 'g1', name: 'G', createdAt: 1});
+      store.data.set('wm.l.00000000001.aaaaaaaaaaaaa', {monitorId: 'a', time: 1});
+      store.data.set('wm.trash', [{id: 't'}]);
+    });
+
+    it('should include only the ticked sections', async function () {
+      const data = await api.buildExportEnvelope({settings: true, monitors: false, groups: true, logs: false, trash: true});
+      expect(Object.keys(data)).to.eql(['app', 'version', 'exportedAt', 'settings', 'groups', 'trash']);
+      expect(data.app).to.equal('web-monitor');
+      expect(data.version).to.equal(1);
+      expect(data.settings).to.eql({contentLength: 10});
+      expect(data.groups).to.eql([{id: 'g1', name: 'G', createdAt: 1}]);
+      expect(data.trash).to.eql([{id: 't'}]);
+    });
+
+    it('should default to DEFAULT_EXPORT_SECTIONS', async function () {
+      const data = await api.buildExportEnvelope();
+      expect(Object.keys(data)).to.eql(['app', 'version', 'exportedAt', 'settings', 'monitors', 'groups']);
+      expect(data.monitors).to.eql([{id: 'a', name: 'A', createdAt: 1}]);
+    });
+
+    it('should take cached data when provided', async function () {
+      const data = await api.buildExportEnvelope(
+        {settings: true, monitors: true, groups: true, logs: true, trash: true},
+        {
+          settings: {contentLength: 20},
+          monitors: [{id: 'b', name: 'B', createdAt: 2}],
+          groups: [{id: 'g2', name: 'G2', createdAt: 2}],
+          logs: [{monitorId: 'b', time: 2}],
+          trash: [{id: 't2'}],
+        },
+      );
+      expect(Object.keys(data)).to.eql(['app', 'version', 'exportedAt', 'settings', 'monitors', 'groups', 'logs', 'trash']);
+      expect(data.app).to.equal('web-monitor');
+      expect(data.version).to.equal(1);
+      expect(data.settings).to.eql({contentLength: 20});
+      expect(data.monitors).to.eql([{id: 'b', name: 'B', createdAt: 2}]);
+      expect(data.groups).to.eql([{id: 'g2', name: 'G2', createdAt: 2}]);
+      expect(data.logs).to.eql([{monitorId: 'b', time: 2}]);
+      expect(data.trash).to.eql([{id: 't2'}]);
+    });
+
+    it('should return only the envelope header when every section is off', async function () {
+      const data = await api.buildExportEnvelope({});
+      expect(Object.keys(data)).to.eql(['app', 'version', 'exportedAt']);
+    });
+  });
+
   describe('resolveDynamicLoader()', function () {
     it('should resolve "window" only when set and windows.create exists', function () {
       expect(api.supportsLoaderWindow()).to.equal(true);
