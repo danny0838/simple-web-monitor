@@ -24,8 +24,8 @@ import {
   validateImport,
 } from './options.mjs';
 
-const {t, fmtTime, fmtLocalTs} = WM.i18n;
-const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, UNNAMED, logUniqueKey, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
+const {t} = WM.i18n;
+const {$, el, AUTO_CLEAR_UPDATED, isHttp, DYNAMIC_LOADER, FAVICON_PROVIDER, TOOLBAR_BEHAVIOR, UNNAMED, logUniqueKey, timeNode, sanitizeMonitor, sanitizeGroup, sanitizeLog} = WM;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -346,14 +346,15 @@ function renderMonitor(m) {
   card.appendChild(el('div', 'm-content', m.content || '—'));
 
   const meta = el('div', 'm-meta muted');
-  meta.textContent =
-    t('lastScanned') + ': ' + fmtTime(m.lastScanned) +
-    ' · ' + t('lastUpdated') + ': ' + fmtTime(m.lastUpdated) +
-    ' · ' + fmtInterval(m.interval);
-  meta.title = [
-    m.lastScanned ? t('lastScanned') + ': ' + fmtLocalTs(m.lastScanned) : '',
-    m.lastUpdated ? t('lastUpdated') + ': ' + fmtLocalTs(m.lastUpdated) : '',
-  ].filter(Boolean).join(' · ');
+  meta.append(
+    t('lastScanned') + ': ',
+    timeNode(m.lastScanned),
+    ' · ',
+    t('lastUpdated') + ': ',
+    timeNode(m.lastUpdated),
+    ' · ',
+    fmtInterval(m.interval),
+  );
   card.appendChild(meta);
 
   if (m.lastError) {
@@ -1191,8 +1192,8 @@ function renderLogs() {
     const isUpdated = !!monitor?.updated;
     const row = el('div', 'log-entry' + (isUpdated ? ' updated' : ''));
     const head = el('div', 'log-head');
-    const timeEl = el('span', 'log-time muted', fmtTime(entry.time));
-    if (entry.time) { timeEl.title = fmtLocalTs(entry.time); }
+    const timeEl = el('span', 'log-time muted');
+    timeEl.appendChild(timeNode(entry.time));
     head.appendChild(timeEl);
     let nameEl;
     if (isHttp(entry.url)) {
@@ -1266,8 +1267,8 @@ function renderTrash() {
     const fav = WM.faviconImg(entry.url, null, faviconProvider);
     if (fav) { trashName.prepend(fav); }
     head.appendChild(trashName);
-    const timeEl = el('span', 'log-time muted', fmtTime(entry.deletedAt));
-    if (entry.deletedAt) { timeEl.title = fmtLocalTs(entry.deletedAt); }
+    const timeEl = el('span', 'log-time muted');
+    timeEl.appendChild(timeNode(entry.deletedAt));
     head.appendChild(timeEl);
     const actions = el('div', 'trash-actions');
     const restoreBtn = el('button', 'btn small', t('restore'));

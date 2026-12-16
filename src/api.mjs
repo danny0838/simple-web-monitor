@@ -934,6 +934,23 @@ function el(tag, className, text) {
   return node;
 }
 
+/**
+ * Unstyled relative-time <time> node; the absolute local time is attached
+ * as datetime/title only for finite timestamps. Wrap in a styled element
+ * when presentation classes are needed.
+ * @param {number} ts
+ * @returns {HTMLTimeElement}
+ */
+function timeNode(ts) {
+  const time = el('time', '', fmtTime(ts));
+  if (Number.isFinite(ts)) {
+    const abs = fmtLocalTs(ts);
+    time.dateTime = abs;
+    time.title = abs;
+  }
+  return time;
+}
+
 function isHttp(url) {
   return /^https?:\/\//i.test(url || '');
 }
@@ -1270,6 +1287,7 @@ export {
   escapeHtml,
   $,
   el,
+  timeNode,
   isMonitorStorageKey,
   isLogStorageKey,
   i18n,

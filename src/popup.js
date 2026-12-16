@@ -1,7 +1,7 @@
 import * as WM from './api.mjs';
 
-const {t, fmtTime, fmtLocalTs} = WM.i18n;
-const {$, el, AUTO_CLEAR_UPDATED, FAVICON_PROVIDER, isHttp, TOOLBAR_BEHAVIOR, UNNAMED} = WM;
+const {t} = WM.i18n;
+const {$, el, AUTO_CLEAR_UPDATED, FAVICON_PROVIDER, isHttp, TOOLBAR_BEHAVIOR, UNNAMED, timeNode} = WM;
 
 const LOG_POPUP_LIMIT = 200;
 
@@ -202,8 +202,8 @@ function renderLogs() {
     }
 
     const meta = el('div', 'meta muted');
-    meta.textContent = fmtTime(entry.time) + (entry.message ? ' · ' + entry.message : '');
-    meta.title = fmtLocalTs(entry.time);
+    meta.append(timeNode(entry.time));
+    if (entry.message) { meta.append(' · ' + entry.message); }
     row.appendChild(meta);
 
     row.addEventListener('click', () => clearUpdated(entry));
@@ -244,8 +244,7 @@ async function render() {
     if (m.content) { row.appendChild(el('div', 'content', m.content)); }
 
     const meta = el('div', 'meta muted');
-    meta.textContent = t('lastUpdated') + ' ' + fmtTime(m.lastUpdated);
-    if (m.lastUpdated) { meta.title = fmtLocalTs(m.lastUpdated); }
+    meta.append(t('lastUpdated') + ' ', timeNode(m.lastUpdated));
     row.appendChild(meta);
 
     if (m.lastError) {
