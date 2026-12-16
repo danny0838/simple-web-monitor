@@ -1910,10 +1910,16 @@ describe('api.mjs', function () {
         });
       }
 
-      it('should return "never" message for falsy timestamp', function () {
+      it('should return "never" message for non-numeric timestamps', function () {
         stubMessages({never: 'Never'});
-        expect(api.i18n.fmtTime(0)).to.equal('Never');
         expect(api.i18n.fmtTime(null)).to.equal('Never');
+        expect(api.i18n.fmtTime(undefined)).to.equal('Never');
+        expect(api.i18n.fmtTime(NaN)).to.equal('Never');
+      });
+
+      it('should treat epoch as a real timestamp', function () {
+        stubMessages({});
+        expect(api.i18n.fmtTime(0)).to.equal(api.i18n.fmtLocalTs(0));
       });
 
       it('should return just-now for under a minute', function () {

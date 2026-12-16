@@ -1155,7 +1155,7 @@ function applyI18n(root) {
  * @returns {string}
  */
 function fmtTime(ts) {
-  if (!ts) { return t('never'); }
+  if (!Number.isFinite(ts)) { return t('never'); }
   const diff = Date.now() - ts;
   if (diff < 60 * 1000) { return t('relJustNow'); }
   if (diff < 60 * 60 * 1000) { return t('relMinAgo', [String(Math.floor(diff / 60000))]); }
