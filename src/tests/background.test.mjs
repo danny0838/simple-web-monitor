@@ -13,7 +13,17 @@
 import {expect} from './lib/chai.js';
 import {MochaQuery as $} from './helpers.mjs';
 
-import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb64s, supportsHiddenTab, getLogs} from '../api.mjs';
+import {
+  sleep,
+  getMonitor,
+  putMonitor,
+  putGroup,
+  saveSettings,
+  deleteMonitor,
+  cyrb64s,
+  supportsHiddenTab,
+  getLogs,
+} from '../api.mjs';
 
 function pageUrl(text) {
   const html = `<html><body><div id="x">${text}</div></body></html>`;
