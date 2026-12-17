@@ -1,73 +1,10 @@
 import {expect} from './lib/chai.js';
 import sinon from './lib/sinon-esm.js';
+import {StubStorageArea} from './helpers.mjs';
 
 import * as api from "../api.mjs";
 
 const REGEX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-// In-memory fake of a browser.storage area covering the call shapes used
-// by api.mjs: get(string|array|null), set(object), remove(string|array).
-class StubStorageArea {
-  constructor() {
-    this.data = new Map();
-  }
-
-  async get(keys) {
-    if (keys == null) {
-      return Object.fromEntries(this.data.entries());
-    }
-
-    if (typeof keys === "string") {
-      const value = this.data.get(keys);
-      if (value === undefined) {
-        return {};
-      }
-      return {[keys]: value};
-    }
-
-    if (Array.isArray(keys)) {
-      const result = {};
-      for (const k of keys) {
-        const value = this.data.get(k);
-        if (value === undefined) { continue; }
-        result[k] = value;
-      }
-      return result;
-    }
-
-    const result = {};
-    for (const [k, v] of Object.entries(keys)) {
-      let value = this.data.get(k);
-      if (value === undefined) { value = v; }
-      if (value === undefined) { continue; }
-      result[k] = value;
-    }
-    return result;
-  }
-
-  async getKeys() {
-    return Array.from(this.data.keys());
-  }
-
-  async set(items) {
-    for (const [k, v] of Object.entries(items)) {
-      this.data.set(k, v);
-    }
-  }
-
-  async remove(keys) {
-    if (typeof keys === 'string') {
-      keys = [keys];
-    }
-    for (const k of keys) {
-      this.data.delete(k);
-    }
-  }
-
-  async clear() {
-    this.data.clear();
-  }
-}
 
 describe('api.mjs', function () {
   let store;

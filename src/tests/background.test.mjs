@@ -11,6 +11,7 @@
  */
 
 import {expect} from './lib/chai.js';
+import {MochaQuery as $} from './helpers.mjs';
 
 import {sleep, getMonitor, putMonitor, putGroup, saveSettings, deleteMonitor, cyrb64s, supportsHiddenTab, getLogs} from '../api.mjs';
 
