@@ -1028,7 +1028,3 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return false;
   }
 });
-
-browser.runtime.onSuspend.addListener(() => {
-  browser.storage.local.set({'wm.suspend': {time: Date.now(), message: 'wtf'}});
-});
